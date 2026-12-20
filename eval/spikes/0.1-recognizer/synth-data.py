@@ -32,14 +32,19 @@ FONTS = [
 PAIRS = [
     ("station", "statoin"), ("village", "vilage"), ("climate", "climte"),
     ("bridge", "bridg"), ("museum", "musuem"), ("cottage", "cotttage"),
-    ("harbour", "harbor"), ("council", "council".replace("c", "c")),
+    ("harbour", "harbor"), ("council", "councel"),
     ("festival", "festivl"), ("carriage", "carige"), ("meadow", "meadoo"),
     ("science", "sience"), ("college", "colledge"), ("journey", "journy"),
-    ("machine", "machne"), ("package", "pakage"), ("holiday", "holiday"),
+    ("machine", "machne"), ("package", "pakage"), ("holiday", "holliday"),
     ("captain", "captian"), ("garden", "gardn"), ("kitchen", "kitcen"),
     ("morning", "morining"), ("section", "secion"), ("passage", "passge"),
     ("airport", "airprot"), ("receive", "recieve"), ("believe", "beleive"),
 ]
+# review C-02: two pairs were accidentally identical to the correct word
+# ("council".replace("c", "c") no-op, ("holiday", "holiday")) - assert so a
+# labelled misspelling can never silently join the "correct" denominator.
+for _c, _m in PAIRS:
+    assert _c != _m, f"pair must differ: {_c}"
 
 rng = np.random.default_rng(42)
 
