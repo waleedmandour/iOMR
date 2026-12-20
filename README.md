@@ -1,8 +1,10 @@
 # iOMR
 
-**Status: Phase 0 (measurement spikes) — STOP GATE 1 re-opened after the
-2026-12-20 external audit; fixes landed, see docs/SPIKE-REPORT.md and
-docs/STATUS.md.**
+[![CI](https://github.com/waleedmandour/iOMR/actions/workflows/ci.yml/badge.svg)](https://github.com/waleedmandour/iOMR/actions/workflows/ci.yml)
+
+**Status: Phase 0 (measurement spikes) complete; the 2026-12-20 external
+audit and its follow-through are closed. GitHub Actions CI is green and
+`main` is a protected branch (the `test` check is required for merges).**
 
 An open-source, privacy-first **offline paper-assessment and practice
 generator**: teachers print machine-readable OMR sheets, students fill them
@@ -26,7 +28,7 @@ computer delivery (market-by-market), with only a "Writing on Paper"
 handwriting option in selected markets
 ([ielts.org](https://ielts.org/news-and-insights/updates-to-ielts-test-delivery)).
 Practising paper bubble-transfer for Listening/Reading therefore shrinks as
-a premise. iOMR's engine — A-D bubble grids, shaded digit identifiers,
+a premise. iOMR's engine — A–D bubble grids, shaded digit identifiers,
 handwritten short-answer boxes — is a general classroom OMR tool: quizzes,
 mock exams, exit tickets, any paper assessment. **IELTS-style spelling and
 short-answer practice remains one template** (spelling still counts when
@@ -36,34 +38,67 @@ mode covers computer-delivered familiarity.
 Every sheet carries the student header block in the official convention:
 name and college **hand-written** (never machine-read), Student ID
 (7 digits) and Section (3 digits) **written and shaded digit-by-digit in
-0-9 grids** — see [docs/STANDARDS.md](docs/STANDARDS.md) and
+0–9 grids** — see [docs/STANDARDS.md](docs/STANDARDS.md) and
 [docs/LAYOUT-CONTRACT.md](docs/LAYOUT-CONTRACT.md).
 
 Handwritten answers are read **without spell correction** and every
 uncertain reading goes to human review — the tool is review-first by
 policy ([docs/HANDWRITING-POLICY.md](docs/HANDWRITING-POLICY.md)). No
-server, no telemetry, no image or text ever leaves the device.
+server, no telemetry, no image or text ever leaves the device; photos
+shared for debugging must pass an EXIF/GPS strip check first.
 
-> **Disclaimer.** Created by Dr. Waleed Mandour, 2026. This project is not
-> affiliated with, or endorsed by, IELTS, the British Council, IDP or
-> Cambridge. It does not use official IELTS branding or reproduce real test
-> content. Band scores shown by the app are estimates from editable JSON
-> tables.
+## Verified results (Phase 0 gates, measured — see [SPIKE-REPORT](docs/SPIKE-REPORT.md))
+
+| Gate | Result |
+| --- | --- |
+| Corner-marker detection (product detector, camera simulator v2: desk backgrounds, rotation, shear, lighting, specular, JPEG) | **90/90 scenes (100 %)** all-4 found; corner error ≤ 0.29 mm |
+| Sheet round trip (A4 + US Letter): bubble centres via the production px/mm pipeline | max error **0.07–0.09 mm** across 260 bubbles; QR geometry 625/625 modules byte-exact |
+| Deterministic print files | SHA-256 identical across recompiles, both papers (fixed timestamps) |
+| Offline speech/recogniser model | loads and runs fully offline; SHA-256-pinned download, tokenizer verified in CI |
+| Supply chain | npm + pip installs from lockfiles; `npm audit` reported in CI; gitleaks: **0 findings** over full git history |
+| Browser gate | capture page exercised in real Chromium (Playwright): zero pageerrors, 4/4 markers, both px/mm gates green |
 
 ## Repository layout (Phase 0)
 
 ```
 docs/          decision log, status, licences, standards, layout contract,
-               handwriting policy, spike report, data collection
+               handwriting policy, spike report, data collection, privacy
 eval/          measurement spikes (0.1 recognizer, 0.2 markers, 0.3 capture,
                0.4 layout round-trip, 0.5 size/speed), research payloads
 assets/fonts/  vendored OFL fonts (deterministic PDF bytes)
-scripts/       template + consent generators, CI helpers
-.github/       CI workflow (syntax checks, template rebuilds, layout lint)
+scripts/       template + consent generators, EXIF gate, CI helpers, e2e
+.github/       CI workflow: syntax gate, Playwright e2e, layout lint,
+               template freshness, harness smoke, round trips, dictionary
+               cross-check, camera simulator, npm audit, gitleaks
 ```
 
 `packages/` and `apps/` are intentionally absent until the owner approves
 Phase 0 (STOP GATE 1).
+
+## Getting started
+
+Print-ready templates are generated deterministically (collection sheet,
+calibration sheet, consent form):
+
+```bash
+python3 scripts/build_all_templates.py   # writes docs/templates/ + reports freshness
+```
+
+To reproduce the full CI gate locally (Python toolchain in
+`eval/requirements-lock.txt`, npm lockfiles per spike directory):
+
+```bash
+python3 scripts/check_inline_js.py
+python3 scripts/lint_layout.py
+python3 eval/spikes/0.2-markers/camera_sim.py && \
+  node eval/spikes/0.2-markers/detect.js eval/spikes/0.2-markers/out/camera-sim/scenes.json \
+       eval/spikes/0.2-markers/out/camera-sim/results.json && \
+  python3 eval/spikes/0.2-markers/analyze_camera_sim.py
+node scripts/e2e-capture.mjs             # real-Chromium capture-page test
+```
+
+Changes to `main` go through CI: the protected branch requires the `test`
+check to pass before a merge lands.
 
 ## Key documents
 
@@ -73,9 +108,24 @@ Phase 0 (STOP GATE 1).
 - [docs/STANDARDS.md](docs/STANDARDS.md) — standards alignment (paper, OMR, QR, PDF/UA, WCAG 2.2, crypto)
 - [docs/LAYOUT-CONTRACT.md](docs/LAYOUT-CONTRACT.md) — normative sheet geometry + linter rules
 - [docs/HANDWRITING-POLICY.md](docs/HANDWRITING-POLICY.md) — literal reading, zones, review-first
-- [docs/DATA-COLLECTION.md](docs/DATA-COLLECTION.md) — handwriting collection protocol + consent
+- [docs/DATA-COLLECTION.md](docs/DATA-COLLECTION.md) — handwriting collection protocol + consent + EXIF gate
 - [docs/LICENSES.md](docs/LICENSES.md) — licence audit incl. TrOCR/IAM provenance
 - [docs/PRIVACY.md](docs/PRIVACY.md) — privacy commitments
+
+## Authorship and AI assistance
+
+**Creator:** Dr. Waleed Mandour — [affiliation to be added], 2026.
+
+This project was created by **Dr. Waleed Mandour** with the help of **ZCode**,
+an AI coding agent powered by GLM (z.ai). The agent implemented the
+specifications, code, tests and documentation under the creator's direction;
+all design decisions and the resulting code were reviewed and approved by the
+creator, who is responsible for the content of this repository.
+
+> **Disclaimer.** This tool is not affiliated with, or endorsed by, IELTS,
+> the British Council, IDP or Cambridge. It does not use official IELTS
+> branding or reproduce real test content. Band scores shown by the app are
+> estimates from editable JSON tables.
 
 ## Licence
 
