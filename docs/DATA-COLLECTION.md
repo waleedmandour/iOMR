@@ -4,6 +4,10 @@ This document defines how the project collects the real handwriting it needs
 to measure the recogniser (spike 0.1 and Phase 4 tuning). **No student data
 is ever committed or published.** Everything collected lives in
 `eval/private/`, which is gitignored.
+   - Before any photo enters a share folder it must pass
+     `python3 scripts/strip-exif.py --check <files>` (zero GPS tags; strip
+     re-encodes without EXIF/IPTC/XMP). Phone JPEGs commonly embed home or
+     school GPS coordinates.
 
 ## What we need (from the master prompt)
 

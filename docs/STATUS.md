@@ -78,11 +78,38 @@ re-measured:
   kit, layout round trip, size/speed consolidation); STOP GATE 1 reached
   pending owner review.
 
+## Done (third session, follow-through — Stage A closure)
+
+- **gitleaks over the full git history**: 22 commits scanned, **no leaks
+  found** (report clean; scan repeatable locally and via the CI step).
+- **Playwright e2e** (`scripts/e2e-capture.mjs` + `scripts/make_sim_photo.py`):
+  the built capture page is loaded in real Chromium, a 300-dpi simulated
+  calibration photo goes through `#photoInput`, and the test asserts zero
+  pageerrors, 4/4 markers and both px/mm gates green — PASS. It found and
+  fixed three more stale `ielts-omr` strings the Node validator could never
+  see. Wired into CI (chromium install + run).
+- **Camera simulator v2** (`eval/spikes/0.2-markers/camera_sim.py`):
+  synthetic desk scenes (wood/fabric/plain), page at 68-88 % of frame,
+  in-plane rotation ±8°, perspective shear, lighting gradient, specular
+  blobs, defocus, sensor noise, JPEG 35-65, short-edge 1200 search copy;
+  truth centres warped with the page homography. Detection runs via the
+  same `detect.js` code path; `analyze_camera_sim.py` reports rates and
+  corner errors (see SPIKE-REPORT §0.2).
+- **EXIF hygiene** (`scripts/strip-exif.py`): GPS-tagged JPEG detected and
+  stripped in tests; `--check` mode is the pre-share gate required by
+  DATA-COLLECTION.md.
+- **Reviewer pass fixes**: invalid `node --prefix` in ci.yml; label ink
+  moved into the manifest as `labelBoxes` (single source for renderer +
+  linter) with a new lint rule that caught a real A4 header/window graze;
+  `qh()` hardcode removed; detect.js parameterised for alternate scene
+  sets; repo-local commit identity set (GitHub noreply).
+
 ## Next (Stage A remainder → Stage B)
 
-1. CI hardening: gitleaks over full history; Playwright page-level smoke
-   test for the capture page; veraPDF in CI; branch protection on `main`;
-   commit author identity for owner push.
+1. Owner (GitHub UI, 2 clicks): enable branch protection on `main` —
+   require the `test` check to pass; the check name appears after the first
+   CI run (setting it before the first run risks a stuck pending state).
+   veraPDF validation joins CI at Phase 1 (Java tool, not sandbox-installable).
 2. Realistic camera simulator upgrade for the marker corpus (desk
    backgrounds, true projection, lens distortion) before citing harsh-matrix
    rates.

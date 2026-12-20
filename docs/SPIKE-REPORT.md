@@ -217,6 +217,26 @@ Also: `detect.js` no longer swallows detector exceptions as zero
 detections — errors are counted and fail the run (a library crash must
 never average into a detection miss).
 
+**Camera simulator v2** (`camera_sim.py`, 2026-12-20 audit follow-through):
+the matrix above composites augs onto a clean fronto-parallel page; this
+simulator instead places the page into a synthetic desk scene — wood /
+fabric / plain backgrounds, page at 68-88 % of frame, ±8° in-plane
+rotation, perspective shear, lighting gradient, specular blobs, defocus,
+sensor noise, JPEG 35-65, short-edge-1200 search copy — with truth centres
+warped through the same homography. Detection via the product code path
+(`detect.js`):
+
+| Camera-sim v2 (30 scenes per size) | all-4 rate | corner err mm (median / p95 / max) |
+| --- | --- | --- |
+| 14 mm markers, all families | **45/45 (100 %)** | 0.155 / 0.257 / 0.287 |
+| 16 mm markers, all families | **45/45 (100 %)** | 0.138 / 0.215 / 0.255 |
+| TOTAL | **90/90 (100 %)** | phantom ids seen: 7 (rejected by expected-ids + expected-corners) |
+
+Desk-background realism is still synthetic (no lens distortion, no motion
+blur, no true 3-D projection) — the print-photograph rounds remain the
+evidence gate; this closes the gap flagged by the audit ("anything
+fronto-parallel is not evidence of camera robustness").
+
 **Pick (decision S-14): ARUCO_MIP_36h12, 16 mm markers, search copy
 short-edge 1200 px** — 100 % on realistic synthetic scenes at every size
 and scale, tau 12 error correction, smallest printed footprint of the

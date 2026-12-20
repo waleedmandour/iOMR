@@ -30,6 +30,12 @@ jobs:
       - name: JS / inline-script syntax gate
         run: python3 scripts/check_inline_js.py
 
+      # 1b. page-level e2e: the page must RUN in a browser, not just parse
+      - name: Capture page e2e (Playwright/Chromium)
+        run: |
+          npx --prefix scripts playwright install chromium --with-deps
+          node scripts/e2e-capture.mjs
+
       # 2. layout contract on BOTH paper formats (audit C-03)
       - name: Layout-contract linter (A4 + Letter)
         run: python3 scripts/lint_layout.py
@@ -40,10 +46,11 @@ jobs:
 
       # 4. model download + offline load incl. tokenizer.json (audit C-05)
       - name: Model download + harness smoke
+        working-directory: eval/spikes/0.1-recognizer
         run: |
-          python3 eval/spikes/0.1-recognizer/download-model.py
-          python3 eval/spikes/0.1-recognizer/download-model.py --verify
-          node --prefix eval/spikes/0.1-recognizer eval/spikes/0.1-recognizer/harness.mjs --limit 2
+          python3 download-model.py
+          python3 download-model.py --verify
+          node harness.mjs --limit 2
 
       # 5. fixture v3 build + measurement (A4 + Letter)
       - name: Layout round trip (A4 + Letter)
@@ -59,7 +66,15 @@ jobs:
           node eval/spikes/0.2-markers/export_dicts.js
           python3 eval/spikes/0.2-markers/s9_check.py
 
-      # 7. supply chain + secret hygiene (audit H-08.3)
+      # 7. camera simulator v2: desk backgrounds, rotation+shear, lighting
+      - name: Camera simulator v2 detection rate
+        run: |
+          node eval/spikes/0.2-markers/export_dicts.js
+          python3 eval/spikes/0.2-markers/camera_sim.py
+          node eval/spikes/0.2-markers/detect.js eval/spikes/0.2-markers/out/camera-sim/scenes.json eval/spikes/0.2-markers/out/camera-sim/results.json
+          python3 eval/spikes/0.2-markers/analyze_camera_sim.py
+
+      # 8. supply chain + secret hygiene (audit H-08.3)
       - name: npm audit
         run: |
           npm audit --prefix scripts || true

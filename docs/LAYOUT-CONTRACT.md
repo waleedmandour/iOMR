@@ -44,7 +44,10 @@ fixture then consumes the exported manifest instead of owning geometry.
   window. Row labels sit ≥ 6 mm left of the grid origin, vertically
   centered via fixed-size box `align(center + horizon)`.
 - Option columns carry **A B C D labels** centered over each column — a
-  form without them is unusable (audit C-03) and fails the linter.
+  form without them is unusable (audit C-03) and fails the linter. All
+  label ink (column headers, A-D, digit row labels, question numbers)
+  lives in the manifest as `labelBoxes` and is rendered FROM the manifest,
+  so the linter and the renderer share one geometry (review pass 2).
 - Inner fill disc sampled by the grader: **0.7 r**.
 - Digit grids (Student ID 7, Section 3): per digit position a 5×5 mm
   write-box at the top, digits 0-9 as shaded rows below; grader rule: 0 or
@@ -92,6 +95,8 @@ fixture then consumes the exported manifest instead of owning geometry.
 
 `scripts/lint_layout.py --formats A4,Letter` runs `check_layout()` on both
 papers: page bounds with margins, fiducial quiet zones, bubble-window
-clearance, digit-write-box clearance, QR symbol bounds. Planned addition:
+clearance, digit-write-box clearance, QR symbol bounds, and label-ink vs
+bubble-window clearance (rule 5 — added in the review pass; it caught a
+real header/window graze on A4 during development). Planned addition:
 PyMuPDF extraction of the rendered PDF's actual text bboxes so *glyph* ink,
 not just manifest rectangles, is checked.

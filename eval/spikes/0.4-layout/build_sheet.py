@@ -129,6 +129,29 @@ def build_manifest(p):
             "rect": [34.0, round(y, 3), 134.0, BOX_H_MM],
             "baseline_y": round(y + 6.5, 3),
         })
+    # --- label ink: single source for renderer AND linter (review pass 2) ---
+    # bands: column headers sit beside row 0 (x-clear of windows); the A-D
+    # row is the single band between the digit grids and the question block
+    labels = []
+    for x, txt in ((20.0, "1-20"), (112.0, "21-40")):
+        labels.append({"text": txt, "size": 6, "fill": "black",
+                       "rect": [x, round(p["q_y0"] - 1.2, 3), 8.0, 2.4]})
+    for col_x0 in (32.0, 124.0):
+        for k, opt in enumerate(OPTIONS):
+            labels.append({"text": opt, "size": 6, "fill": "black",
+                           "rect": [round(col_x0 + k * PITCH_X_MM - 3.5, 3),
+                                    round(p["q_y0"] - 6.1, 3), 7.0, 2.4]})
+    for origin_x in (ID_ORIGIN_X, SECTION_ORIGIN_X):
+        for row in range(GRID_ROWS):
+            labels.append({"text": str(row), "size": 6, "fill": "black",
+                           "rect": [round(origin_x - 7.8, 3),
+                                    round(p["grid_y0"] + row * p["grid_pitch_y"] - 1.6, 3),
+                                    4.0, 3.2]})
+    for b in bubbles:
+        if b["kind"] == "question" and b["option"] == "A":
+            labels.append({"text": f'{b["q"]}.', "size": 7, "fill": "black",
+                           "rect": [round(b["cx"] - 9.0, 3),
+                                    round(b["cy"] - 1.6, 3), 5.0, 2.9]})
     mcenters = marker_centers_mm(p)
     manifest = {
         "layoutVersion": 3,
@@ -153,6 +176,7 @@ def build_manifest(p):
         "qr": {"rect": [QR_X, QR_Y, p["qr_size"], p["qr_size"]]},
         "bubbles": bubbles,
         "textBoxes": boxes,
+        "labelBoxes": labels,
     }
     check_layout(manifest, p)
     canonical = json.dumps(manifest, sort_keys=True, separators=(",", ":"))
@@ -199,6 +223,12 @@ def check_layout(manifest, p):
         for mr in marker_rects:
             assert not rects_intersect([b["cx"] - b["r"], b["cy"] - b["r"], 2 * b["r"], 2 * b["r"]],
                                        mr, 1.5), f"bubble too close to marker: {b}"
+    # 5. label ink (column headers, A-D, digit row labels, question numbers)
+    #    must never enter a bubble measurement window (review pass 2 gap)
+    for lb in manifest.get("labelBoxes", []):
+        for b in manifest["bubbles"]:
+            win = [b["cx"] - 3.36, b["cy"] - 3.36, 6.72, 6.72]
+            assert not rects_intersect(lb["rect"], win), f"label ink in bubble window: {lb} vs {b}"
 
 
 def marker_bits(cid):
@@ -275,27 +305,19 @@ def gen_typst(manifest, p, bits_by_id, qrmat):
         x, y, w, h = t["rect"]
         L.append(f'#place(dx: {mm(x)}, dy: {mm(y)}, rect(width: {mm(w)}, height: {mm(h)}, stroke: 0.4pt + black))')
     # digit row labels (0-9) left of each grid - clear of the measurement
-    # window (centre +/- 1.6 r = 3.36 mm), vertically centered on the bubble
-    for origin_x in (ID_ORIGIN_X, SECTION_ORIGIN_X):
-        for row in range(GRID_ROWS):
-            y = p["grid_y0"] + row * p["grid_pitch_y"]
-            L.append(f'#place(dx: {mm(origin_x - 6.0)}, dy: {mm(y - 1.6)}, box(width: 4mm, height: 3.2mm, align(center + horizon, text(size: 6pt, [{row}]))))')
-    # question column headers + A-D option labels (C-03)
-    qh_y = p["q_y0"] - 5.8
-    L.append(f'#place(dx: 25mm, dy: {mm(qh_y)}, text(size: 6pt, [1-20]))')
-    L.append(f'#place(dx: 117mm, dy: {mm(qh_y)}, text(size: 6pt, [21-40]))')
-    for col_x0 in (32.0, 124.0):
-        for k, opt in enumerate(OPTIONS):
-            cx = col_x0 + k * PITCH_X_MM
-            L.append(f'#place(dx: {mm(cx - 3.5)}, dy: {mm(p["q_y0"] - 7.0)}, box(width: 7mm, height: 3mm, align(center + horizon, text(size: 6pt, [{opt}]))))')
+    # window (centre +/- 1.6 r = 3.36 mm), vertically centered on the bubble;
+    # rendered FROM the manifest so ink and linter cannot drift (review pass 2)
+    # question column headers + A-D option labels (C-03) likewise
+    for lb in manifest["labelBoxes"]:
+        x, y, bw, bh = lb["rect"]
+        L.append(f'#place(dx: {mm(x)}, dy: {mm(y)}, box(width: {mm(bw)}, height: {mm(bh)}, '
+                 f'align(center + horizon, text(size: {lb["size"]}pt, fill: {lb["fill"]}, [{lb["text"]}]))))')
     for b in manifest["bubbles"]:
         if b["filled"]:
             rf = b["r"] * 0.85
             L.append(f'#place(dx: {mm(b["cx"] - rf)}, dy: {mm(b["cy"] - rf)}, circle(radius: {mm(rf)}, fill: black, stroke: none))')
         else:
             L.append(f'#place(dx: {mm(b["cx"] - b["r"])}, dy: {mm(b["cy"] - b["r"])}, circle(radius: {mm(b["r"])}, stroke: 0.25pt + black))')
-        if b["kind"] == "question" and b["option"] == "A":
-            L.append(f'#place(dx: {mm(b["cx"] - 9.0)}, dy: {mm(b["cy"] - 1.4)}, text(size: 7pt, [{b["q"]}.]))')
     # text boxes
     for t in manifest["textBoxes"]:
         x, y, w, h = t["rect"]

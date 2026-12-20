@@ -24,6 +24,7 @@ JS_TARGETS = [
     "eval/spikes/0.3-capture/build-page.js",
     "eval/spikes/0.3-capture/validate-page.js",
     "scripts/consent-form.js",
+    "scripts/e2e-capture.mjs",
 ]
 
 fail = 0
