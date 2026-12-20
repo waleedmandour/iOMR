@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ielts-omr — Spike 0.3 camera capture test</title>
+<style>
+  :root { color-scheme: light; --ink: #14202e; --muted: #5b6b7d; --line: #d5dce4; --ok: #0a7d43; --bad: #b3261e; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: clamp(0.75rem, 3vw, 2rem); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: #f7f9fb; }
+  main { max-width: 860px; margin: 0 auto; display: grid; gap: clamp(0.75rem, 2.5vw, 1.25rem); }
+  h1 { font-size: clamp(1.25rem, 4.5vw, 1.75rem); margin: 0 0 0.25rem; }
+  h2 { font-size: clamp(1.05rem, 3.5vw, 1.3rem); margin: 0 0 0.5rem; }
+  p, li { line-height: 1.55; font-size: clamp(0.92rem, 2.6vw, 1rem); }
+  .muted { color: var(--muted); }
+  section { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: clamp(0.9rem, 3vw, 1.4rem); }
+  button { font: inherit; padding: 0.55rem 1rem; border-radius: 8px; border: 1px solid var(--line); background: #eef3f8; cursor: pointer; }
+  button.primary { background: #14202e; color: #fff; border-color: #14202e; }
+  input[type=file] { font: inherit; max-width: 100%; }
+  canvas { max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+  video { width: 100%; max-width: 480px; border-radius: 6px; background: #111; }
+  pre { background: #10202e; color: #d7e6f2; padding: 0.9rem; border-radius: 8px; overflow-x: auto; font-size: 0.8rem; max-height: 320px; }
+  .verdict { font-weight: 700; }
+  .ok { color: var(--ok); } .bad { color: var(--bad); }
+  .row { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+  @media (max-width: 640px) { .row { flex-direction: column; align-items: stretch; } }
+</style>
+</head>
+<body>
+<main>
+  <section>
+    <h1>ielts-omr — capture test (Spike 0.3)</h1>
+    <p>Measures your phone camera against the scanning gates on the printed
+    <strong>calibration sheet</strong>: <strong>≥ 8 px/mm</strong> for bubble reading,
+    <strong>≥ 11.8 px/mm</strong> for handwriting. Everything runs on this device —
+    no photo, text or report ever leaves the phone.</p>
+    <p class="muted" id="envline"></p>
+  </section>
+
+  <section>
+    <h2>1 · Camera capability check (optional)</h2>
+    <p class="muted">Needs a secure context (serve this page over HTTPS or
+    <code>localhost</code>). If unavailable, the photo check below still works.</p>
+    <div class="row">
+      <button class="primary" id="camBtn">Check rear camera</button>
+      <span id="camStatus" class="muted"></span>
+    </div>
+    <video id="camPreview" playsinline muted style="display:none; margin-top:0.75rem;"></video>
+  </section>
+
+  <section>
+    <h2>2 · Photo check</h2>
+    <ol>
+      <li>Print the calibration sheet at <strong>100 % scale</strong> (A4, no fit-to-page).</li>
+      <li>Photograph it straight-on, all four dark squares visible, even light.</li>
+      <li>Pick the photo here (this opens your camera on a phone).</li>
+    </ol>
+    <input type="file" id="photoInput" accept="image/*" capture="environment">
+    <div style="margin-top:0.9rem;"><canvas id="overlay"></canvas></div>
+    <p id="verdict" class="verdict"></p>
+  </section>
+
+  <section>
+    <h2>3 · Report</h2>
+    <p class="muted">Send this JSON back with the phone model (copy, or download the file).
+    It contains camera capabilities and measured px/mm — no image data.</p>
+    <pre id="reportOut">{ "status": "no measurement yet" }</pre>
+    <div class="row">
+      <button id="copyBtn">Copy report</button>
+      <button id="dlBtn">Download report</button>
+    </div>
+  </section>
+</main>
+
+<script>
+/*__ARUCO_INLINE__*/
+</script>
+<script>
+/*__MANIFEST_INLINE__*/
+const MANIFEST = window.__CALIB_MANIFEST__;
+const APP = (() => {
+  const $ = (id) => document.getElementById(id);
+  const report = {
+    tool: "ielts-omr spike 0.3 capture test",
+    recordedAt: new Date().toISOString(),
+    userAgent: navigator.userAgent,
+    secureContext: window.isSecureContext,
+    camera: null,
+    photo: null,
+  };
+  $("envline").textContent =
+    `secure context: ${window.isSecureContext ? "yes" : "no"} · screen: ${screen.width}x${screen.height} · devicePixelRatio: ${devicePixelRatio}`;
+
+  // ---- camera check ----
+  let stream = null;
+  $("camBtn").addEventListener("click", async () => {
+    $("camStatus").textContent = "requesting…";
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: "environment" }, width: { ideal: 4096 }, height: { ideal: 3072 } },
+        audio: false });
+      const track = stream.getVideoTracks()[0];
+      const settings = track.getSettings();
+      const caps = (typeof track.getCapabilities === "function") ? track.getCapabilities() : {};
+      const cam = {
+        label: track.label, settingsWidth: settings.width, settingsHeight: settings.height,
+        frameRate: settings.frameRate, maxRes: [caps.width?.max, caps.height?.max] || null,
+        videoTracks: (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "videoinput").length,
+      };
+      let takePhoto = null;
+      if (window.ImageCapture) {
+        try {
+          const ic = new ImageCapture(track);
+          const blob = await ic.takePhoto();
+          const bmp = await createImageBitmap(blob);
+          takePhoto = { supported: true, photoWidth: bmp.width, photoHeight: bmp.height };
+          bmp.close();
+        } catch (e) { takePhoto = { supported: true, error: String(e && e.message || e) }; }
+      } else takePhoto = { supported: false };
+      report.camera = { ...cam, imageCapture: takePhoto };
+      const v = $("camPreview"); v.srcObject = stream; v.style.display = "block";
+      $("camStatus").innerHTML = `<span class="ok">live at ${settings.width}×${settings.height}</span>`;
+      refresh();
+    } catch (e) {
+      $("camStatus").innerHTML = `<span class="bad">unavailable: ${String(e && e.message || e)}</span>`;
+      report.camera = { error: String(e && e.message || e) };
+      refresh();
+    }
+  });
+
+  // ---- photo check ----
+  $("photoInput").addEventListener("change", async (ev) => {
+    const file = ev.target.files && ev.target.files[0];
+    if (!file) return;
+    try {
+      let bmp;
+      try { bmp = await createImageBitmap(file, { imageOrientation: "from-image" }); }
+      catch (e) { bmp = await createImageBitmap(file); } // older engines
+      const full = document.createElement("canvas");
+      full.width = bmp.width; full.height = bmp.height;
+      const fctx = full.getContext("2d", { willReadFrequently: true });
+      fctx.drawImage(bmp, 0, 0);
+      const W = full.width, H = full.height;
+      const scale = Math.min(1, 1200 / Math.min(W, H)); // search copy: short edge 1200
+      const dw = Math.round(W * scale), dh = Math.round(H * scale);
+      const small = document.createElement("canvas");
+      small.width = dw; small.height = dh;
+      const sctx = small.getContext("2d", { willReadFrequently: true });
+      sctx.drawImage(full, 0, 0, W, H, 0, 0, dw, dh);
+      const rgba = sctx.getImageData(0, 0, dw, dh);
+      const det = new AR.Detector({ dictionaryName: MANIFEST.dictionary });
+      const markers = det.detectImage(dw, dh, rgba.data);
+      const byId = new Map(markers.map(m => [m.id, m]));
+      const found = MANIFEST.cornerIds.filter(id => byId.has(id));
+      const res = {
+        photoWidth: W, photoHeight: H, megapixels: +(W * H / 1e6).toFixed(1),
+        detectionLongEdge: 1200,
+        markersFound: found.length, ofExpected: MANIFEST.cornerIds.length,
+        foundIds: markers.map(m => m.id),
+      };
+      if (found.length === 4) {
+        const centres = MANIFEST.cornerIds.map(id => {
+          const c = byId.get(id).corners;
+          return [c.reduce((a, p) => a + p.x, 0) / 4, c.reduce((a, p) => a + p.y, 0) / 4];
+        });
+        // least-squares scale from known marker-centre distances (mm)
+        let num = 0, den = 0;
+        const mm = MANIFEST.markerCentersMm;
+        for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) {
+          const dmm = Math.hypot(mm[i][0] - mm[j][0], mm[i][1] - mm[j][1]);
+          const dpx = Math.hypot(centres[i][0] - centres[j][0], centres[i][1] - centres[j][1]);
+          num += dpx * dmm; den += dmm * dmm;
+        }
+        const pxmmSearch = num / den;              // at search-copy scale
+        const pxmm = pxmmSearch / scale;           // full-photo px/mm (gates use this)
+        res.pxPerMmSearchCopy = +pxmmSearch.toFixed(2);
+        res.pxPerMm = +pxmm.toFixed(2);
+        res.bubbleGate = pxmm >= 8;
+        res.handwritingGate = pxmm >= 11.8;
+        drawOverlay(small, byId, centres, pxmm);
+        $("verdict").innerHTML =
+          `<span class="${res.bubbleGate ? "ok" : "bad"}">${res.bubbleGate ? "PASS" : "FAIL"} bubble gate (≥ 8 px/mm)</span><br>` +
+          `<span class="${res.handwritingGate ? "ok" : "bad"}">${res.handwritingGate ? "PASS" : "FAIL"} handwriting gate (≥ 11.8 px/mm)</span>` +
+          (!res.handwritingGate && res.bubbleGate ? `<br><span class="muted">Move slightly closer or use the main (1×) lens rather than the wide lens, then retake.</span>` : "");
+      } else {
+        drawOverlay(small, byId, [], null);
+        $("verdict").innerHTML =
+          `<span class="bad">Only ${found.length} of 4 corner squares found.</span> ` +
+          `<span class="muted">Fill more of the frame, avoid shadows and glare, hold the phone parallel to the sheet, then retake.</span>`;
+      }
+      report.photo = res;
+      refresh();
+    } catch (e) {
+      $("verdict").innerHTML = `<span class="bad">Could not read that photo: ${String(e && e.message || e)}</span>`;
+    }
+  });
+
+  function drawOverlay(canvas, byId, centres, pxmm) {
+    const ctx = canvas.getContext("2d");
+    ctx.lineWidth = Math.max(2, canvas.width / 300);
+    ctx.strokeStyle = "#b3261e";
+    for (const [, m] of byId) {
+      ctx.beginPath();
+      m.corners.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));
+      ctx.closePath(); ctx.stroke();
+    }
+    ctx.strokeStyle = "#0a7d43";
+    for (const c of centres) {
+      ctx.beginPath(); ctx.arc(c[0], c[1], ctx.lineWidth * 2, 0, 7); ctx.stroke();
+    }
+    const out = $("overlay");
+    out.width = canvas.width; out.height = canvas.height;
+    out.getContext("2d").drawImage(canvas, 0, 0);
+  }
+
+  function refresh() { $("reportOut").textContent = JSON.stringify(report, null, 2); }
+  $("copyBtn").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(JSON.stringify(report, null, 2));
+      $("copyBtn").textContent = "Copied ✓"; setTimeout(() => $("copyBtn").textContent = "Copy report", 1500);
+    } catch (e) { alert("Copy failed — use Download instead."); }
+  });
+  $("dlBtn").addEventListener("click", () => {
+    const blob = new Blob([JSON.stringify(report, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "capture-report.json";
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+  return { report };
+})();
+</script>
+</body>
+</html>
