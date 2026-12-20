@@ -62,7 +62,9 @@ Sandbox-only spike tools (not product dependencies, licences still logged):
   js-aruco2 `generateSVG` (D6) — the equivalence question “does the browser
   detector see what the PDF renderer drew” is exactly what spike 0.2/0.4 answer.
 - **S-3 Marker search scale.** Product pipeline detects markers on a downscaled
-  copy (long edge 1200 px) and refines corners at full resolution (per
+  copy (**superseded by S-8: the search copy caps the SHORT edge at 1200 px** —
+  the original "long edge" wording was a refactor leftover, audit H-08.2) and
+  refines corners at full resolution (per
   STUDENT SCAN PIPELINE step 2). Spike 0.2 measures detection at the 1200 px
   search scale — worst case.
 - **S-4 Dictionary candidates.** Measure built-ins only (`ARUCO_MIP_36h12`,
@@ -100,14 +102,24 @@ Sandbox-only spike tools (not product dependencies, licences still logged):
   capture test page. The exact search scale is re-confirmed by the sweep in
   SPIKE-REPORT § 0.2.
 - **S-9 Dictionary single source.** Scenes AND the printed sheet must be
-  rendered from the js-aruco2 dictionary data (`AR.Dictionary`), because the
-  detectors' bit conventions differ from OpenCV's: measured cross-check shows
-  OpenCV's `DICT_7X7_1000` ids 0-3 decode as js-aruco2 ids `[2, 413]`
-  (different dictionary ordering), and OpenCV draws bit 1 black while
-  js-aruco2 draws bit 1 white. js-aruco2's own `generateSVG` is the product
-  renderer; the spike exports `AR.Dictionary` bit strings to JSON
-  (`eval/spikes/0.2-markers/out/js-dicts.json`) so Python test-corpus
-  rendering cannot drift from the browser detector.
+  rendered from the same dictionary data as the detector. **Corrected
+  2026-12-20 (audit H-03): the original claims here did not reproduce.**
+  Measured by `eval/spikes/0.2-markers/s9_check.py` and independently by the
+  audit: OpenCV's and js-aruco2's bit matrices for ids 0-3 **match 1:1** for
+  both `ARUCO_MIP_36h12` and `ARUCO_7X7_1000`, and **both draw bit 1 white**.
+  The old "[2, 413] ordering" / "bit 1 black" claims were an experiment
+  artifact (most plausibly the js dictionary literally named `ARUCO` — a
+  different 25-bit set — being compared against `DICT_7X7_1000`). The REAL
+  verified hazard is **cross-dictionary false IDs**: one family's detector on
+  the other family's markers returns plausible but wrong ids
+  (`[630, 63, 452, 854]`, `[213, 53, 99, 192]`), which the expected-ids +
+  expected-corner rule rejects — keep that rule, and bind the dictionary
+  identity into the QR payload (`dictionaryCode`). Product sheets render the
+  bit matrices as **vector rects** (`out/js-dicts.json` via
+  `export_dicts.js`; js-aruco2's `generateSVG` wrapper is NOT used — its
+  80 % black square / 1-module built-in ring would break the 16 mm contract,
+  audit H-02), so Python test-corpus rendering cannot drift from the browser
+  detector.
 - **S-10 No illumination normalisation before marker search.** Measured:
   normalising (divide by blurred background) *degraded* js-aruco2 detection
   (7×7 lost 2 of 4 markers). Marker search runs on the greyscale search copy
@@ -145,7 +157,6 @@ Sandbox-only spike tools (not product dependencies, licences still logged):
   search scale (2.5× slower) and is rejected.
 
 ## Owner decisions (2026-12-20, second session)
-
 - **D-20 Name.** The app is named **iOMR**; the name lives in one config
   constant (Phase 1: app metadata in `packages/omr-schema`) so it changes
   in one place. Repository: `github.com/waleedmandour/iOMR`.
@@ -173,6 +184,81 @@ Sandbox-only spike tools (not product dependencies, licences still logged):
   WCAG 2.1 AA; RFC 4180/8259/3339 interchange; AES-GCM per NIST SP 800-38D
   / RFC 5116; IELTS candidate-facing conventions for the header block and
   fill instructions (pen-first, single-line corrections).
+
+## Owner decisions (2026-12-20, third session — external audit response)
+
+An independent code audit (59 tracked files, all measurements reproduced)
+found fatal defects in three headline results and two strategic risks. All
+P0 code fixes are landed this session; the bars they affected are re-opened
+in SPIKE-REPORT. Decisions taken:
+
+- **D-24 Audit fixes and honest records.** Capture page SyntaxError fixed
+  with a build-time `vm.Script` syntax gate (C-01); recognizer scoring
+  fixed (double-BOS → proper teacher forcing; honest numbers published,
+  C-02); `analyze.py` edge pairing fixed (C-04); downloader pinned to the
+  HF commit SHA with SHA-256 manifest + tokenizer.json (C-05); fixture v3
+  with A-D labels, ≥6 mm margins, vector markers/QR, A4+Letter layouts and
+  a build-time layout linter (C-03, H-01, H-02); QR budget revised from
+  ≤1,200 B (QR v29, undecodable at capture gates — measured 0/20) to the
+  **24-byte binary template payload** (QR v2, ~1.0 mm pitch); S-9/S-3
+  records corrected above; PDF/UA claim corrected to "compiles with
+  pdf_standards ua-1" (measured: descriptive `alt` strings required,
+  `alt: none` rejected by typst-py 0.15.2).
+- **D-25 Strategic repositioning (market reality).** IELTS announced on
+  2026-03-05 that from mid-2026 paper-based IELTS ends (market-dependent;
+  Listening/Reading computer-delivered; ielts.org/news-and-insights/
+  updates-to-ielts-test-delivery). Track 1 is therefore a **general
+  offline paper-assessment and practice generator** (classroom quizzes,
+  mock exams, any OMR sheet); **IELTS-style spelling/short-answer practice
+  is one template among several**, not the whole premise; a market/date
+  config accompanies any IELTS-specific template.
+- **D-26 Review-first marking (product default).** Two zones only —
+  AUTO_CONFIRMED / REVIEW. Silent auto-accept stays disabled until a
+  real-writer risk–coverage study shows auto-accept precision ≥ 99.5% at
+  useful coverage; AUTO_INCORRECT is not a default zone (docs/
+  HANDWRITING-POLICY.md). Measured basis: corrected scoring gives 24.4 /
+  14.1 / 5.1 % silent autocorrection at margins 0.5/1/2 and ~40 % wrong
+  answers among auto-accepts on synthetic data.
+- **D-27 Answer-key authenticity.** AES-GCM per-bundle: fresh 96-bit nonce
+  per encryption, AAD binds {version, templateId, layoutHash} so a bundle
+  cannot be transplanted onto another template. Because GCM authenticates
+  under the same key that decrypts, an **Ed25519 detached signature** over
+  the canonical bundle payload (teacher desktop private key in the OS
+  keychain; PWA verifies with the public key) guards against post-unlock
+  forgery. WebCrypto Ed25519 needs Chrome 137+/Firefox 129+/Safari 17+;
+  fallback = ECDSA P-256 (universal) or audited `@noble/ed25519`.
+  Unlock QR ≤ 50 B byte-mode; if a deep link ever carries the key it must
+  use the URL fragment (`#k=…`), never the query string.
+- **D-28 Export hygiene.** CSV exports follow RFC 4180 **plus**
+  formula-injection sanitisation (cells starting with `=`/`+`/`-`/`@` after
+  control-character stripping are prefixed/apostrophe-escaped; unit tests
+  mandatory). UTF-8 with BOM offered for Excel; canonical archive format
+  is JSON.
+- **D-29 Accessibility targets.** Apps target **WCAG 2.2 AA** (adds
+  2.5.8 target size, 2.5.7 dragging, 2.4.11 focus-not-obscured — all
+  relevant to the review UI). PDFs compile with `pdf_standards=["ua-1"]`
+  + veraPDF in CI at Phase 1 (measured this session: title/author/lang +
+  descriptive `alt` compile cleanly on typst-py 0.15.2; `alt: none` does
+  not satisfy UA-1 there).
+- **D-30 Base-model provenance.** `Xenova/trocr-small-handwritten` (the
+  weights actually shipped) is an ONNX conversion of
+  `microsoft/trocr-small-handwritten`, whose card titles it "fine-tuned on
+  IAM"; IAM terms restrict use to non-commercial research, and the
+  upstream licensing question (microsoft/unilm#1620) remains open with no
+  maintainer clearance. Consequence: iOMR is recorded as a **non-commercial
+  study/classroom tool** for the recogniser path; any paid distribution
+  requires qualified legal review of IAM-derived weights first, and a
+  parallel evaluation of commercial-clean recogniser alternatives is on
+  the roadmap. See docs/LICENSES.md.
+
+Provenance note: decisions D1-D19 originate from the owner's planning
+brief (not committed verbatim to this repo). One-line titles: D1 product
+name/architecture; D3 manifest single source + Typst absolute-mm rendering;
+D6 js-aruco2 detection in the browser; D7 printed QR payload budget
+(revised by D-24); D8 encrypted `.omrkey` bundle + Unlock QR; D9 model
+download UX (size/progress shown, offline cache); D10 literal handwriting
+reading without spell correction; D13 digit-grid identifiers (superseded
+by D-21's header block).
 
 ## Open items for STOP GATE 1
 

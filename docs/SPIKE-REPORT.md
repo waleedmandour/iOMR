@@ -1,23 +1,55 @@
 # SPIKE-REPORT — Phase 0 measurement spikes
 
-Date: 2026-12-20 · Working name: ielts-omr · Scope: the five Phase 0
-measurement spikes only. No product UI was scaffolded (per FIRST ACTION).
-Every number below was produced by a script checked into `eval/`; raw
-outputs are in each spike's `out/` directory.
+Date: 2026-12-20 · App: iOMR · Scope: the five Phase 0 measurement spikes
+only. No product UI was scaffolded (per FIRST ACTION). Every number below
+was produced by a script checked into `eval/`; raw outputs are in each
+spike's `out/` directory.
 
-**Verdict summary against the proposed pass bars**
+> ## External audit (2026-12-20) — what changed in this report
+>
+> An independent reviewer reproduced every claim from a clean clone and
+> found fatal defects in three headline results. All fixes are landed and
+> re-measured this session; the affected bars are re-verdicted below:
+>
+> - **Bar 1/4 REOPENED.** The "0 % silent autocorrection at margin ≥ 1"
+>   was a scoring bug (`scoreBatch` double-prepended BOS to a tokenizer
+>   output that already contains BOS/EOS). With correct teacher forcing on
+>   the same synthetic set: silent autocorrection **24.4 % / 14.1 % /
+>   5.1 %** at margins 0.5/1/2, and **~33-42 % of auto-accepts are wrong**.
+>   Policy response: review-first by default (D-26).
+> - **Bar 7 was vacuous.** The capture page shipped with a JavaScript
+>   SyntaxError (stray `});`) — the whole script block never ran; the Node
+>   validator passed because it re-implements the logic. Fixed + build-time
+>   syntax gate added; the 3-phone round can now actually run.
+> - **Bar 4's estimator bug.** The 2.6 % px/mm error was an edge-pairing
+>   bug in `analyze.py`; same-data before/after on a fresh 960-scene run:
+>   **2.639 % → 0.018 %** (non-perspective median **0.015 %**, p95 0.048 %).
+> - **Bar 8 renamed and re-run.** It measured PDF-to-RASTER fidelity, not
+>   print/scan. Fixture v3 adds the A-D labels, safe margins, vector
+>   markers/QR, a 24-byte QR (v2), and A4+Letter layouts (audit C-03:
+>   the old sheet was unusable as printed; Letter overflowed the page).
+> - S-9 dictionary claims corrected (bit matrices match 1:1; both draw
+>   bit 1 white — verified by `s9_check.py`), plus record fixes (S-3
+>   long-edge leftover, stale long-edge JSON keys, ISO/IEC 18004:2024
+>   edition, `alt: none` finding) and portability/hygiene fixes
+>   (package metadata, pinned Python lockfile, vendored fonts, consent
+>   form rebuild, `.env` history note: initial commit contained a local
+>   `file:` SQLite path only — no credentials, no rotation needed;
+>   gitleaks + secret scanning planned in CI).
 
-| # | Bar (proposal) | Measured (Phase 0) | Verdict |
+**Verdict summary against the proposed pass bars (audit-corrected)**
+
+| # | Bar (proposal) | Measured (Phase 0, corrected) | Verdict |
 | --- | --- | --- | --- |
-| 1 | Silent autocorrection ≤ 3 % | 0 % at margin ≥ 1 (2.8 % at margin 0.5) on synthetic smoke set — mechanism works; **tuning needs real data** | **mechanism verified**, number pending real data |
-| 2 | ≥ 80 % of correct answers auto-accepted | 0 % on synthetic (92-97 % REVIEW) — thresholds deliberately untuned until real data | **pending real data** (by design) |
-| 3 | ≤ 25 % of handwriting items in review | 92-97 % REVIEW on synthetic | **pending real data** (by design) |
-| 4 | False accept ≤ 0.5 % | 0 % on synthetic smoke set | **mechanism verified**, number pending real data |
-| 5 | Bubble accuracy ≥ 99 % good / 97 % hard | bubbles measure cleanly at 300 dpi: filled/empty dark-fraction separation **1.00**, centre error ≤ 0.076 mm; full reading rate needs the PWA (Phase 3) | **feasibility proven**, rate measured in Phase 3 |
-| 6 | ≥ 98 % of photos find all four markers | **ARUCO_MIP_36h12: 100 %** of realistic-augmented synthetic scenes at every size (12-18 mm) and search scale; 100 % on clean/blur/noise/jpeg60 in the harsh matrix | **met on synthetic**; owner print-photo round confirms on real cameras |
-| 7 | ≥ 8 px/mm bubbles, ≥ 11.8 px/mm handwriting on 3 phones | capture test page + calibration sheet built and validated on a simulated 12 MP photo (15.2 px/mm measured, 5.1 % error); **owner must run the 3-phone protocol** | **tools ready, owner action** |
-| 8 | PDF-to-scan region centre error ≤ 0.3 mm | markers ≤ 0.136 mm; bubbles ≤ 0.076 mm; baselines ≤ 0.116 mm; QR decodes; B/W-photocopy separation 1.00 | **PASS** |
-| 9 | Scan → result ≤ 10 s (40 Q, ~20 boxes, mid-range phone) | worst case 40.9 s + bubbles on **CPU**; WebGPU / verification-scope reduction required | **NOT MET on CPU** — mitigation plan, re-measure in Phase 3 |
+| 1 | Silent autocorrection ≤ 3 % | corrected scoring: **24.4 / 14.1 / 5.1 %** at margins 0.5/1/2 (synthetic) — old "0 %" was the C-02 bug | **REOPENED** — zones not safe to auto-accept; review-first default (D-26) |
+| 2 | ≥ 80 % of correct answers auto-accepted | 0 % auto-accept of correct on synthetic (corrected scoring) — coverage exists only with unacceptable error | **pending real data; not gating product viability** (review-first) |
+| 3 | ≤ 25 % of handwriting items in review | 57.7-97.4 % REVIEW across margins 0.5-3 (synthetic) | **pending real data** (by design) |
+| 4 | False accept ≤ 0.5 % | metric redefined: auto-accept false discovery = **33-42 %** on synthetic (was: same-numerator artifact) | **REOPENED** — redefine per HANDWRITING-POLICY § 3 |
+| 5 | Bubble accuracy ≥ 99 % good / 97 % hard | geometry ≤ 0.09 mm; realistic-fill simulation: filled dark fraction **0.23-1.0** (median 0.64-0.87), empty 0.0 — grader thresholds need real-pen ROC | **feasibility only** — real-pen ROC is Stage B |
+| 6 | ≥ 98 % of photos find all four markers | ARUCO_MIP_36h12: 100 % on realistic-augmented synthetic scenes; cross-detector decode verified; camera-sim upgrade (desk backgrounds, true projection) planned | **met on synthetic**; owner print-photo round still mandatory |
+| 7 | ≥ 8 / ≥ 11.8 px/mm on 3 phones | page FIXED (SyntaxError + detector caching + honest report fields); validated on a simulated photo; build-time syntax gate in CI | **tools ready (now actually runnable), owner action** |
+| 8 | PDF-to-RASTER layout fidelity ≤ 0.3 mm; QR decodes | v3, both papers: markers ≤ 0.145 mm, **260/260 bubbles ≤ 0.089 mm**, baselines ≤ 0.142 mm; QR v2 24-B payload **625/625 module-exact**; layout linter passes A4 + Letter | **PASS (digital fidelity only)** |
+| 9 | Scan → result ≤ 10 s | corrected workload split (product 20-box projection vs fixture 2 boxes/260 bubbles); ≥ 182 MB/batch verification memory is the blocker | **NOT MET on CPU** — adaptive N-best verification + review-first, re-measure in Phase 3 |
 
 Owner actions to close the pending rows are listed at the end.
 
@@ -74,6 +106,35 @@ no pass/fail claim, exactly as the master prompt requires.
   product, with squashed kept as fallback.
 - Timings (Node CPU, sandbox): greedy median 756 ms/crop, verification
   batch 1289 ms/crop (41 candidates), encoder alone 347 ms.
+
+**Corrected re-run (audit C-02, fixed scoring, 2026-12-20).** The zone
+numbers above were produced by a buggy scorer: `scoreBatch` prepended BOS
+to `tokenizer.encode()` output that already contains BOS/EOS
+(`[BOS, BOS, …, EOS]`), pads with EOS instead of pad_token_id, and scored
+the BOS as a target. With correct teacher forcing — input `[BOS, …ids]`,
+targets `[…ids, EOS]`, pad id 1, max-shifted logsumexp — on a fresh
+176-crop set (2 broken "misspellings" fixed: `council`→`councel`,
+`holiday`→`holliday`; the old pairs were identical to the key, audit
+C-02.4):
+
+| Metric (fixed scoring, synthetic) | M=0.5 | M=1.0 | M=1.5 | M=2.0 | M=3.0 |
+| --- | --- | --- | --- | --- | --- |
+| Silent autocorrection P(AUTO_CORRECT \| written≠key) | **0.244** | **0.141** | 0.103 | **0.051** | 0.000 |
+| Auto-accept false discovery P(wrong \| AUTO_CORRECT) | 0.396 | 0.423 | 0.381 | 0.333 | n/a |
+| Auto-accept of correct | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 |
+| False auto-incorrect P(AUTO_INCORRECT \| correct) | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 |
+| Review rate | 0.577 | 0.750 | 0.808 | 0.878 | 0.974 |
+
+Greedy on the fresh set: exact match 0.455, CER 0.124 (padded 0.526/0.092
+vs squashed 0.385/0.155 — padded still wins); timings: greedy median
+451 ms, verification batch 702 ms (41 candidates), full 176-crop wall
+197.8 s. **Conclusion: the "0 % at margin ≥ 1" headline was the bug, not
+safety — the zones cannot auto-accept at useful margins. Policy: review-
+first by default (D-26); bar 1 re-opened pending real-writer ROC.**
+Metric definitions corrected per docs/HANDWRITING-POLICY.md § 3; the
+dLitKey ≥ 2 AUTO_INCORRECT gate (which could never fire on accurately-read
+one-letter misspellings) relaxed to ≥ 1, with the false-auto-incorrect
+rate now tracked (0.000 on synthetic).
 
 **Pending real data:** with the collection kit shipped (see § owner
 actions), the metrics that decide the bars — false accept, auto-accept,
@@ -144,6 +205,17 @@ median 0.207 mm, worst-median 0.288 mm, worst p95 0.390 mm at the search
 scale — the product refines corners at full resolution, tightening this.
 px/mm estimated from marker spacing: median error 2.6 %, p95 3.95 %,
 max 7.3 % — feeds the ≥ 8 px/mm gate with a safety margin.
+**Corrected (audit C-04): that 2.6 % was an edge-pairing bug** —
+`analyze.py` paired the right vertical edge with the horizontal width and
+the bottom edge with the height. Same-data before/after on a fresh
+960-scene re-run (2026-12-20): **2.639 % → 0.018 % overall; 0.015 % median
+/ 0.048 % p95 / 0.074 % max on non-perspective scenes**. Perspective
+scenes stay excluded from the scale claim (a single global px/mm is not
+defined under perspective). The capture guidance can be tightened once
+corner-refinement (cornerSubPix) lands in Phase 1.
+Also: `detect.js` no longer swallows detector exceptions as zero
+detections — errors are counted and fail the run (a library crash must
+never average into a detection miss).
 
 **Pick (decision S-14): ARUCO_MIP_36h12, 16 mm markers, search copy
 short-edge 1200 px** — 100 % on realistic synthetic scenes at every size
@@ -176,6 +248,16 @@ Android):
 **End-to-end validation** (`validate-page.js`): a simulated 12 MP photo of
 the sheet (3.5 % inward tilt, blur, noise, lighting gradient, JPEG 88) →
 **4/4 markers found**, px/mm measured 15.17 vs true 15.99 (5.1 % error),
+**Correction (audit C-01): the shipped HTML page never ran** — a stray
+`});` inside the photo-check block was a SyntaxError that killed the whole
+script; `validate-page.js` passed because it re-implements the pipeline in
+Node rather than executing the page. Fixed (template + rebuilt page), the
+detector is cached once, the report fields state the search SHORT edge
+(+ width/height) honestly, and `build-page.js` now syntax-checks every
+inline `<script>` with `vm.Script` before writing — the class of failure
+is caught by the build itself. A Playwright page-level smoke test is
+planned for CI (loads the built page, feeds a photo, asserts zero
+pageerrors).
 **bubble gate PASS, handwriting gate PASS**. The pipeline (detect at search
 scale → rescale px/mm) is exactly what the page and later the PWA worker
 run.
@@ -187,6 +269,38 @@ Typst source (geometry never recomputed by the renderer — the D3 rule) →
 Typst 0.15 PDF → pdftoppm raster at 300 DPI (2481×3508, 11.814 px/mm) →
 marker detection → homography sheet-mm → image-px → measure every region
 against the manifest.
+
+**Fixture v3 (audit response C-03/H-01/H-02/C-06, 2026-12-20).** The sheet
+is rebuilt around the layout contract (docs/LAYOUT-CONTRACT.md) with a
+build-time linter: **A/B/C/D labels** centered over every option column;
+instructions that explain 1-40 bubbles vs short answers 41-42 with the
+word-limit convention; Student ID/Section labels clear of the name-box
+border; footers/instructions at **≥ 6 mm** printer margins; markers and QR
+drawn as **vector rects** (black square exactly 16 mm, no raster
+resampling); QR payload = **24-byte binary** (schemaVersion + templateId +
+dictionaryCode + 128-bit hash prefix) → **QR version 2**, module pitch
+1.0 mm (A4) — the old ≤ 1,200 B budget would have been QR v29 at
+0.177 mm pitch and decodes 0/20 at capture gates (audit stress test);
+parameterised **A4 AND US Letter** layouts (Letter previously overflowed
+the page by 3.6 mm). Re-measured, both papers:
+
+| Measurement (fixture v3) | A4 | US Letter | Bar |
+| --- | --- | --- | --- |
+| Marker centre error | median 0.100 mm, max 0.145 mm | median 0.069 mm, max 0.093 mm | ≤ 0.3 mm PASS |
+| Bubble centre error (260 bubbles) | median 0.045, p95 0.075, **max 0.089 mm** | median 0.035, p95 0.064, **max 0.073 mm** | ≤ 0.3 mm PASS |
+| Baseline / box-border error | ≤ 0.142 / ≤ 0.129 mm | ≤ 0.044 / ≤ 0.063 mm | ≤ 0.3 mm PASS |
+| QR verification | 625/625 modules byte-exact | 625/625 | PASS |
+| Realistic-fill simulation (new) | filled dark fraction 0.23-1.0 (median 0.64-0.87), empty 0.0 | same | honest ROC basis, real pens in Stage B |
+| PDF standard | PDF/UA-1 compiles (`pdf_standards=["ua-1"]`) | PDF/UA-1 | H-07 fix |
+| Determinism | byte-identical with fixed timestamp | byte-identical | PASS |
+
+The linter caught a real collision during development (Letter digit
+write-boxes inside the row-0 measurement window) and fails the BUILD on
+violations — exactly the CI guard the audit asked for. The old
+"separation ≈ 1.00" number was tautological (solid synthetic discs): the
+realistic-fill simulation now draws imperfect human-like marks and reports
+the actual dark-fraction spread; grader thresholds are calibrated on real
+pen data in Stage B.
 
 **Fixture v2 (owner decisions D-21/D-22, 2026-12-20).** The sheet now
 carries the iOMR header block — title, instructions, **student name** and

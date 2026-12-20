@@ -21,7 +21,7 @@ validated in spike 0.4) inside the adjacent standards:
 | Print scale | Always 100 % / "actual size"; scaling detection via printed fiducials | OMR industry practice (any rescaling breaks mark geometry) |
 | Bubble diameter | 4.2 mm (inner measuring disc 70 % radius) | inside the 3.2-5 mm range of common OMR forms; validated readable at ≥ 8 px/mm phone photos |
 | Bubble pitch | ≥ 7 mm horizontal, ≥ 6.5 mm vertical | industry practice; prevents stray-mark coupling between positions |
-| Filled mark | "Fill one bubble completely per question" printed in the instructions box; dark pen (the official IELTS convention retired pencil in favour of black ballpoint pen in 2025) or dark pencil accepted | candidate-facing convention, see § 5 |
+| Filled mark | "Use a black or dark blue pen. Fill ONE bubble completely per question" printed on every sheet (unified wording, D-25) | candidate-facing convention (British Council test-day advice: black ink pen), see § 5 |
 | Corrections | Write-in areas: cross out with a single line, write beside — matching the official convention; bubbles have no correction convention (re-scan the sheet) | see § 5 |
 | Colour independence | No decoration may rely on colour; B/W photocopy survivability **measured**: filled/empty separation ≈ 1.00 at binarisation thresholds 120-210 (spike 0.4). (Traditional OMR "drop-out inks" are not used because we target phone cameras, not infrared OMR scanners.) | spike 0.4 measurements |
 | Quiet zones | ≥ 4 mm white around fiducials; QR quiet zone ≥ 4 modules | QR: ISO/IEC 18004 |
@@ -30,15 +30,15 @@ validated in spike 0.4) inside the adjacent standards:
 
 | Code | Standard | iOMR usage |
 | --- | --- | --- |
-| QR Code | **ISO/IEC 18004** (QR Code model 2; ECC level M; quiet zone ≥ 4 modules) | printed public template + layout hash (byte budget ≤ 1,200 B, D7); Unlock QR for the answer key |
+| QR Code | **ISO/IEC 18004:2024** (the 2015 edition is withdrawn; ECC level M; quiet zone ≥ 4 modules of page whitespace, symbol-only bounds in the manifest) | template QR = 24-byte binary payload → version 2, ~1.0 mm module pitch at 25 mm (revised D-24: the old ≤ 1,200 B budget produced QR v29 at 0.177 mm pitch and decoded 0/20 at capture gates); Unlock QR ≤ 50 B byte-mode |
 | ArUco fiducial markers | no ISO standard exists (academic marker family, Garrido-Jurado et al. 2014) | 4 corner markers, ARUCO_MIP_36h12 @ 16 mm; detection validated empirically: 100 % on realistic-augmented synthetic scenes (spike 0.2); owner print-and-photograph round confirms on real cameras |
 
 ## 3. Documents and accessibility
 
 | Aspect | Standard | iOMR usage |
 | --- | --- | --- |
-| Tagged PDF | **PDF/UA-1, ISO 14289-1** (Tagged PDF structure tree) | Typst `pdf_tags` output kept ON (D3); sheet text, bubbles and boxes exposed in the structure tree |
-| App accessibility | **WCAG 2.1 AA** (W3C Recommendation) | both apps: keyboard access, focus order, contrast, labels (QUALITY BARS) |
+| Tagged PDF | **PDF/UA-1, ISO 14289-1** | every generator compiles with `pdf_standards=["ua-1"]` (2026-12-20: measured — needs document title/author/lang and descriptive `alt` strings; `alt: none` does NOT satisfy UA-1 on typst-py 0.15.2); decorative graphics stay out of the reading order; veraPDF validation lands in CI at Phase 1 |
+| App accessibility | **WCAG 2.2 AA** (W3C Recommendation; adds target size, dragging movements, focus-not-obscured — all relevant to the review UI) | both apps: keyboard access, focus order, contrast, labels (D-29) |
 | Deterministic PDF | (no ISO standard; reproducible-build practice) | fixed creation timestamp → byte-identical output, measured in spike 0.4 |
 
 ## 4. Data, interchange and cryptography
@@ -51,9 +51,19 @@ validated in spike 0.4) inside the adjacent standards:
 | Key bundle encryption | **AES-GCM** per **NIST SP 800-38D** (GCM) and **RFC 5116** (AEAD interface); 256-bit keys per **FIPS 197 / SP 800-133**; keys from a CSPRNG per **RFC 4086** | `.omrkey` bundle + Unlock QR (D8); one WebCrypto implementation in omr-schema |
 | Hashing | SHA-256 (**FIPS 180-4**) | layout hash over the canonical manifest |
 
-## 5. IELTS answer-sheet conventions (the transfer-to-real-tests goal)
+## 5. IELTS answer-sheet conventions (one template among several)
 
-The conventions below are candidate-facing practices of the official
+**Market reality (D-25).** IELTS announced on 2026-03-05: "from mid-2026,
+we will no longer offer IELTS as a paper-based test. All IELTS tests will
+be delivered on computer. Exact timelines will vary by market"
+(ielts.org/news-and-insights/updates-to-ielts-test-delivery; a
+"Writing on Paper" handwriting option remains in selected markets, and
+paper results stay valid for their two-year period). iOMR is therefore a
+general offline paper-assessment generator (D-25); the conventions below
+are kept for the **IELTS-style spelling/short-answer practice template**
+and for any institution that still runs paper assessments.
+
+The conventions are candidate-facing practices of the official
 Listening/Reading answer sheet, confirmed against public candidate guides
 (opened 2026-12-20: oneielts.com/ielts/answer-sheet, which reproduces the
 official sheet's fields and instructions):
@@ -109,5 +119,16 @@ estimate are used.
   and validated (spikes 0.2/0.4) rather than standardised.
 - Real IELTS score conversion is not published as a standard; only anchor
   marks are official. Tables stay editable JSON with anchor unit tests.
-- PDF/UA conformance of Typst output is not independently audited yet;
-  audit planned with the Phase 5 release checklist.
+- PDF/UA-1 compiles on every generator (2026-12-20, measured); independent
+  veraPDF validation lands in CI at Phase 1.
+- The bubble grid's 1.9 mm fiducial gap and fill-threshold behaviour under
+  real cameras/pens are confirmed by the Stage B print-photograph rounds.
+
+## 10. Change log
+
+- 2026-12-20 (audit session): ISO/IEC 18004 citation updated to the 2024
+  edition; PDF/UA-1 claim corrected to "compiles with pdf_standards" (with
+  the measured `alt` requirements); WCAG target raised to 2.2 AA; QR budget
+  revised to the 24-byte binary payload; pen wording unified with the sheet
+  instructions; § 5 reframed around the paper-IELTS sunset (D-25); fill
+  simulation made realistic (no more tautological separation).
