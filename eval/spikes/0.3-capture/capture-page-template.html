@@ -129,6 +129,7 @@ const APP = (() => {
   });
 
   // ---- photo check ----
+  let detector = null; // js-aruco2 Detector built once (review C-01)
   $("photoInput").addEventListener("change", async (ev) => {
     const file = ev.target.files && ev.target.files[0];
     if (!file) return;
@@ -148,10 +149,14 @@ const APP = (() => {
       const sctx = small.getContext("2d", { willReadFrequently: true });
       sctx.drawImage(full, 0, 0, W, H, 0, 0, dw, dh);
       const rgba = sctx.getImageData(0, 0, dw, dh);
-      const det = new AR.Detector({ dictionaryName: MANIFEST.dictionary });
-      const markers = det.detectImage(dw, dh, rgba.data);
+      if (!detector) detector = new AR.Detector({ dictionaryName: MANIFEST.dictionary });
+      const markers = detector.detectImage(dw, dh, rgba.data);
       // keep, per expected id, the candidate CLOSEST to its expected corner
-      // (phantom duplicates inside real markers are measured behaviour)
+      // (phantom duplicates inside real markers are measured behaviour).
+      // LIMITATION (review C-01): expected positions assume an upright,
+      // fronto-parallel sheet roughly filling the frame width; rotated or
+      // tilted photos bias the choice. Phase 1 replaces this with a RANSAC
+      // homography set-match over candidate quads of ids 0-3.
       const byId = new Map();
       const pxmmExp = dw / MANIFEST.pageMm[0];
       for (const m of markers) {
@@ -167,14 +172,13 @@ const APP = (() => {
       const found = MANIFEST.cornerIds.filter(id => byId.has(id));
       const res = {
         photoWidth: W, photoHeight: H, megapixels: +(W * H / 1e6).toFixed(1),
-        detectionLongEdge: 1200,
+        searchShortEdge: 1200, searchWidth: dw, searchHeight: dh,
         markersFound: found.length, ofExpected: MANIFEST.cornerIds.length,
         foundIds: markers.map(m => m.id),
         candidatesKept: [...byId.keys()],
       };
       if (found.length === 4) {
         const centres = MANIFEST.cornerIds.map(id => byId.get(id).center);
-        });
         // least-squares scale from known marker-centre distances (mm)
         let num = 0, den = 0;
         const mm = MANIFEST.markerCentersMm;

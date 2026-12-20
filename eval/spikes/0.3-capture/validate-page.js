@@ -1,7 +1,7 @@
 // Spike 0.3 - end-to-end validation of the capture page logic (Node harness).
 // Simulates a phone photo of the calibration sheet (render -> warp -> blur ->
 // noise -> JPEG), then runs the SAME steps as capture-test-page.html:
-// downscale long edge 1200 -> js-aruco2 detect -> px/mm from marker spacing
+// downscale short edge 1200 (search copy) -> js-aruco2 detect -> px/mm from marker spacing
 // -> gates. Verifies the printed sheet + page math agree.
 const fs = require("fs");
 const path = require("path");
