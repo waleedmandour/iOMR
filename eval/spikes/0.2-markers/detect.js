@@ -9,7 +9,12 @@ require("js-aruco2/src/dictionaries/aruco_7x7_1000.js");
 
 const HERE = __dirname;
 const OUT = path.join(HERE, "out");
-const scenes = JSON.parse(fs.readFileSync(path.join(OUT, "scenes.json"), "utf8")).scenes;
+// Optional argv: [scenesJson, resultsJson] - defaults keep the 0.2 matrix
+// behaviour; camera_sim.py passes its own paths.
+const scenesPath = process.argv[2] || path.join(OUT, "scenes.json");
+const resultsPath = process.argv[3] || path.join(OUT, "results-aruco.json");
+const scenesDir = path.dirname(scenesPath);
+const scenes = JSON.parse(fs.readFileSync(scenesPath, "utf8")).scenes;
 
 const detectors = {};
 function getDetector(dict) {
@@ -21,7 +26,7 @@ const results = [];
 const detectorErrors = [];
 const t0 = Date.now();
 for (const s of scenes) {
-  const buf = fs.readFileSync(path.join(OUT, "scenes", s.file));
+  const buf = fs.readFileSync(path.join(scenesDir, "scenes", s.file));
   const img = jpeg.decode(buf, { useTArray: true, formatAsRGBA: true });
   const det = getDetector(s.dict);
   const t1 = process.hrtime.bigint();
@@ -50,9 +55,9 @@ for (const s of scenes) {
     })),
   });
 }
-fs.writeFileSync(path.join(OUT, "results-aruco.json"), JSON.stringify(results));
+fs.writeFileSync(resultsPath, JSON.stringify(results));
 if (detectorErrors.length) {
-  fs.writeFileSync(path.join(OUT, "detector-errors.json"),
+  fs.writeFileSync(path.join(scenesDir, "detector-errors.json"),
                    JSON.stringify(detectorErrors, null, 1));
   console.error(`DETECTOR ERRORS: ${detectorErrors.length} scenes crashed -> out/detector-errors.json`);
   process.exitCode = 1;
