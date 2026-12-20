@@ -1,0 +1,170 @@
+{
+  "react": {
+    "registry": "npm",
+    "version": "19.3.1",
+    "license": "MIT",
+    "unpackedBytes": 178663,
+    "publishedAt": "2026-10-14T16:47:15.290Z",
+    "homepage": "https://react.dev/",
+    "url": "https://www.npmjs.com/package/react/v/19.3.1"
+  },
+  "react-dom": {
+    "registry": "npm",
+    "version": "19.3.1",
+    "license": "MIT",
+    "unpackedBytes": 8067632,
+    "publishedAt": "2026-10-14T16:49:10.081Z",
+    "homepage": "https://react.dev/",
+    "url": "https://www.npmjs.com/package/react-dom/v/19.3.1"
+  },
+  "typescript": {
+    "registry": "npm",
+    "version": "7.1.2",
+    "license": "Apache-2.0",
+    "unpackedBytes": 4297102,
+    "publishedAt": "2026-12-17T21:07:07.951Z",
+    "homepage": "https://www.typescriptlang.org/",
+    "url": "https://www.npmjs.com/package/typescript/v/7.1.2"
+  },
+  "tailwindcss": {
+    "registry": "npm",
+    "version": "4.3.5",
+    "license": "MIT",
+    "unpackedBytes": 787200,
+    "publishedAt": "2026-11-06T15:16:02.164Z",
+    "homepage": "https://tailwindcss.com",
+    "url": "https://www.npmjs.com/package/tailwindcss/v/4.3.5"
+  },
+  "vite": {
+    "registry": "npm",
+    "version": "8.4.4",
+    "license": "MIT",
+    "unpackedBytes": 2612406,
+    "publishedAt": "2026-12-15T11:32:38.322Z",
+    "homepage": "https://vite.dev",
+    "url": "https://www.npmjs.com/package/vite/v/8.4.4"
+  },
+  "vite-plugin-pwa": {
+    "registry": "npm",
+    "version": "2.0.0",
+    "license": "MIT",
+    "unpackedBytes": 241827,
+    "publishedAt": "2026-10-03T14:13:40.153Z",
+    "homepage": "https://github.com/vite-pwa/vite-plugin-pwa#readme",
+    "url": "https://www.npmjs.com/package/vite-plugin-pwa/v/2.0.0"
+  },
+  "zod": {
+    "registry": "npm",
+    "version": "4.6.7",
+    "license": "MIT",
+    "unpackedBytes": 6148944,
+    "publishedAt": "2026-10-12T16:29:37.778Z",
+    "homepage": "https://zod.dev",
+    "url": "https://www.npmjs.com/package/zod/v/4.6.7"
+  },
+  "vitest": {
+    "registry": "npm",
+    "version": "5.1.2",
+    "license": "MIT",
+    "unpackedBytes": 2903430,
+    "publishedAt": "2026-11-25T11:52:10.118Z",
+    "homepage": "https://vitest.dev",
+    "url": "https://www.npmjs.com/package/vitest/v/5.1.2"
+  },
+  "fast-check": {
+    "registry": "npm",
+    "version": "5.0.1",
+    "license": "MIT",
+    "unpackedBytes": 475503,
+    "publishedAt": "2026-12-17T07:49:08.778Z",
+    "homepage": "https://fast-check.dev/",
+    "url": "https://www.npmjs.com/package/fast-check/v/5.0.1"
+  },
+  "@huggingface/transformers": {
+    "registry": "npm",
+    "version": "4.3.2",
+    "license": "Apache-2.0",
+    "unpackedBytes": 9990867,
+    "publishedAt": "2026-10-27T18:15:37.302Z",
+    "homepage": "https://github.com/huggingface/transformers.js#readme",
+    "url": "https://www.npmjs.com/package/@huggingface/transformers/v/4.3.2"
+  },
+  "onnxruntime-web": {
+    "registry": "npm",
+    "version": "1.31.1",
+    "license": "MIT",
+    "unpackedBytes": 150622959,
+    "publishedAt": "2026-10-26T20:01:38.254Z",
+    "homepage": "https://github.com/Microsoft/onnxruntime#readme",
+    "url": "https://www.npmjs.com/package/onnxruntime-web/v/1.31.1"
+  },
+  "zxing-wasm": {
+    "registry": "npm",
+    "version": "3.1.9",
+    "license": "MIT",
+    "unpackedBytes": 3557114,
+    "publishedAt": "2026-12-11T00:54:05.616Z",
+    "homepage": "https://github.com/Sec-ant/zxing-wasm",
+    "url": "https://www.npmjs.com/package/zxing-wasm/v/3.1.9"
+  },
+  "js-aruco2": {
+    "registry": "npm",
+    "version": "2.0.0",
+    "license": "MIT",
+    "unpackedBytes": 424088,
+    "publishedAt": "2025-06-19T06:19:27.597Z",
+    "homepage": "https://github.com/damianofalcioni/js-aruco2#readme",
+    "url": "https://www.npmjs.com/package/js-aruco2/v/2.0.0"
+  },
+  "eslint": {
+    "registry": "npm",
+    "version": "10.17.0",
+    "license": "MIT",
+    "unpackedBytes": 2990121,
+    "publishedAt": "2026-12-11T19:40:36.107Z",
+    "homepage": "https://eslint.org",
+    "url": "https://www.npmjs.com/package/eslint/v/10.17.0"
+  },
+  "prettier": {
+    "registry": "npm",
+    "version": "3.10.3",
+    "license": "MIT",
+    "unpackedBytes": 11494839,
+    "publishedAt": "2026-12-14T03:00:08.820Z",
+    "homepage": "https://prettier.io",
+    "url": "https://www.npmjs.com/package/prettier/v/3.10.3"
+  },
+  "pngjs": {
+    "registry": "npm",
+    "version": "7.0.0",
+    "license": "MIT",
+    "unpackedBytes": 650101,
+    "publishedAt": "2023-02-20T06:59:21.772Z",
+    "homepage": "https://github.com/lukeapage/pngjs",
+    "url": "https://www.npmjs.com/package/pngjs/v/7.0.0"
+  },
+  "tauri": {
+    "registry": "crates.io",
+    "version": "3.0.0-alpha.7",
+    "license": "Apache-2.0 OR MIT",
+    "updated": "2026-12-13",
+    "url": "https://crates.io/crates/tauri",
+    "repository": "https://github.com/tauri-apps/tauri"
+  },
+  "typst": {
+    "registry": "crates.io",
+    "version": "0.15.1",
+    "license": "Apache-2.0",
+    "updated": "2026-07-17",
+    "url": "https://crates.io/crates/typst",
+    "repository": "https://github.com/typst/typst"
+  },
+  "typst-as-lib": {
+    "registry": "crates.io",
+    "version": "0.18.0",
+    "license": "MIT",
+    "updated": "2026-11-17",
+    "url": "https://crates.io/crates/typst-as-lib",
+    "repository": "https://github.com/Relacibo/typst-as-lib"
+  }
+}

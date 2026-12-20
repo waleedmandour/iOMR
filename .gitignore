@@ -20,3 +20,7 @@ eval/spikes/0.3-capture/out-photo*
 # generated deliverable copies (canonical copies live in docs/templates/)
 download/*.pdf
 download/*.docx
+
+__pycache__/
+*.pyc
+calib-preview-*.png
