@@ -23,6 +23,7 @@ import argparse
 import hashlib
 import json
 import os
+import shutil
 import struct
 import subprocess
 
@@ -381,9 +382,17 @@ def main():
     h1, h2 = sha256(pdf1), sha256(pdf2)
     print(f"pdf standard: {std}")
     print("deterministic (fixed timestamp):", h1 == h2)
-    subprocess.run(["pdftoppm", "-r", str(DPI), "-png", pdf1,
-                    os.path.join(outdir, "raster")], check=True)
-    img = cv2.imread(os.path.join(outdir, "raster-1.png"))
+    raster = os.path.join(outdir, "raster-1.png")
+    if shutil.which("pdftoppm"):
+        subprocess.run(["pdftoppm", "-r", str(DPI), "-png", pdf1,
+                        os.path.join(outdir, "raster")], check=True)
+    else:
+        # poppler is absent on some CI runners - PyMuPDF (pinned) renders the
+        # same page; found by the first CI run of the Playwright e2e
+        import fitz
+        doc = fitz.open(pdf1)
+        doc[0].get_pixmap(dpi=DPI).save(raster)
+    img = cv2.imread(raster)
     print("raster:", img.shape, f"px/mm={img.shape[1] / p['w']:.4f}")
     results = {
         "paper": p["paper"], "pdf_standard": std,

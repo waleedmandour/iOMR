@@ -1,24 +1,24 @@
 #!/usr/bin/env python3
 """Generate a synthetic calibration-sheet photo (JPEG) for the Playwright
 e2e test: raster of docs/templates calibration sheet + mild camera-like
-degradation (lighting gradient, noise, JPEG). Output path = argv[1]."""
-import subprocess
+degradation (lighting gradient, noise, JPEG). Output path = argv[1].
+Renders with PyMuPDF (pinned) - poppler/pdftoppm is NOT preinstalled on
+GitHub runners (found by the first CI run of this e2e)."""
 import sys
-import tempfile
 
 import cv2
+import fitz
 import numpy as np
 
 out_path = sys.argv[1]
 repo = "/home/z/my-project"
 
-with tempfile.TemporaryDirectory() as td:
-    subprocess.run(["pdftoppm", "-r", "300", "-png",
-                    f"{repo}/eval/spikes/0.3-capture/calibration-sheet.pdf",
-                    f"{td}/cal"], check=True)
-    import glob
-    img = cv2.imread(glob.glob(f"{td}/cal-*.png")[0])
-    assert img is not None
+doc = fitz.open(f"{repo}/eval/spikes/0.3-capture/calibration-sheet.pdf")
+pix = doc[0].get_pixmap(dpi=300)
+png = f"{out_path}.png"
+pix.save(png)
+img = cv2.imread(png)
+assert img is not None
 
 # mild camera character: lighting gradient + sensor noise + JPEG
 h, w = img.shape[:2]
