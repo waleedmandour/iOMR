@@ -1,6 +1,21 @@
 skills/
 node_modules/
 
+# workspace app build artifacts + caches
+apps/*/dist/
+apps/*/dev-dist/
+apps/*/coverage/
+packages/*/dist/
+packages/*/coverage/
+apps/*/test-results/
+apps/*/playwright-report/
+apps/pwa/e2e-out/
+.pnpm-store/
+
+# tauri build artifacts
+apps/desktop/src-tauri/target/
+apps/desktop/src-tauri/gen/
+
 # spike artifacts
 eval/spikes/**/node_modules/
 eval/spikes/**/out/

@@ -1,0 +1,76 @@
+/**
+ * Teacher export round trip: draft → bundle → decrypt with the unlock QR
+ * key → grade a synthetic scan. Verifies the whole Track 1 ↔ Track 2 handoff
+ * without a browser.
+ */
+import { describe, expect, it } from "vitest";
+import { readFile } from "node:fs/promises";
+import {
+  computeLayout,
+  finalizeManifest,
+  openBundle,
+  unpackUnlockQr,
+  type AssessmentSpec,
+} from "@iomr/schema";
+import { buildExport, defaultDraft } from "../src/lib/assessment.js";
+
+const FONTS = {
+  sans: await readFile(new URL("../../../assets/fonts/LiberationSans-Regular.ttf", import.meta.url)),
+  serifBold: await readFile(new URL("../../../assets/fonts/LiberationSerif-Bold.ttf", import.meta.url)),
+};
+
+describe("buildExport", () => {
+  it("produces a bundle that opens with the key carried by the Unlock QR", async () => {
+    const draft = defaultDraft();
+    draft.spec = { title: "Class Quiz 1", templateId: 101, paper: "A4", mcqCount: 5, optionsPerQuestion: 4, shortAnswerCount: 1 };
+    for (let q = 1; q <= 5; q++) draft.mcqKeys[q] = ["A", "B", "C", "D", "B"][q - 1];
+    draft.shortKeys[6] = "council";
+    const kp = (await import("@iomr/schema")).generateKeypair();
+    const out = await buildExport({ draft, signing: kp, keyId: 3, fonts: FONTS });
+
+    expect(out.bundle.format).toBe("iOMR answer key bundle");
+    expect(out.filenames.bundle.endsWith(".omrkey")).toBe(true);
+
+    // the unlock fragment carries the same 36-byte payload the QR prints
+    const frag = out.unlockFragment;
+    expect(frag.startsWith("#k=")).toBe(true);
+    const b64url = frag.slice(3).replace(/-/g, "+").replace(/_/g, "/");
+    const bytes = new Uint8Array(Buffer.from(b64url, "base64"));
+    const unlocked = unpackUnlockQr(bytes);
+    expect(unlocked.templateId).toBe(101);
+    expect(unlocked.keyId).toBe(3);
+
+    const opened = await openBundle(out.bundle, unlocked.key);
+    expect(opened.payload.mcq.length).toBe(5);
+    expect(opened.payload.short[0].answer).toBe("council");
+    expect(opened.signatureValid).toBe(true);
+  });
+
+  it("layout hash binds the bundle to the exact sheet layout", async () => {
+    const draft = defaultDraft();
+    draft.spec = { ...defaultDraft().spec, mcqCount: 10, shortAnswerCount: 0 };
+    for (let q = 1; q <= 10; q++) draft.mcqKeys[q] = "A";
+    const kp = (await import("@iomr/schema")).generateKeypair();
+    const out = await buildExport({ draft, signing: kp, keyId: 1, fonts: FONTS });
+    const manifest = await finalizeManifest(computeLayout(draft.spec));
+    expect(out.bundle.layoutHash).toBe(manifest.layoutHash);
+  });
+
+  it("rejects an incomplete answer key", async () => {
+    const draft = defaultDraft();
+    draft.spec = { ...defaultDraft().spec, mcqCount: 10 };
+    for (let q = 1; q <= 9; q++) draft.mcqKeys[q] = "A"; // missing q10
+    const kp = (await import("@iomr/schema")).generateKeypair();
+    await expect(
+      buildExport({ draft, signing: kp, keyId: 1, fonts: FONTS }),
+    ).rejects.toThrow(/answer key incomplete/);
+  });
+});
+
+describe("sheet spec sanity", () => {
+  it("the default draft lays out cleanly on both papers", () => {
+    const spec: AssessmentSpec = defaultDraft().spec;
+    expect(() => computeLayout(spec)).not.toThrow();
+    expect(() => computeLayout({ ...spec, paper: "Letter" })).not.toThrow();
+  });
+});

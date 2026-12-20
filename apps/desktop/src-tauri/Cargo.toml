@@ -1,0 +1,28 @@
+[package]
+name = "iomr-desktop"
+version = "1.0.0"
+description = "iOMR teacher desktop app — offline paper-assessment generator"
+authors = ["Dr. Waleed Mandour"]
+edition = "2021"
+license = "MIT"
+rust-version = "1.82"
+
+[lib]
+name = "iomr_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-fs = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true

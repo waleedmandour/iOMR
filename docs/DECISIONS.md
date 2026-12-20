@@ -260,6 +260,31 @@ download UX (size/progress shown, offline cache); D10 literal handwriting
 reading without spell correction; D13 digit-grid identifiers (superseded
 by D-21's header block).
 
+## Owner decisions (2026-12-21, fourth session — Phase 1 build)
+
+- **D-31 Print renderer for Phase 1 = pdf-lib (TypeScript).** The original
+  plan embedded Typst via typst-as-lib in the Tauri Rust shell (S-1/D3).
+  The owner chose the verified-in-CI TypeScript renderer for v1: the
+  manifest-driven pdf-lib renderer produces byte-deterministic vector PDFs
+  with embedded OFL fonts (S-12 honoured via fixed timestamps). Geometry
+  is unchanged (same manifest), so the Typst/Rust path can replace the
+  renderer later without touching layout or scanning. Consequence accepted
+  for v1: pdf-lib output is not tagged PDF/UA-1 — the UA-1 claim reverts
+  to "target" until the Typst path returns (veraPDF gate deferred with it).
+  New verified dependency: `pdf-lib` 1.17.1 + `@pdf-lib/fontkit` 1.1.1
+  (both MIT) and `qrcode-generator` 1.4.4 (MIT, byte-mode matrix output).
+- **D-32 Workspace build (Phase 1).** pnpm monorepo with exact pins; the
+  student PWA is deployed as static output to the owner's existing Vercel
+  project (framework Vite, root directory apps/pwa); OCR model + ORT wasm
+  are self-hosted with the app (zero third-party runtime requests).
+  Ed25519 via `@noble/curves` 1.9.7 (audited; WebCrypto Ed25519 is not yet
+  universal — D-27 fallback note stands).
+- **D-33 Phantom-candidate area guard.** The scan pipeline keeps, per
+  expected id, the largest quad, and additionally rejects marker sets
+  whose quad areas are inconsistent (a phantom decoded inside a real
+  marker or inside QR finder patterns is much smaller / inconsistent with
+  the median area). Measured on the synthetic covered-corner scene.
+
 ## Open items for STOP GATE 1
 
 See `docs/SPIKE-REPORT.md` (measured numbers vs bars, owner actions: three

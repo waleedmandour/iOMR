@@ -1,0 +1,153 @@
+:root {
+  color-scheme: light;
+  --ink: #14202e;
+  --muted: #5b6b7d;
+  --line: #d5dce4;
+  --ok: #0a7d43;
+  --bad: #b3261e;
+  --warn: #8a5b00;
+  --paper: #f7f9fb;
+  --card: #ffffff;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+  line-height: 1.55;
+}
+
+main.app {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: clamp(0.75rem, 3vw, 1.5rem);
+  display: grid;
+  gap: clamp(0.75rem, 2.5vw, 1.25rem);
+}
+
+header.appbar {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+header.appbar h1 { font-size: clamp(1.25rem, 4.5vw, 1.6rem); margin: 0; }
+header.appbar .tag { color: var(--muted); font-size: 0.85rem; }
+
+nav.tabs { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+nav.tabs button {
+  font: inherit;
+  padding: 0.5rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  cursor: pointer;
+  min-height: 44px;
+}
+nav.tabs button[aria-current="true"] {
+  background: var(--ink);
+  color: #fff;
+  border-color: var(--ink);
+}
+
+section.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: clamp(0.9rem, 3vw, 1.4rem);
+}
+section.card h2 { font-size: 1.1rem; margin: 0 0 0.5rem; }
+section.card h3 { font-size: 1rem; margin: 0.9rem 0 0.35rem; }
+
+p, li { font-size: 0.95rem; }
+.muted { color: var(--muted); font-size: 0.88rem; }
+.ok { color: var(--ok); font-weight: 600; }
+.bad { color: var(--bad); font-weight: 600; }
+.warn { color: var(--warn); font-weight: 600; }
+
+button {
+  font: inherit;
+  padding: 0.55rem 1rem;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: #eef3f8;
+  cursor: pointer;
+  min-height: 44px;
+}
+button.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+button.danger { background: #fff; color: var(--bad); border-color: var(--bad); }
+button:disabled { opacity: 0.55; cursor: not-allowed; }
+.row { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+
+input[type="text"], input[type="number"], select {
+  font: inherit;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  min-height: 44px;
+}
+input[type="file"] { font: inherit; max-width: 100%; }
+
+pre.report {
+  background: #10202e;
+  color: #d7e6f2;
+  padding: 0.9rem;
+  border-radius: 8px;
+  overflow-x: auto;
+  font-size: 0.78rem;
+  max-height: 360px;
+}
+
+canvas.crop {
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+}
+
+table.results { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+table.results th, table.results td {
+  border: 1px solid var(--line);
+  padding: 0.4rem 0.55rem;
+  text-align: left;
+  vertical-align: top;
+}
+table.results th { background: #eef3f8; }
+
+.review-q { display: grid; gap: 0.35rem; margin: 0.4rem 0; }
+.review-q .opts { display: flex; gap: 0.45rem; flex-wrap: wrap; }
+.review-q .opts button.sel { background: var(--ink); color: #fff; border-color: var(--ink); }
+.zone-chip {
+  display: inline-block;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.zone-chip.auto { background: #e2f3e9; color: var(--ok); }
+.zone-chip.review { background: #fdf0e2; color: var(--warn); }
+
+.progressbar { height: 10px; background: #e8edf3; border-radius: 999px; overflow: hidden; }
+.progressbar > div { height: 100%; background: var(--ok); transition: width 0.2s; }
+
+.digitgrid { display: flex; gap: 0.35rem; flex-wrap: wrap; }
+.digitgrid .pos { display: grid; gap: 0.2rem; }
+.digitgrid .pos button {
+  min-width: 40px;
+  min-height: 36px;
+  padding: 0.15rem;
+  font-size: 0.85rem;
+}
+.digitgrid .pos button.sel { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+footer.privacy {
+  color: var(--muted);
+  font-size: 0.8rem;
+  text-align: center;
+  padding-bottom: 2rem;
+}
+a { color: inherit; }

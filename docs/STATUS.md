@@ -1,7 +1,55 @@
 # STATUS
 
-Updated: 2026-12-20 (third owner session — external audit response; STOP
-GATE 1 re-opened, P0 fixes landed, physical-evidence rounds are next)
+Updated: 2026-12-21 (fourth owner session — Phase 1 apps built; see
+docs/PHASE1-GAP-ANALYSIS.md for the gap list this closes)
+
+## Done (fourth owner session, 2026-12-21 — Phase 1 build)
+
+Owner approved the app build and made the following decisions for this
+session: Tauri 2 for the desktop shell, pdf-lib for print PDFs (D-31),
+full handwriting OCR with self-hosted model, configurable sheets, branch +
+PR delivery, self-hosted model on Vercel. Delivered on a feature branch:
+
+- **packages/omr-schema** — computeLayout over integer micrometres with
+  the fixture-v3 linter extended to ALL ink (incl. text blocks); RFC 8785
+  canonical hash; 24 B template QR + 36 B Unlock QR payloads; pure grader
+  (0.7 r disc, illumination-normalised; blank/1 → AUTO_CONFIRMED,
+  ≥ 2 → REVIEW for questions; D-21 rule for digit grids); literal grading
+  with UK/US variant expansion (key side only); AES-256-GCM bundles with
+  AAD binding + Ed25519 signatures (@noble/curves); RFC 4180 CSV with
+  formula-injection sanitisation; homography (exact + least-squares).
+  46 tests incl. fast-check property tests.
+- **packages/omr-render** — deterministic vector PDFs via pdf-lib (fixed
+  timestamps, vendored Liberation fonts, byte-identical across runs);
+  ArUco matrices from the js-aruco2 dictionary data (S-9 single source);
+  QR matrices (24 B → v2, 36 B → v3); Unlock QR page; pure-JS rasterizer
+  + camera warp. 12 tests: render → detect → homography → grade round
+  trips under illumination/noise/rotation.
+- **apps/pwa** — offline-first student app: scan worker (S-8 search copy,
+  S-11 phantom filter + area guard, homography rectification, px/mm
+  gates), D-21 digit grids, TrOCR q8 handwriting OCR in a worker with
+  self-hosted model + ORT wasm (zero third-party calls), policy §5 blank
+  gate, review-first UI (D-26), unlock flow (.omrkey import + Unlock QR
+  scan via self-hosted zxing wasm + #k= deep link), IndexedDB archive,
+  JSON/CSV export (D-28), clear-all-data, strict CSP, vercel.json.
+  5 pipeline tests on synthetic camera scenes.
+- **apps/desktop** — teacher app: Tauri 2 shell (dialog + scoped fs,
+  CSP) + React UI: assessment editor (1-40 MCQ, A-D/E, 0-4 written),
+  answer-key grid, one-click export of sheet PDF + .omrkey + Unlock QR
+  page, teacher Ed25519 keypair, results import → class CSV. Browser
+  mode works without Rust. 4 export round-trip tests.
+- **CI** — new `apps` job: frozen-lockfile install, typecheck, all
+  workspace tests, production builds of both apps, artifact smoke.
+- **Docs** — PHASE1-GAP-ANALYSIS (the missing-parts list and mapping),
+  BUILD-DESKTOP, VERCEL-DEPLOY; README/STATUS/DECISIONS updated.
+
+Known v1 boundaries (tracked): OS-keychain for the teacher private key,
+veraPDF PDF/UA gate (pdf-lib is not tagged PDF/UA-1 — see D-31),
+Stage B physical rounds unchanged (3-phone capture, print ROC, writers).
+
+---
+
+(2026-12-20 record below)
 
 ## Done (third owner session, 2026-12-20 — audit response)
 

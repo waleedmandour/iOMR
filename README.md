@@ -2,8 +2,10 @@
 
 [![CI](https://github.com/waleedmandour/iOMR/actions/workflows/ci.yml/badge.svg)](https://github.com/waleedmandour/iOMR/actions/workflows/ci.yml)
 
-**Status: Phase 0 (measurement spikes) complete; the 2026-12-20 external
-audit and its follow-through are closed. GitHub Actions CI is green and
+**Status: Phase 1 apps are in review — the teacher desktop app and the
+student PWA described below now exist in `apps/` on a shared TypeScript
+core (`packages/omr-schema` + `packages/omr-render`). Phase 0 (measurement
+spikes) and the 2026-12-20 external audit are closed; CI is green and
 `main` is a protected branch (the `test` check is required for merges).**
 
 An open-source, privacy-first **offline paper-assessment and practice
@@ -58,27 +60,47 @@ shared for debugging must pass an EXIF/GPS strip check first.
 | Supply chain | npm + pip installs from lockfiles; `npm audit` reported in CI; gitleaks: **0 findings** over full git history |
 | Browser gate | capture page exercised in real Chromium (Playwright): zero pageerrors, 4/4 markers, both px/mm gates green |
 
-## Repository layout (Phase 0)
+## Repository layout (Phase 1)
 
 ```
-docs/          decision log, status, licences, standards, layout contract,
-               handwriting policy, spike report, data collection, privacy
-eval/          measurement spikes (0.1 recognizer, 0.2 markers, 0.3 capture,
-               0.4 layout round-trip, 0.5 size/speed), research payloads
-assets/fonts/  vendored OFL fonts (deterministic PDF bytes)
-scripts/       template + consent generators, EXIF gate, CI helpers, e2e
-.github/       CI workflow: syntax gate, Playwright e2e, layout lint,
-               template freshness, harness smoke, round trips, dictionary
-               cross-check, camera simulator, npm audit, gitleaks
+packages/omr-schema/   shared core: micrometre layout + linter, RFC 8785
+                       canonical hash, pure grader, AES-GCM+Ed25519 answer-key
+                       bundles, Unlock/Template QR payloads, CSV hygiene
+packages/omr-render/   vector print renderer (deterministic PDFs), ArUco bit
+                       matrices, QR matrices, pure-JS test rasterizer
+apps/desktop/          teacher app — Tauri 2 shell + React UI: assessments,
+                       answer keys, sheet PDF + .omrkey + Unlock QR exports,
+                       results import → class CSV (docs/BUILD-DESKTOP.md)
+apps/pwa/              student app — offline-first Vite PWA: scan → markers →
+                       homography → bubbles/digit grids → TrOCR handwriting →
+                       review-first confirm → JSON/CSV (docs/VERCEL-DEPLOY.md)
+docs/                  decision log, status, licences, standards, layout
+                       contract, handwriting policy, spike report, gap
+                       analysis, build/deploy guides, privacy
+eval/                  measurement spikes (0.1-0.5), research payloads
+assets/fonts/          vendored OFL fonts (deterministic PDF bytes)
+scripts/               template + consent generators, EXIF gate, CI helpers, e2e
+.github/               CI workflow: spike gates + workspace build/tests/app
+                       builds (Phase 1 job)
 ```
-
-`packages/` and `apps/` are intentionally absent until the owner approves
-Phase 0 (STOP GATE 1).
 
 ## Getting started
 
-Print-ready templates are generated deterministically (collection sheet,
-calibration sheet, consent form):
+Teacher app (desktop):
+
+```bash
+pnpm install
+pnpm tauri dev        # native window (needs Rust; docs/BUILD-DESKTOP.md)
+pnpm dev:desktop      # or browser mode, no Rust needed
+```
+
+Student PWA (Vercel):
+
+```bash
+pnpm dev:pwa          # local dev server; deploy per docs/VERCEL-DEPLOY.md
+```
+
+Print-ready spike templates are still generated deterministically:
 
 ```bash
 python3 scripts/build_all_templates.py   # writes docs/templates/ + reports freshness
