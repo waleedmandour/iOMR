@@ -80,7 +80,9 @@ def bubble_stats(source, thr, report_worst=False):
         meas, proj = got
         e = float(np.hypot(*(meas - proj)) / pxmm_img)
         errs.append(e)
-        worst.append((e, b["q"], b["option"], b["filled"]))
+        label = (f"{b['q']}{b['option']}" if b["kind"] == "question"
+                 else f"{b['grid']}:c{b['col']}r{b['row']}")
+        worst.append((e, label, "", b["filled"]))
         # dark fraction inside the inner disc (0.7 r) as the grader will sample
         p = mm_to_px([b["cx"], b["cy"]])
         rr = int(0.7 * b["r"] * pxmm_img)
