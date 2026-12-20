@@ -24,3 +24,6 @@ download/*.docx
 __pycache__/
 *.pyc
 calib-preview-*.png
+
+# sandbox delivery folder (canonical copies live in docs/ and eval/)
+download/

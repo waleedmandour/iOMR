@@ -188,14 +188,32 @@ Typst 0.15 PDF → pdftoppm raster at 300 DPI (2481×3508, 11.814 px/mm) →
 marker detection → homography sheet-mm → image-px → measure every region
 against the manifest.
 
-| Measurement | Result | Bar |
+**Fixture v2 (owner decisions D-21/D-22, 2026-12-20).** The sheet now
+carries the iOMR header block — title, instructions, **student name** and
+**college** write-in boxes (never machine-read), **Student ID** (7 digit
+positions) and **Section** (3 digit positions) write + shade digit grids
+(0-9 rows, standard bubble geometry), QR moved to the header — plus the
+attribution line **"Created by Dr. Waleed Mandour, 2026."** before the
+non-affiliation notice, and the printed QR quiet zone raised to 4 modules
+(ISO/IEC 18004). Re-measured over all **260 bubbles** (160 question +
+70 Student ID + 30 Section):
+
+| Measurement (fixture v2) | Result | Bar |
 | --- | --- | --- |
 | Marker centre error | median 0.117 mm, max 0.136 mm | ≤ 0.3 mm **PASS** |
-| Bubble centre error (160 bubbles) | median 0.032 mm, p95 0.062 mm, max 0.076 mm | ≤ 0.3 mm **PASS** |
-| Text-box baseline error | median 0.103 mm, max 0.116 mm | ≤ 0.3 mm **PASS** |
-| Box top-border error | median 0.109 mm, max 0.127 mm | ≤ 0.3 mm **PASS** |
-| Printed QR (25 mm) | decodes from the raster, payload byte-exact | **PASS** |
-| B/W photocopy simulation (binarise at 120/150/180/210) | empty-bubble dark fraction 0.00, filled ≥ 0.996 (**separation ≈ 1.00**), max bubble centre error 0.146 mm | colour-independent **PASS** |
+| Bubble centre error (260 bubbles incl. both digit grids) | median 0.033 mm, p95 0.069 mm, **max 0.078 mm** | ≤ 0.3 mm **PASS** |
+| Text-box baseline / box top-border error | ≤ 0.146 mm / ≤ 0.121 mm | ≤ 0.3 mm **PASS** |
+| Printed QR (header, 4-module quiet zone) | decodes from the raster, payload byte-exact (`v:2`) | **PASS** |
+| B/W photocopy simulation (binarise 120-210) | empty dark fraction 0.00, filled ≥ 0.996 (**separation ≈ 1.00**) | colour-independent **PASS** |
+
+Spacing lesson baked into the layout validator: grid row labels, digit
+write-boxes and column headers must stay outside every bubble's
+measurement window (centre ± 1.6 r = ± 3.36 mm) and every fiducial quiet
+zone (≥ 4 mm) — the round trip measured ± 1 mm centroid pulls otherwise.
+These clearance rules join the Phase 1 layout-contract validator.
+
+**Fixture v1 numbers retained for the record:** 160 question bubbles,
+median 0.032 mm / max 0.076 mm; baselines ≤ 0.116 mm; QR at the footer.
 
 **Determinism measured** (decision S-12): two compiles with a fixed
 creation timestamp produce **byte-identical** PDFs; compiling without a
@@ -205,7 +223,7 @@ timestamp (typst-as-lib exposes the same control).
 **The round trip caught a real generator bug**: filled bubbles placed with
 the *empty ring's* top-left corner landed 0.44 mm off (exactly
 0.15·r·√2) — after fixing the placement rule to "place at
-centre − half of the element's own size", all 160 bubbles measure ≤ 0.076 mm.
+centre − half of the element's own size", all bubbles measure ≤ 0.08 mm.
 This is precisely the class of bug the Phase 1 CI round-trip test must
 catch, and it validates the test's sensitivity.
 

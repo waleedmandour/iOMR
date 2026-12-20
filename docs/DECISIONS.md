@@ -1,7 +1,9 @@
-# DECISIONS — ielts-omr
+# DECISIONS — iOMR
 
-Working name (D1). One-line purpose: privacy-first, offline IELTS-style paper-test
-scanning — desktop print/export app + on-device phone marking PWA.
+Product name: **iOMR** (owner decision, 2026-12-20 — replaces the original
+"ielts-omr" working name; D1 otherwise unchanged). One-line purpose:
+privacy-first, offline IELTS-style paper-test practice marking — desktop
+print/export app + on-device phone marking PWA.
 
 Every external dependency was verified against its registry (npm / crates.io /
 PyPI / Hugging Face) on 2026-12-20 before being pinned. Raw API responses are
@@ -141,6 +143,36 @@ Sandbox-only spike tools (not product dependencies, licences still logged):
   short-edge 1200 px**, pending the owner's print-and-photograph round.
   `ARUCO_7X7_1000` (tau 14 but 9×9 cells) is reliable only at a 2000 px
   search scale (2.5× slower) and is rejected.
+
+## Owner decisions (2026-12-20, second session)
+
+- **D-20 Name.** The app is named **iOMR**; the name lives in one config
+  constant (Phase 1: app metadata in `packages/omr-schema`) so it changes
+  in one place. Repository: `github.com/waleedmandour/iOMR`.
+- **D-21 Student header block (every sheet).** Following the official
+  answer-sheet convention — name hand-written in block capitals, numbers
+  *written in boxes and shaded digit-by-digit in a 0-9 grid*
+  (docs/STANDARDS.md § 5) — the header carries exactly:
+  - **Student name** — hand-written, cropped for the teacher,
+    **never machine-read**;
+  - **College** — hand-written, **never machine-read** (same handling);
+  - **Student ID** — 7 digit positions, digits written in boxes beside the
+    grid and shaded (identifier, machine-read on-device);
+  - **Section** — 3 digit positions, same convention (identifier).
+  Grader rules: exactly one shaded digit per position; 0 or ≥ 2 marks in a
+  position ⇒ that identifier is **uncertain ⇒ review**, never guessed.
+  Grids reuse the standard bubble geometry (4.2 mm dia, 7.0/6.5 mm pitch)
+  and are validated in the round-trip fixture (spike 0.4 v2).
+- **D-22 Attribution.** Every generated sheet footer reads
+  **"Created by Dr. Waleed Mandour, 2026."** on the line *before*
+  "Not affiliated with or endorsed by IELTS, the British Council, IDP or
+  Cambridge.", placed clear of the corner-fiducial quiet zones (≥ 4 mm).
+- **D-23 Standards alignment.** docs/STANDARDS.md is the mapping of record:
+  ISO 216 paper; ISO/IEC 18004 QR (quiet zone now explicitly 4 modules —
+  generator border raised 2 → 4); ISO 14289-1 / PDF/UA tagged output;
+  WCAG 2.1 AA; RFC 4180/8259/3339 interchange; AES-GCM per NIST SP 800-38D
+  / RFC 5116; IELTS candidate-facing conventions for the header block and
+  fill instructions (pen-first, single-line corrections).
 
 ## Open items for STOP GATE 1
 

@@ -16,8 +16,14 @@ students can rely on them:
 4. **Local storage is minimal.** Preferences, the model cache, imported key
    bundles and nothing else, unless the user exports results. Both apps ship a
    **“Clear all local data”** action.
-5. **Candidate name is never machine-read.** The name box is cropped for the
-   teacher’s eyes only (STUDENT SCAN PIPELINE); the recogniser never sees it.
+5. **Handwritten free-text is never machine-read.** The candidate **name**
+   and **college** boxes are cropped for the teacher’s eyes only; the
+   recogniser never sees them.
+6. **Identifiers are read on-device and stay local.** The **Student ID**
+   (7 digits) and **Section** (3 digits) shaded grids are machine-read so a
+   scan can be matched to a student; they exist only in local result data
+   and local exports, and an ambiguous grid goes to review rather than
+   being guessed.
 6. **Answer keys are encrypted at rest in transit.** The `.omrkey` bundle is
    AES-GCM encrypted with a random 256-bit key; the Unlock QR carries the key
    and is shown only after the test.

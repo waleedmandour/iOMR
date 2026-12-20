@@ -1,8 +1,31 @@
 # STATUS
 
-Updated: 2026-12-20 (end of Phase 0 work session — STOP GATE 1 reached)
+Updated: 2026-12-20 (second owner session — rename, standards, header block;
+STOP GATE 1 still open)
 
-## Done
+## Done (second owner session, 2026-12-20)
+
+- Global-standards research + `docs/STANDARDS.md`: IELTS candidate-facing
+  answer-sheet conventions verified against a public candidate guide
+  (name hand-written; numbers written + shaded digit-by-digit in 0-9 grids;
+  pen-first since 2025; single-line corrections), plus ISO 216, ISO/IEC
+  18004 (QR, 4-module quiet zone), ISO 14289-1 / PDF/UA, WCAG 2.1 AA,
+  RFC 4180/8259/3339, NIST SP 800-38D / RFC 5116 AES-GCM.
+- App renamed **iOMR** (owner decision D-20); README/docs updated.
+- Student header block decided and implemented in the fixture (D-21):
+  name + college hand-written (never machine-read), Student ID 7-digit and
+  Section 3-digit write + shade grids (identifiers, machine-read on
+  device); grader rules (uncertain ⇒ review, never guessed) recorded.
+- Attribution "Created by Dr. Waleed Mandour, 2026." added before the
+  non-affiliation footnote on every generated sheet (D-22): sample sheet,
+  calibration sheet, collection sheet, consent form.
+- Spike 0.4 fixture **v2** re-measured with the header block: 260/260
+  bubbles ≤ 0.078 mm (bar 0.3 mm); QR (v2 payload, 4-module quiet zone)
+  decodes; capture-page candidate selection hardened against phantom
+  duplicates (closest-to-expected-corner).
+- Repository published: github.com/waleedmandour/iOMR (MIT).
+
+## Done (first session)
 
 - Decision log `docs/DECISIONS.md` written first (per FIRST ACTION), then
   kept current: dependency verification table (Rule 1) + measured decisions
