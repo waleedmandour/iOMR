@@ -4,6 +4,7 @@ e2e test: raster of docs/templates calibration sheet + mild camera-like
 degradation (lighting gradient, noise, JPEG). Output path = argv[1].
 Renders with PyMuPDF (pinned) - poppler/pdftoppm is NOT preinstalled on
 GitHub runners (found by the first CI run of this e2e)."""
+import os
 import sys
 
 import cv2
@@ -11,9 +12,9 @@ import fitz
 import numpy as np
 
 out_path = sys.argv[1]
-repo = "/home/z/my-project"
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-doc = fitz.open(f"{repo}/eval/spikes/0.3-capture/calibration-sheet.pdf")
+doc = fitz.open(os.path.join(REPO, "eval", "spikes", "0.3-capture", "calibration-sheet.pdf"))
 pix = doc[0].get_pixmap(dpi=300)
 png = f"{out_path}.png"
 pix.save(png)

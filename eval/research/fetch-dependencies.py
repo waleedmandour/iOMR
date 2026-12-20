@@ -79,6 +79,7 @@ if d:
     report["typst"]["version"] = top.get("num")
     print(f"crate typst licence: {top.get('license')}")
 
-with open("/home/z/my-project/eval/research/dependency-report.json", "w") as f:
+import os
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "dependency-report.json"), "w") as f:
     json.dump(report, f, indent=2)
 print("written -> eval/research/dependency-report.json")
