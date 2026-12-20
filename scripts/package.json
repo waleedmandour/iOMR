@@ -4,13 +4,14 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node consent-form.js docs/templates/consent-form.docx && test -s docs/templates/consent-form.docx"
   },
   "keywords": [],
   "author": "",
-  "license": "ISC",
+  "license": "MIT",
   "type": "commonjs",
   "dependencies": {
-    "docx": "^9.18.0"
-  }
+    "docx": "9.18.0"
+  },
+  "private": true
 }

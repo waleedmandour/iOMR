@@ -1,0 +1,71 @@
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+
+      - name: Install Python toolchain (pinned)
+        run: pip install -r eval/requirements-lock.txt
+
+      - name: Install npm dependencies (lockfiles)
+        run: |
+          npm ci --no-audit --no-fund --prefix scripts
+          npm ci --no-audit --no-fund --prefix eval/spikes/0.1-recognizer
+          npm ci --no-audit --no-fund --prefix eval/spikes/0.2-markers
+
+      # 1. every inline <script> and JS entry parses (audit C-01)
+      - name: JS / inline-script syntax gate
+        run: python3 scripts/check_inline_js.py
+
+      # 2. layout contract on BOTH paper formats (audit C-03)
+      - name: Layout-contract linter (A4 + Letter)
+        run: python3 scripts/lint_layout.py
+
+      # 3. rebuild templates and prove committed artifacts are fresh (H-06)
+      - name: Template rebuild freshness
+        run: python3 scripts/build_all_templates.py
+
+      # 4. model download + offline load incl. tokenizer.json (audit C-05)
+      - name: Model download + harness smoke
+        run: |
+          python3 eval/spikes/0.1-recognizer/download-model.py
+          python3 eval/spikes/0.1-recognizer/download-model.py --verify
+          node --prefix eval/spikes/0.1-recognizer eval/spikes/0.1-recognizer/harness.mjs --limit 2
+
+      # 5. fixture v3 build + measurement (A4 + Letter)
+      - name: Layout round trip (A4 + Letter)
+        run: |
+          python3 eval/spikes/0.4-layout/build_sheet.py --paper a4
+          python3 eval/spikes/0.4-layout/measure_roundtrip.py eval/spikes/0.4-layout/out/a4/manifest.json
+          python3 eval/spikes/0.4-layout/build_sheet.py --paper letter
+          python3 eval/spikes/0.4-layout/measure_roundtrip.py eval/spikes/0.4-layout/out/letter/manifest.json
+
+      # 6. dictionary cross-check (S-9 record)
+      - name: ArUco dictionary bit-matrix cross-check
+        run: |
+          node eval/spikes/0.2-markers/export_dicts.js
+          python3 eval/spikes/0.2-markers/s9_check.py
+
+      # 7. supply chain + secret hygiene (audit H-08.3)
+      - name: npm audit
+        run: |
+          npm audit --prefix scripts || true
+          npm audit --prefix eval/spikes/0.1-recognizer || true
+          npm audit --prefix eval/spikes/0.2-markers || true
+      - name: gitleaks (full history)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

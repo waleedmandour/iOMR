@@ -1,0 +1,8 @@
+# Pinned Python toolchain for the Phase 0 spikes - versions as actually
+# installed and verified in this sandbox on 2026-12-20 (pip freeze).
+opencv-python-headless==4.13.0.90
+numpy==2.1.3
+typst==0.15.2
+qrcode==8.2
+pillow==11.3.0
+PyMuPDF==1.26.7
