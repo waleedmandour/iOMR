@@ -61,15 +61,23 @@ for (let y = 0; y < dh; y++) {
 }
 const det = new AR.Detector({ dictionaryName: MANIFEST.dictionary });
 const markers = det.detectImage(dw, dh, small);
-const byId = new Map(markers.map(m => [m.id, m]));
+// per expected id, keep the candidate CLOSEST to its expected corner
+const byId = new Map();
+const pxmmExp = dw / MANIFEST.pageMm[0];
+for (const m of markers) {
+  const idx = MANIFEST.cornerIds.indexOf(m.id);
+  if (idx < 0) continue;
+  const c = [m.corners.reduce((a,p)=>a+p.x,0)/4, m.corners.reduce((a,p)=>a+p.y,0)/4];
+  const d = Math.hypot(c[0] - MANIFEST.markerCentersMm[idx][0]*pxmmExp,
+                       c[1] - MANIFEST.markerCentersMm[idx][1]*pxmmExp);
+  const prev = byId.get(m.id);
+  if (!prev || d < prev.d) byId.set(m.id, { corners: m.corners, center: c, d });
+}
 const found = MANIFEST.cornerIds.filter(id => byId.has(id));
 console.log(`photo ${img.width}x${img.height}px (${dims.w}x${dims.h}) -> detect ${dw}x${dh}`);
 console.log("markers found:", markers.map(m => m.id), "of expected", MANIFEST.cornerIds);
 if (found.length === 4) {
-  const centres = MANIFEST.cornerIds.map(id => {
-    const c = byId.get(id).corners;
-    return [c.reduce((a,p)=>a+p.x,0)/4, c.reduce((a,p)=>a+p.y,0)/4];
-  });
+  const centres = MANIFEST.cornerIds.map(id => byId.get(id).center);
   const mm = MANIFEST.markerCentersMm;
   let num = 0, den = 0;
   for (let i = 0; i < 4; i++) for (let j = i+1; j < 4; j++) {

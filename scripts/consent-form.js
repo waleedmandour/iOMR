@@ -101,7 +101,7 @@ const doc = new Document({
       new Paragraph({
         alignment: AlignmentType.CENTER,
         spacing: { after: 240, line: 312 },
-        children: [new TextRun({ text: "Project: ielts-omr (working title) - an open-source answer-sheet scanning study. Not affiliated with IELTS, the British Council, IDP or Cambridge.", size: 18, color: "444444", font: FONT })],
+        children: [new TextRun({ text: "Project: iOMR - an open-source answer-sheet scanning study. Created by Dr. Waleed Mandour, 2026. Not affiliated with IELTS, the British Council, IDP or Cambridge.", size: 18, color: "444444", font: FONT })],
       }),
 
       label("1. What you are asked to do"),

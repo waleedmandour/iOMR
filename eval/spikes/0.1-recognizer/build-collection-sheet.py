@@ -46,7 +46,9 @@ def gen_typst():
                 L.append(f'#place(dx: {110}mm, dy: {y - 1.0:.1f}mm, text(size: 7pt, fill: luma(150), [({note})]))')
             L.append(f'#place(dx: {20}mm, dy: {y + 4.0:.1f}mm, rect(width: 150mm, height: 14mm, stroke: 0.5pt + black))')
             L.append(f'#place(dx: {22}mm, dy: {y + 9.5:.1f}mm, line(start: (0pt, 0pt), end: (146mm, 0pt), stroke: 0.3pt + luma(150)))')
-        L.append('#place(dx: 20mm, dy: 289mm, text(size: 7pt, fill: luma(90), [This sheet is collected under written consent - see the consent form. Samples are labelled with the writer code only.]))')
+        L.append('#place(dx: 20mm, dy: 283mm, text(size: 7pt, fill: luma(90), [This sheet is collected under written consent - see the consent form. Samples are labelled with the writer code only.]))')
+        L.append('#place(dx: 20mm, dy: 287mm, text(size: 6.5pt, [Created by Dr. Waleed Mandour, 2026.]))')
+        L.append('#place(dx: 20mm, dy: 290.5mm, text(size: 6.5pt, fill: luma(90), [Not affiliated with or endorsed by IELTS, the British Council, IDP or Cambridge.]))')
     return "\n".join(L)
 
 

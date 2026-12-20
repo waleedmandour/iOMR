@@ -44,4 +44,5 @@
 #place(dx: 20mm, dy: 222mm, [Ruler: ticks every 10 mm, labels every 50 mm (top), 30-120 mm (right).])
 #place(dx: 20mm, dy: 236mm, text(size: 9pt, [Gates: >= 8 px/mm for bubbles, >= 11.8 px/mm for handwriting.]))
 #place(dx: 20mm, dy: 246mm, text(size: 8pt, fill: luma(90), [Report JSON from capture-test-page.html should say which gate your phone passes.]))
-#place(dx: 20mm, dy: 289mm, text(size: 7pt, fill: luma(90), [Not affiliated with or endorsed by IELTS, the British Council, IDP or Cambridge.]))
+#place(dx: 34mm, dy: 285.5mm, text(size: 6.5pt, [Created by Dr. Waleed Mandour, 2026.]))
+#place(dx: 34mm, dy: 289.5mm, text(size: 6.5pt, fill: luma(90), [Not affiliated with or endorsed by IELTS, the British Council, IDP or Cambridge.]))

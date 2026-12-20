@@ -1428,18 +1428,30 @@ const APP = (() => {
       const rgba = sctx.getImageData(0, 0, dw, dh);
       const det = new AR.Detector({ dictionaryName: MANIFEST.dictionary });
       const markers = det.detectImage(dw, dh, rgba.data);
-      const byId = new Map(markers.map(m => [m.id, m]));
+      // keep, per expected id, the candidate CLOSEST to its expected corner
+      // (phantom duplicates inside real markers are measured behaviour)
+      const byId = new Map();
+      const pxmmExp = dw / MANIFEST.pageMm[0];
+      for (const m of markers) {
+        const idx = MANIFEST.cornerIds.indexOf(m.id);
+        if (idx < 0) continue;
+        const c = [m.corners.reduce((a, p) => a + p.x, 0) / 4,
+                   m.corners.reduce((a, p) => a + p.y, 0) / 4];
+        const d = Math.hypot(c[0] - MANIFEST.markerCentersMm[idx][0] * pxmmExp,
+                             c[1] - MANIFEST.markerCentersMm[idx][1] * pxmmExp);
+        const prev = byId.get(m.id);
+        if (!prev || d < prev.d) byId.set(m.id, { corners: m.corners, center: c, d });
+      }
       const found = MANIFEST.cornerIds.filter(id => byId.has(id));
       const res = {
         photoWidth: W, photoHeight: H, megapixels: +(W * H / 1e6).toFixed(1),
         detectionLongEdge: 1200,
         markersFound: found.length, ofExpected: MANIFEST.cornerIds.length,
         foundIds: markers.map(m => m.id),
+        candidatesKept: [...byId.keys()],
       };
       if (found.length === 4) {
-        const centres = MANIFEST.cornerIds.map(id => {
-          const c = byId.get(id).corners;
-          return [c.reduce((a, p) => a + p.x, 0) / 4, c.reduce((a, p) => a + p.y, 0) / 4];
+        const centres = MANIFEST.cornerIds.map(id => byId.get(id).center);
         });
         // least-squares scale from known marker-centre distances (mm)
         let num = 0, den = 0;
