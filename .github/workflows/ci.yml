@@ -50,6 +50,7 @@ jobs:
         run: |
           python3 download-model.py
           python3 download-model.py --verify
+          python3 synth-data.py
           node harness.mjs --limit 2
 
       # 5. fixture v3 build + measurement (A4 + Letter)
