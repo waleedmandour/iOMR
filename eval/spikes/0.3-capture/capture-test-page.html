@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ielts-omr — Spike 0.3 camera capture test</title>
+<title>iOMR — Spike 0.3 camera capture test</title>
 <style>
   :root { color-scheme: light; --ink: #14202e; --muted: #5b6b7d; --line: #d5dce4; --ok: #0a7d43; --bad: #b3261e; }
   * { box-sizing: border-box; }
@@ -29,7 +29,7 @@
 <body>
 <main>
   <section>
-    <h1>ielts-omr — capture test (Spike 0.3)</h1>
+    <h1>iOMR — capture test (Spike 0.3)</h1>
     <p>Measures your phone camera against the scanning gates on the printed
     <strong>calibration sheet</strong>: <strong>≥ 8 px/mm</strong> for bubble reading,
     <strong>≥ 11.8 px/mm</strong> for handwriting. Everything runs on this device —
@@ -1359,7 +1359,7 @@ const MANIFEST = window.__CALIB_MANIFEST__;
 const APP = (() => {
   const $ = (id) => document.getElementById(id);
   const report = {
-    tool: "ielts-omr spike 0.3 capture test",
+    tool: "iOMR spike 0.3 capture test",
     recordedAt: new Date().toISOString(),
     userAgent: navigator.userAgent,
     secureContext: window.isSecureContext,
