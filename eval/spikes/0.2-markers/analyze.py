@@ -30,18 +30,17 @@ def agg(det_results, label):
         pxmm_err = None
         c = [found.get(cid) for cid in s["corner_ids"]]
         if all(v is not None for v in c):
-            # expected pair distances in mm
+            # expected pair distances in mm between marker centres
             w_mm, h_mm = 210.0 - 2 * (12.0 + s["size_mm"] / 2.0), 297.0 - 2 * (12.0 + s["size_mm"] / 2.0)
-            d_expected = np.array([w_mm, w_mm, h_mm, h_mm, 1.0])
             (tl, tr, br, bl) = [np.array(v) for v in c]
-            d_px = np.array([np.linalg.norm(tr - tl), np.linalg.norm(bl - tl) * 0 + np.linalg.norm(br - tr),
-                             np.linalg.norm(bl - tl), np.linalg.norm(br - bl),
-                             np.linalg.norm(tr - bl)])
-            # top, top2, left, bottom, diagonal — recompute properly:
+            # edge order: top, right, left, bottom, diagonal
             d_px = np.array([np.linalg.norm(tr - tl), np.linalg.norm(br - tr),
                              np.linalg.norm(bl - tl), np.linalg.norm(br - bl),
                              np.linalg.norm(tr - bl)])
-            d_exp = np.array([w_mm, w_mm, h_mm, h_mm, np.hypot(w_mm, h_mm)])
+            # review C-04: right/bottom edges were paired with the wrong mm
+            # lengths (2.64% median error); correct pairing is
+            # [w, h, h, w, hypot(w, h)] for [top, right, left, bottom, diag]
+            d_exp = np.array([w_mm, h_mm, h_mm, w_mm, np.hypot(w_mm, h_mm)])
             est = float(np.sum(d_px * d_exp) / np.sum(d_exp ** 2))
             pxmm_err = abs(est - s["pxmm_det"]) / s["pxmm_det"]
         by_cfg[(s["dict"], s["size_mm"], s["aug"], s["res_pxmm_full"])].append(

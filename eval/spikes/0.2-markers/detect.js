@@ -18,6 +18,7 @@ function getDetector(dict) {
 }
 
 const results = [];
+const detectorErrors = [];
 const t0 = Date.now();
 for (const s of scenes) {
   const buf = fs.readFileSync(path.join(OUT, "scenes", s.file));
@@ -25,15 +26,20 @@ for (const s of scenes) {
   const det = getDetector(s.dict);
   const t1 = process.hrtime.bigint();
   let markers = [];
+  let err = null;
   try {
     markers = det.detectImage(img.width, img.height, img.data);
   } catch (e) {
-    markers = [];
+    // review C-04: a library crash must never be averaged into a "detection
+    // miss" - record it and fail the run loudly so CI catches systemic breaks
+    err = String((e && e.message) || e);
+    detectorErrors.push({ file: s.file, dict: s.dict, error: err });
   }
   const ms = Number(process.hrtime.bigint() - t1) / 1e6;
   results.push({
     file: s.file,
     dict: s.dict,
+    error: err,
     ms: Math.round(ms * 10) / 10,
     markers: markers.map((m) => ({
       id: m.id,
@@ -45,4 +51,10 @@ for (const s of scenes) {
   });
 }
 fs.writeFileSync(path.join(OUT, "results-aruco.json"), JSON.stringify(results));
+if (detectorErrors.length) {
+  fs.writeFileSync(path.join(OUT, "detector-errors.json"),
+                   JSON.stringify(detectorErrors, null, 1));
+  console.error(`DETECTOR ERRORS: ${detectorErrors.length} scenes crashed -> out/detector-errors.json`);
+  process.exitCode = 1;
+}
 console.log(`detected ${results.length} scenes in ${((Date.now() - t0) / 1000).toFixed(1)}s`);

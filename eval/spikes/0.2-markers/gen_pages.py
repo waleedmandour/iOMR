@@ -3,10 +3,12 @@
 
 Generates synthetic A4 pages with four corner ArUco markers, applies camera-like
 augmentations (perspective, blur, noise, lighting gradient, JPEG), writes a
-detection-scale JPEG (long edge 1200 px) per scene plus a truth manifest.
+detection-scale JPEG (SHORT edge 1200 px) per scene plus a truth manifest
+(review H-08: the search copy caps the short edge; the old comments said
+long edge).
 
 Renderer: OpenCV generateImageMarker (bit patterns cross-checked against the
-js-aruco2 dictionaries at spike time). The detector under test runs in Node
+js-aruco2 dictionaries - run s9_check.py; both draw bit 1 white). The detector under test runs in Node
 (detect.js) - this script only produces scenes and truth.
 
 NOTE: perspective scenes warp the page but keep the unwrapped-page truth, so
@@ -34,7 +36,7 @@ SEEDS = [0, 1, 2, 3, 4]
 CORNER_IDS = [0, 1, 2, 3]             # TL, TR, BR, BL
 PAGE_W_MM, PAGE_H_MM = 210.0, 297.0
 INSET_MM = 12.0
-DET_LONG_EDGE = 1200                  # detector input long edge (product pipeline)
+SEARCH_SHORT_EDGE = 1200              # detector search-copy short edge (S-8)
 
 
 def marker_centers_mm(size_mm):
@@ -89,7 +91,7 @@ def downscale(page):
     long-edge cap produced 849 px pages and failed small-cell dictionaries -
     measured in this spike (see SPIKE-REPORT)."""
     h, w = page.shape[:2]
-    s = DET_LONG_EDGE / min(h, w)
+    s = SEARCH_SHORT_EDGE / min(h, w)
     return cv2.resize(page, (int(round(w * s)), int(round(h * s))),
                       interpolation=cv2.INTER_AREA)
 
@@ -133,7 +135,7 @@ def main():
                             "centers_det_px": centers, "corner_ids": CORNER_IDS,
                         })
     with open(os.path.join(OUT, "scenes.json"), "w") as f:
-        json.dump({"detector_long_edge": DET_LONG_EDGE,
+        json.dump({"search_short_edge": SEARCH_SHORT_EDGE,
                    "page_mm": [PAGE_W_MM, PAGE_H_MM],
                    "corner_ids": CORNER_IDS, "scenes": scenes}, f)
     print(f"wrote {len(scenes)} scenes -> {OUT}/scenes")
