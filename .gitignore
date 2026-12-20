@@ -1,2 +1,22 @@
 skills/
 node_modules/
+
+# spike artifacts
+eval/spikes/**/node_modules/
+eval/spikes/**/out/
+eval/private/
+eval/research/raw/
+node_modules/
+
+# secrets must never be tracked
+.env
+
+# large model cache
+eval/spikes/0.1-recognizer/models/
+
+# simulation by-products outside out/
+eval/spikes/0.3-capture/out-photo*
+
+# generated deliverable copies (canonical copies live in docs/templates/)
+download/*.pdf
+download/*.docx
