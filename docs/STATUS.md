@@ -98,6 +98,13 @@ re-measured:
 - **EXIF hygiene** (`scripts/strip-exif.py`): GPS-tagged JPEG detected and
   stripped in tests; `--check` mode is the pre-share gate required by
   DATA-COLLECTION.md.
+- **GitHub Actions CI GREEN** (run on `daf9ba5`, all 10 steps): syntax
+  gate, Playwright e2e, layout lint, template freshness, model download +
+  SHA-256 verify + harness smoke, A4+Letter round trips, S-9 cross-check,
+  camera simulator v2, npm audit, gitleaks. Getting there surfaced and
+  fixed four runner-only defects (invalid `node --prefix`; missing
+  poppler → PyMuPDF fallback; sandbox-absolute paths → `__file__`-derived;
+  missing synth-data in the smoke step).
 - **Reviewer pass fixes**: invalid `node --prefix` in ci.yml; label ink
   moved into the manifest as `labelBoxes` (single source for renderer +
   linter) with a new lint rule that caught a real A4 header/window graze;
