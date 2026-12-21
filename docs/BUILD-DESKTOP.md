@@ -50,7 +50,7 @@ pnpm --filter @iomr/desktop exec tauri icon src-tauri/icons/app-icon.png
 ## Releases
 
 `.github/workflows/release-desktop.yml` builds the app on all four
-platforms (Linux AppImage/deb/rpm, Windows MSI/NSIS, macOS arm64 + x86_64
+platforms (Linux AppImage/deb/rpm, Windows MSI/NSIS, macOS arm64 + universal
 dmg) and publishes the installers on a **GitHub pre-release**.
 
 To cut one:
