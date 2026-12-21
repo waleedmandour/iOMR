@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "installCommand": "pnpm install --frozen-lockfile",
-  "buildCommand": "pnpm --filter @iomr/pwa build",
+  "buildCommand": "pnpm --filter @iomr/schema build && pnpm --filter @iomr/render build && pnpm --filter @iomr/pwa build",
   "outputDirectory": "apps/pwa/dist",
   "headers": [
     {

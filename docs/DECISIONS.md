@@ -37,7 +37,7 @@ exact versions in package.json / Cargo.toml):
 | zxing-wasm | 3.1.9 | MIT | npmjs.com/package/zxing-wasm |
 | js-aruco2 | 2.0.0 | MIT (dict data BSD-2, see LICENSES.md) | npmjs.com/package/js-aruco2 · github.com/damianofalcioni/js-aruco2 |
 | eslint / prettier | 10.17.0 / 3.10.3 | MIT | npmjs.com |
-| pnpm | 12.30.1 | MIT | npmjs.com/package/pnpm |
+| pnpm | 10.34.10 | MIT | npmjs.com/package/pnpm |
 | tauri (Rust) | 2.13.1 | Apache-2.0 OR MIT | crates.io/crates/tauri |
 | typst (Rust) | 0.15.1 | Apache-2.0 | crates.io/crates/typst |
 | typst-as-lib (Rust) | 0.18.0 | MIT | crates.io/crates/typst-as-lib |

@@ -18,11 +18,15 @@ build config, headers and caching.
 | Setting | Mode A (default) | Mode B |
 | --- | --- | --- |
 | Root Directory | *(repository root)* | `apps/pwa` |
-| Build Command | auto (root `vercel.json`) | `pnpm build` |
+| Build Command | auto (root `vercel.json`) | auto (`apps/pwa/vercel.json`) |
 | Output Directory | auto (`apps/pwa/dist`) | `dist` |
 | Install Command | auto (`pnpm install --frozen-lockfile`) | auto |
 
-Vercel auto-installs pnpm 12.30.1 from the root `packageManager` field
+Both build commands build the workspace packages first
+(`@iomr/schema`, `@iomr/render`) because their `dist/` outputs are
+gitignored — without them the app build cannot resolve `@iomr/schema`.
+
+Vercel auto-installs pnpm 10.34.10 from the root `packageManager` field
 in both modes.
 
 ## What gets deployed
