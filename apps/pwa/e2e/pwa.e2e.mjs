@@ -164,7 +164,7 @@ const run = async () => {
     await page.getByRole("button", { name: "Scan", exact: true }).click();
     const scanInput = page.locator('input[type="file"][accept="image/*"]').first();
     await scanInput.setInputFiles(photoPath);
-    await page.waitForFunction(() => document.body.innerText.includes("Review — nothing is recorded"), null, { timeout: 60000 });
+    await page.waitForFunction(() => document.body.innerText.includes("Review: nothing is recorded"), null, { timeout: 60000 });
     assert(true, "scan produced the review-first screen");
 
     // 4. review shows digit grids + questions; confirm the reading
