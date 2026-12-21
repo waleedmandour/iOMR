@@ -130,7 +130,7 @@ jobs:
 
       - name: "PWA e2e (real Chromium: bundle → unlock → scan → review → record)"
         run: |
-          pnpm exec playwright install chromium --with-deps
+          pnpm --filter @iomr/pwa exec playwright install chromium --with-deps
           pnpm --filter @iomr/pwa test:e2e
 
       # supply chain on the workspace lockfile
