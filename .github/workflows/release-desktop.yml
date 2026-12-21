@@ -19,12 +19,20 @@ jobs:
         include:
           - os: ubuntu-22.04
             label: linux-x86_64 (AppImage, deb, rpm)
+            args: ""
+            extraTargets: ""
           - os: windows-latest
             label: windows-x86_64 (MSI, NSIS)
+            args: ""
+            extraTargets: ""
           - os: macos-latest
             label: macos-aarch64 (dmg)
-          - os: macos-13
-            label: macos-x86_64 (dmg)
+            args: ""
+            extraTargets: ""
+          - os: macos-latest
+            label: macos-universal (dmg for Apple silicon + Intel)
+            args: --target universal-apple-darwin
+            extraTargets: aarch64-apple-darwin x86_64-apple-darwin
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -57,9 +65,15 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
 
+      # universal macOS build needs both slices installed
+      - name: Add Rust targets (universal macOS)
+        if: matrix.extraTargets != ''
+        run: rustup target add ${{ matrix.extraTargets }}
+
       - uses: swatinem/rust-cache@v2
         with:
           workspaces: apps/desktop/src-tauri
+          key: ${{ matrix.label }}
 
       - name: Build and publish desktop bundles to the pre-release
         uses: tauri-apps/tauri-action@v0
@@ -68,6 +82,7 @@ jobs:
         with:
           projectPath: apps/desktop
           tauriScript: pnpm tauri
+          args: ${{ matrix.args }}
           # Literal tag: MSI/NSIS require numeric-only pre-release identifiers,
           # so the app version stays plain semver and the "rc" lives in the tag.
           # Bump this line (and the releaseName) for the next RC.
