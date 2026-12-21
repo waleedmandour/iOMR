@@ -1,7 +1,44 @@
 # STATUS
 
-Updated: 2026-12-21 (fourth owner session — Phase 1 apps built; see
-docs/PHASE1-GAP-ANALYSIS.md for the gap list this closes)
+Updated: 2026-12-21 (fifth owner session — desktop UX round: font fix,
+suite branding, test sections, new app icon, UI redesign)
+
+## Done (fifth owner session, 2026-12-21 — desktop quality round)
+
+Teacher-reported desktop issues, all fixed and regression-tested:
+
+- **"Unknown font format" on sheet generation** — `loadFonts` resolved the
+  vendored TTFs relative to the module URL, which pointed outside the Vite
+  root, so the fetch returned `index.html` and fontkit rejected it. Fonts
+  now ship in `apps/desktop/public/fonts/` (bundled verbatim, BASE_URL-aware)
+  and every response is validated against the sfnt magic with an actionable
+  reinstall error instead of the cryptic fontkit message.
+- **Title** — the app is now "iOMR: The Smart OMR Assessment Suite for
+  Teachers and Students" (window title, HTML title, hero header); the PWA
+  was aligned ("iOMR Student — The Smart OMR Assessment Suite").
+- **Test sections (D-32)** — the teacher can split an exam into named parts
+  (Reading / Listening / Vocabulary…, ≤ 6). Ranges derive from the running
+  sum (no overlaps by construction); each part may override A–D / A–E. The
+  layout inserts a shaded header band above each part: column top starts
+  shift 5 mm below the digit grid, mid-column starts centre a band in the
+  ink-free zone between bubble windows (sectioned specs use a −0.5 mm
+  question pitch so shifts fit). Section-less layouts are byte-identical
+  (golden regression tests pin the canonical manifests). Over-limit plans
+  (sum > 40 or bands that cannot fit) surface as professional banners and
+  block export. Answer key groups questions under part headers with
+  per-part progress chips. Scan-path round trip proven on sectioned sheets.
+- **App icon** — new glassmorphism iOMR artwork extracted from the owner's
+  design (trimmed, background removed), regenerating the full Tauri icon
+  set (ico/icns/pngs incl. Square*Logo/StoreLogo) and the PWA icons.
+- **UI redesign** — gradient hero header with the suite brand, step badges,
+  status banners (ok/warn/error), redesigned key table with pill options,
+  sections editor, focused inputs, hover states; browser-mode parity.
+- **Other fixes** — unlock fallback link now uses the teacher-configurable
+  Student app URL (default https://iomr.vercel.app) joined correctly
+  (`…/#k=…`); mixed-count result imports no longer shift the Score/Max
+  columns (rows pad to the widest result); friendlier export/layout errors.
+
+Test totals: 82 (schema 58, render 14, desktop 5, pwa 5) — all green.
 
 ## Done (fourth owner session, 2026-12-21 — Phase 1 build)
 

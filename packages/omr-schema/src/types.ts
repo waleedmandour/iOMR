@@ -11,14 +11,69 @@ export type RectUm = z.infer<typeof rectUm>; // [x, y, w, h]
 export const paperFormat = z.enum(["A4", "Letter"]);
 export type PaperFormat = z.infer<typeof paperFormat>;
 
-export const assessmentSpecSchema = z.object({
-  title: z.string().min(1).max(80),
-  templateId: z.number().int().min(1).max(65535),
-  paper: paperFormat,
+/**
+ * A named test part (e.g. Reading, Listening, Vocabulary). Question ranges
+ * are DERIVED from the running sum of mcqCount, so sections can never
+ * overlap or leave gaps between them. `optionsPerQuestion` overrides the
+ * spec-level default for that part (A-D vs A-E).
+ */
+export const sectionSpecSchema = z.object({
+  /** Stable slug used by manifests/bands ("reading", "listening-1"). */
+  id: z.string().regex(/^[a-z0-9][a-z0-9-]{0,23}$/),
+  /** Printed on the sheet band; ≤ 30 chars keeps every band one line. */
+  title: z.string().min(1).max(30),
+  /** Questions in this part (≥ 1). */
   mcqCount: z.number().int().min(1).max(40),
-  optionsPerQuestion: z.union([z.literal(4), z.literal(5)]),
-  shortAnswerCount: z.number().int().min(0).max(4),
+  /** Optional per-part override of the A-D / A-E choice. */
+  optionsPerQuestion: z.union([z.literal(4), z.literal(5)]).optional(),
 });
+export type SectionSpec = z.infer<typeof sectionSpecSchema>;
+
+/** spec.sections expanded into validated, absolute question ranges. */
+export interface ResolvedSection {
+  id: string;
+  title: string;
+  /** First question number of the part (1-based, inclusive). */
+  from: number;
+  /** Last question number of the part (inclusive). */
+  to: number;
+  /** Effective option count (part override or spec default). */
+  options: number;
+}
+
+export const assessmentSpecSchema = z
+  .object({
+    title: z.string().min(1).max(80),
+    templateId: z.number().int().min(1).max(65535),
+    paper: paperFormat,
+    mcqCount: z.number().int().min(1).max(40),
+    optionsPerQuestion: z.union([z.literal(4), z.literal(5)]),
+    shortAnswerCount: z.number().int().min(0).max(4),
+    /** Optional named parts (≤ 6, sheet design limit — see layout.ts). */
+    sections: z.array(sectionSpecSchema).max(6).optional(),
+  })
+  .superRefine((spec, ctx) => {
+    if (!spec.sections?.length) return;
+    const covered = spec.sections.reduce((s, x) => s + x.mcqCount, 0);
+    if (covered > spec.mcqCount) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `sections cover ${covered} questions but the sheet defines ${spec.mcqCount}`,
+        path: ["sections"],
+      });
+    }
+    const ids = new Set<string>();
+    for (const s of spec.sections) {
+      if (ids.has(s.id)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `duplicate section id "${s.id}"`,
+          path: ["sections"],
+        });
+      }
+      ids.add(s.id);
+    }
+  });
 export type AssessmentSpec = z.infer<typeof assessmentSpecSchema>;
 
 export const optionLetters = ["A", "B", "C", "D", "E"] as const;
@@ -104,6 +159,19 @@ export const manifestSchema = z.object({
     }),
   ),
   qr: z.object({ rect: rectUm }),
+  /** Shaded header bands behind each section title (present only when the
+   * spec defines sections — omitted entirely otherwise, so the canonical
+   * layout of section-less sheets stays byte-identical to layout v4). */
+  sectionBands: z
+    .array(
+      z.object({
+        sectionId: z.string(),
+        from: z.number().int(),
+        to: z.number().int(),
+        rect: rectUm,
+      }),
+    )
+    .optional(),
   labelBoxes: z.array(
     z.object({
       text: z.string(),

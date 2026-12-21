@@ -43,11 +43,14 @@ export function resultRows(results: ScanResult[]): Array<Array<string | number |
       r.studentId.uncertain ? "yes" : "no",
       r.section.uncertain ? "yes" : "no",
     ];
-    for (const m of r.mcq) {
-      row.push(m.marked.length === 1 ? m.marked[0] : m.marked.length === 0 ? "" : m.marked.join("/"));
+    // pad to the widest result so Score/Max stay aligned across mixed imports
+    for (let q = 0; q < mcqCount; q++) {
+      const m = r.mcq[q];
+      row.push(m ? (m.marked.length === 1 ? m.marked[0] : m.marked.length === 0 ? "" : m.marked.join("/")) : null);
     }
-    for (const s of r.short) {
-      row.push(s.blank ? "" : (s.literal ?? "?"));
+    for (let s = 0; s < shortCount; s++) {
+      const sc = r.short[s];
+      row.push(sc ? (sc.blank ? "" : (sc.literal ?? "?")) : null);
     }
     row.push(r.score.total, r.score.max, r.reviewCount, r.gradedAt);
     rows.push(row);

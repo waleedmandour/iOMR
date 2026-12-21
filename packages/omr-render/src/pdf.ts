@@ -35,6 +35,9 @@ const um2ptY = (um: number, pageHpt: number): number => pageHpt - um2pt(um);
 const INK = rgb(0, 0, 0);
 const GRAY = rgb(0.35, 0.35, 0.35);
 const PAPER = rgb(1, 1, 1);
+/** Section band fill/line — very light grey keeps scans clean (D-20 audit). */
+const BAND_BG = rgb(0.906, 0.929, 0.945);
+const BAND_LINE = rgb(0.72, 0.78, 0.83);
 
 function drawMarker(page: PDFPage, pageHpt: number, m: { center: [number, number]; side: number }, bits: { n: number; bits: Uint8Array }): void {
   const side = um2pt(m.side);
@@ -148,6 +151,21 @@ export async function renderSheetPdf(manifest: SheetManifest, fonts: RenderFonts
       end: { x: um2pt(x + w - 1000), y: um2ptY(t.baselineY, hPt) },
       thickness: 0.3,
       color: GRAY,
+    });
+  }
+
+  // section bands (shaded part headers) — drawn before label ink so the
+  // band titles sit on top
+  for (const band of manifest.sectionBands ?? []) {
+    const [x, y, w, h] = band.rect;
+    page.drawRectangle({
+      x: um2pt(x),
+      y: um2ptY(y + h, hPt),
+      width: um2pt(w),
+      height: um2pt(h),
+      color: BAND_BG,
+      borderColor: BAND_LINE,
+      borderWidth: 0.4,
     });
   }
 

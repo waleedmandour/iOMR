@@ -81,5 +81,33 @@ export const UNLOCK_QR_MAX_BYTES = 50;
 export const APP_MAX_MCQ = 40;
 export const APP_MAX_SHORT_ANSWERS = 4;
 export const APP_MAX_OPTIONS = 5;
+/** Design limit on named test parts (Reading / Listening / …) per sheet. */
+export const APP_MAX_SECTIONS = 6;
+
+/**
+ * Section header bands (printed parts). A band is inserted above the first
+ * row of its part; rows below shift down so the band never enters a bubble
+ * measurement window (window half-height 1.6 r ≈ 3.36 mm — audit pass 2):
+ *  - part starts at a column's first row: the column shifts down 5 mm and
+ *    the band sits between the digit grid and the shifted column headers;
+ *  - part starts further down: rows below shift 5 mm and the band is
+ *    centred in the ink-free zone between the two bubble windows.
+ * Sectioned specs use a slightly tighter question pitch (−0.5 mm) so the
+ * extra shifts still fit above the short-answer block on both papers.
+ * Section-less specs keep the original pitch and geometry byte-for-byte.
+ */
+export const SECTION_BAND_H_UM = mm(3.0);
+export const SECTION_TOP_SHIFT_UM = mm(5.0);
+export const SECTION_ROW_SHIFT_UM = mm(5.0);
+/** Question-pitch reduction applied to sectioned specs only. */
+export const SECTION_PITCH_REDUCTION_UM = mm(0.5);
+/** Band [x, w] per question column (clear of markers and the other column). */
+export const SECTION_BAND_X_UM: ReadonlyArray<readonly [number, number]> = [
+  [mm(20.0), mm(78.0)],
+  [mm(112.0), mm(65.0)],
+];
+/** Band top offset below the digit grid for a part starting at row 0
+ * (relative to qY0; the digit-grid window bottom is ≥ 6.6 mm above qY0). */
+export const SECTION_BAND_TOP_ABOVE_QY0_UM = mm(5.2);
 
 export const PT_UM = 352.777; // 1 pt in µm (25.4 mm / 72 in * 1000)
