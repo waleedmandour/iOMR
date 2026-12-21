@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import {
   computeLayout,
   finalizeManifest,
@@ -28,6 +28,7 @@ import { buildResult, type DraftState } from "./lib/session.js";
 import { HANDWRITING_GATE_PXMM, BUBBLE_GATE_PXMM } from "./lib/pipeline.js";
 import ScanWorker from "./scan.worker.ts?worker";
 import OcrWorker from "./ocr.worker.ts?worker";
+import { dictionaries, getLang, storeLang, TContext, useT, type Lang } from "./i18n.js";
 
 type Tab = "home" | "unlock" | "scan" | "review" | "results" | "settings";
 
@@ -38,11 +39,19 @@ interface OcrState {
 }
 
 export default function App(): React.ReactElement {
+  const [lang, setLang] = useState<Lang>(getLang());
+  const t = dictionaries[lang];
   const [tab, setTab] = useState<Tab>("home");
   const [bundles, setBundles] = useState<StoredBundle[]>([]);
   const [sessions, setSessions] = useState<StoredSession[]>([]);
   const [ocr, setOcr] = useState<OcrState>({ ready: false, progress: null, error: null });
   const [notice, setNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+    storeLang(lang);
+  }, [lang]);
 
   const refresh = useCallback(async () => {
     setBundles(await listBundles());
@@ -61,97 +70,122 @@ export default function App(): React.ReactElement {
         .then((r) => {
           setNotice(
             r
-              ? `Unlocked template ${parsed.templateId}: ${r.title}`
-              : `No imported bundle for template ${parsed.templateId} yet — import the .omrkey file first.`,
+              ? t.unlockedTemplate(parsed.templateId, r.title)
+              : t.noBundleYet(parsed.templateId),
           );
           history.replaceState(null, "", location.pathname);
           return refresh();
         })
-        .catch((e) => setNotice(`Unlock failed: ${String((e as Error).message)}`));
+        .catch((e) => setNotice(t.unlockFailed(String((e as Error).message))));
     };
     applyUnlockFragment();
     window.addEventListener("hashchange", applyUnlockFragment);
     return () => window.removeEventListener("hashchange", applyUnlockFragment);
-  }, [refresh]);
+  }, [refresh, t]);
 
   const unlockedBundles = useMemo(
     () => bundles.filter((b) => (b as StoredBundleWithKey).payload),
     [bundles],
   );
 
-  const tabs: Array<[Tab, string]> = [
-    ["home", "Home"],
-    ["unlock", "Unlock"],
-    ["scan", "Scan"],
-    ["review", "Review"],
-    ["results", "Results"],
-    ["settings", "Settings"],
+  const tabs: Array<[Tab, string, React.ReactElement]> = [
+    ["home", t.tabHome, <IconHome key="i" />],
+    ["unlock", t.tabUnlock, <IconKey key="i" />],
+    ["scan", t.tabScan, <IconCamera key="i" />],
+    ["review", t.tabReview, <IconCheck key="i" />],
+    ["results", t.tabResults, <IconList key="i" />],
+    ["settings", t.tabSettings, <IconGear key="i" />],
   ];
 
   return (
-    <main className="app">
-      <header className="appbar">
-        <h1>iOMR</h1>
-        <span className="tag">student marking · offline · on-device</span>
-      </header>
+    <TContext.Provider value={t}>
+      <div className="shell">
+        <header className="appbar">
+          <div className="appbar-text">
+            <h1>iOMR</h1>
+            <span className="tag">{t.appTag}</span>
+          </div>
+          <div className="lang-switch" role="group" aria-label={t.langHeading}>
+            <button
+              className={lang === "en" ? "lang sel" : "lang"}
+              onClick={() => setLang("en")}
+              aria-pressed={lang === "en"}
+            >
+              English
+            </button>
+            <button
+              className={lang === "ar" ? "lang sel" : "lang"}
+              onClick={() => setLang("ar")}
+              aria-pressed={lang === "ar"}
+              lang="ar"
+            >
+              العربية
+            </button>
+          </div>
+        </header>
 
-      <nav className="tabs" aria-label="Sections">
-        {tabs.map(([t, label]) => (
-          <button key={t} aria-current={tab === t} onClick={() => setTab(t)}>
-            {label}
-            {t === "review" && pendingReviewCount(sessions) > 0 ? ` (${pendingReviewCount(sessions)})` : ""}
-          </button>
-        ))}
-      </nav>
+        {notice && (
+          <section className="card">
+            <p className="muted" role="status">{notice}</p>
+          </section>
+        )}
 
-      {notice && (
-        <section className="card">
-          <p className="muted" role="status">{notice}</p>
-        </section>
-      )}
+        <main className="content">
+          {tab === "home" && <Home onGo={setTab} unlockedCount={unlockedBundles.length} />}
+          {tab === "unlock" && (
+            <UnlockPage
+              bundles={bundles}
+              onImported={async (msg) => { setNotice(msg); await refresh(); }}
+            />
+          )}
+          {tab === "scan" && (
+            <ScanPage
+              bundles={unlockedBundles as StoredBundleWithKey[]}
+              ocr={ocr}
+              setOcr={setOcr}
+              onDraftReady={(draft, key) => {
+                scanDraftRef.current = draft;
+                scanKeyRef.current = key;
+                setTab("review");
+                void refresh();
+              }}
+              onError={(msg) => setNotice(msg)}
+            />
+          )}
+          {tab === "review" && (
+            <ReviewPage
+              draftRef={scanDraftRef}
+              keyRef={scanKeyRef}
+              onSaved={async () => { await refresh(); setTab("results"); }}
+            />
+          )}
+          {tab === "results" && <ResultsPage sessions={sessions} onRefresh={refresh} />}
+          {tab === "settings" && (
+            <SettingsPage
+              ocr={ocr}
+              setOcr={setOcr}
+              lang={lang}
+              setLang={setLang}
+              onClear={async () => { await refresh(); setNotice(t.allCleared); }}
+            />
+          )}
+        </main>
 
-      {tab === "home" && <Home onGo={setTab} unlockedCount={unlockedBundles.length} />}
-      {tab === "unlock" && (
-        <UnlockPage
-          bundles={bundles}
-          onImported={async (msg) => { setNotice(msg); await refresh(); }}
-        />
-      )}
-      {tab === "scan" && (
-        <ScanPage
-          bundles={unlockedBundles as StoredBundleWithKey[]}
-          ocr={ocr}
-          setOcr={setOcr}
-          onDraftReady={(draft, key) => {
-            scanDraftRef.current = draft;
-            scanKeyRef.current = key;
-            setTab("review");
-            void refresh();
-          }}
-          onError={(msg) => setNotice(msg)}
-        />
-      )}
-      {tab === "review" && (
-        <ReviewPage
-          draftRef={scanDraftRef}
-          keyRef={scanKeyRef}
-          onSaved={async () => { await refresh(); setTab("results"); }}
-        />
-      )}
-      {tab === "results" && <ResultsPage sessions={sessions} onRefresh={refresh} />}
-      {tab === "settings" && (
-        <SettingsPage
-          ocr={ocr}
-          setOcr={setOcr}
-          onClear={async () => { await refresh(); setNotice("All local data cleared."); }}
-        />
-      )}
+        <nav className="tabbar" aria-label="Sections">
+          {tabs.map(([tb, label, icon]) => (
+            <button key={tb} aria-current={tab === tb} onClick={() => setTab(tb)}>
+              {icon}
+              <span className="tab-label">
+                {label}
+                {tb === "review" && pendingReviewCount(sessions) > 0 ? ` (${pendingReviewCount(sessions)})` : ""}
+              </span>
+            </button>
+          ))}
+        </nav>
 
-      <footer className="privacy">
-        No photo, text or report ever leaves this device. No server, no telemetry.
-        Created by Dr. Waleed Mandour, 2026.
-      </footer>
-    </main>
+        <footer className="privacy">{t.footer}</footer>
+      </div>
+    </TContext.Provider>
   );
 }
 
@@ -162,24 +196,23 @@ function pendingReviewCount(sessions: StoredSession[]): number {
   return sessions.filter((s) => (s.result as ScanResult).reviewCount > 0).length;
 }
 
-function Home({ onGo, unlockedCount }: { onGo: (t: Tab) => void; unlockedCount: number }): React.ReactElement {
+function Home({ onGo, unlockedCount }: { onGo: (tb: Tab) => void; unlockedCount: number }): React.ReactElement {
+  const t = useT();
   return (
     <section className="card">
-      <h2>Mark your paper answer sheet</h2>
+      <h2>{t.homeTitle}</h2>
       <ol>
-        <li>Ask your teacher for the <strong>.omrkey</strong> answer-key file and the <strong>Unlock QR</strong> page.</li>
-        <li>Open <strong>Unlock</strong>, import the file, then scan the QR once. This saves the marking key on this device only.</li>
-        <li>After the test, photograph your answer sheet and open <strong>Scan</strong>. Bubbles and digit grids are read on-device; handwritten answers are recognised literally and shown to you for confirmation.</li>
-        <li>Check everything in <strong>Review</strong> — nothing is marked without you seeing it — then export the result for your teacher.</li>
+        <li>{t.homeStep1}</li>
+        <li>{t.homeStep2}</li>
+        <li>{t.homeStep3}</li>
+        <li>{t.homeStep4}</li>
       </ol>
       <p className="muted">
-        {unlockedCount > 0
-          ? `${unlockedCount} assessment${unlockedCount === 1 ? "" : "s"} unlocked on this device.`
-          : "No assessment unlocked yet — start at Unlock."}
+        {unlockedCount > 0 ? t.homeUnlocked(unlockedCount) : t.homeNoneUnlocked}
       </p>
       <div className="row">
-        <button className="primary" onClick={() => onGo("unlock")}>Start: Unlock</button>
-        <button onClick={() => onGo("scan")}>Scan a sheet</button>
+        <button className="primary" onClick={() => onGo("unlock")}>{t.homeStart}</button>
+        <button onClick={() => onGo("scan")}>{t.homeScan}</button>
       </div>
     </section>
   );
@@ -192,6 +225,7 @@ function UnlockPage({
   bundles: StoredBundle[];
   onImported: (msg: string) => Promise<void>;
 }): React.ReactElement {
+  const t = useT();
   const [importing, setImporting] = useState(false);
   const [qrBusy, setQrBusy] = useState(false);
   const pending = bundles.filter((b) => !(b as StoredBundleWithKey).payload);
@@ -203,11 +237,11 @@ function UnlockPage({
       const out = await importBundleFile(text, null);
       await onImported(
         out.unlocked
-          ? `Imported and unlocked template ${out.templateId}.`
-          : `Imported bundle for template ${out.templateId} — now scan the Unlock QR (Unlock page) to unlock marking.`,
+          ? t.importedUnlocked(out.templateId)
+          : t.importedPending(out.templateId),
       );
     } catch (e) {
-      await onImported(`Import failed: ${String((e as Error).message)}`);
+      await onImported(t.importFailed(String((e as Error).message)));
     } finally {
       setImporting(false);
     }
@@ -222,18 +256,18 @@ function UnlockPage({
       const results = await readBarcodes(file, { tryHarder: true });
       const payloadBytes = pickUnlockPayload(results);
       if (!payloadBytes) {
-        await onImported("No Unlock QR found in that photo. Photograph the whole Unlock QR page straight-on and retake.");
+        await onImported(t.noUnlockQrInPhoto);
         return;
       }
       const u = parseUnlockPayload(payloadBytes);
       const r = await unlockStored(u.templateId, u.key);
       await onImported(
         r
-          ? `Unlocked template ${u.templateId}: ${r.title}${r.signatureValid ? "" : " (warning: signature invalid)"}`
-          : `Template ${u.templateId} has no imported bundle yet — import the .omrkey file first, then scan again.`,
+          ? t.unlockedTemplate(u.templateId, r.title) + (r.signatureValid ? "" : t.sigWarning)
+          : t.templateNoBundle(u.templateId),
       );
     } catch (e) {
-      await onImported(`QR scan failed: ${String((e as Error).message)}`);
+      await onImported(t.qrScanFailed(String((e as Error).message)));
     } finally {
       setQrBusy(false);
     }
@@ -242,8 +276,8 @@ function UnlockPage({
   return (
     <>
       <section className="card">
-        <h2>1 · Import the answer-key bundle (.omrkey)</h2>
-        <p className="muted">The file is encrypted; nothing in it is readable until this device holds the unlock key.</p>
+        <h2>{t.importTitle}</h2>
+        <p className="muted">{t.importHint}</p>
         <input
           type="file"
           accept=".omrkey,application/json"
@@ -255,8 +289,8 @@ function UnlockPage({
         />
       </section>
       <section className="card">
-        <h2>2 · Scan the Unlock QR (one photo of the printed page)</h2>
-        <p className="muted">The QR carries the 32-byte key (36 B byte-mode payload, D-27). The key stays on this device.</p>
+        <h2>{t.qrTitle}</h2>
+        <p className="muted">{t.qrHint}</p>
         <input
           type="file"
           accept="image/*"
@@ -268,51 +302,53 @@ function UnlockPage({
           }}
         />
         {pending.length > 0 && (
-          <p className="muted">Pending bundles: {pending.map((b) => `template ${b.templateId}`).join(", ")}</p>
+          <p className="muted">{t.pendingBundles(pending.map((b) => `${b.templateId}`).join(", "))}</p>
         )}
       </section>
       <section className="card">
-        <h2>Unlocked assessments</h2>
+        <h2>{t.listTitle}</h2>
         {bundles.length === 0 ? (
-          <p className="muted">Nothing imported yet.</p>
+          <p className="muted">{t.nothingImported}</p>
         ) : (
-          <table className="results">
-            <thead>
-              <tr>
-                <th>Assessment</th>
-                <th>Template</th>
-                <th>Status</th>
-                <th>Key</th>
-              </tr>
-            </thead>
-            <tbody>
-              {bundles.map((b) => {
-                const withKey = b as StoredBundleWithKey;
-                return (
-                  <tr key={b.templateId}>
-                    <td>{withKey.title}</td>
-                    <td>{b.templateId}</td>
-                    <td>
-                      {withKey.payload ? (
-                        <span className="ok">unlocked</span>
-                      ) : (
-                        <span className="warn">pending QR</span>
-                      )}
-                    </td>
-                    <td>
-                      {withKey.signatureValid === false ? (
-                        <span className="bad">signature invalid</span>
-                      ) : withKey.keyB64 ? (
-                        "on device"
-                      ) : (
-                        "—"
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <div className="table-scroll">
+            <table className="results">
+              <thead>
+                <tr>
+                  <th>{t.thAssessment}</th>
+                  <th>{t.thTemplate}</th>
+                  <th>{t.thStatus}</th>
+                  <th>{t.thKey}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {bundles.map((b) => {
+                  const withKey = b as StoredBundleWithKey;
+                  return (
+                    <tr key={b.templateId}>
+                      <td>{withKey.title}</td>
+                      <td>{b.templateId}</td>
+                      <td>
+                        {withKey.payload ? (
+                          <span className="ok">{t.statusUnlocked}</span>
+                        ) : (
+                          <span className="warn">{t.statusPendingQr}</span>
+                        )}
+                      </td>
+                      <td>
+                        {withKey.signatureValid === false ? (
+                          <span className="bad">{t.statusSignatureInvalid}</span>
+                        ) : withKey.keyB64 ? (
+                          t.keyOnDevice
+                        ) : (
+                          t.noKey
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
     </>
@@ -341,6 +377,7 @@ function ScanPage({
   onDraftReady: (draft: DraftState, key: AnswerKeyPayload) => void;
   onError: (msg: string) => void;
 }): React.ReactElement {
+  const t = useT();
   const [templateId, setTemplateId] = useState<number | "">(bundles[0]?.templateId ?? "");
   const [busy, setBusy] = useState(false);
   const [stage, setStage] = useState<string>("");
@@ -351,21 +388,21 @@ function ScanPage({
 
   const scanFile = async (file: File): Promise<void> => {
     if (templateId === "") {
-      onError("Pick an assessment first (unlock one at the Unlock tab).");
+      onError(t.pickAssessmentFirst);
       return;
     }
     const stored = await loadUnlocked(Number(templateId));
     if (!stored?.payload) {
-      onError("That template is not unlocked yet.");
+      onError(t.notUnlockedYet);
       return;
     }
     const manifest = await manifestForTemplate(Number(templateId));
     if (!manifest) {
-      onError("Sheet manifest missing — re-import the .omrkey bundle (it embeds the manifest).");
+      onError(t.manifestMissing);
       return;
     }
     setBusy(true);
-    setStage("reading photo…");
+    setStage(t.stageReadingPhoto);
     try {
       const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
       const capW = Math.min(bmp.width, 3200);
@@ -378,7 +415,7 @@ function ScanPage({
       const imageData = c2d.getImageData(0, 0, w, h);
       bmp.close();
 
-      setStage("finding markers…");
+      setStage(t.stageFindingMarkers);
       const worker = workerRef.current ?? new ScanWorker();
       workerRef.current = worker;
       const result = await new Promise<import("./scan.worker.js").ScanResponse>((resolve) => {
@@ -418,9 +455,9 @@ function ScanPage({
       const inkedCrops = result.crops.filter((c) => c.inkFraction > 0.015);
       if (inkedCrops.length > 0) {
         if (!ocr.ready) {
-          onError("The handwriting recogniser is not downloaded yet — finish bubbles now, download the model in Settings, then re-scan or type answers in Review.");
+          onError(t.ocrNotReady);
         } else {
-          setStage("reading handwriting…");
+          setStage(t.stageReadingHandwriting);
           const literals = await runOcr(inkedCrops);
           for (const r of literals) draft.literals.set(r.q, r.literal);
         }
@@ -432,26 +469,27 @@ function ScanPage({
     } catch (e) {
       setBusy(false);
       setStage("");
-      onError(`Scan failed: ${String((e as Error).message)}`);
+      onError(t.scanFailed(String((e as Error).message)));
     }
   };
 
   return (
     <>
       <section className="card">
-        <h2>Scan the filled answer sheet</h2>
+        <h2>{t.scanTitle}</h2>
         <ol>
-          <li>Pick the assessment (unlocked on this device):{" "}
+          <li>
+            {t.scanStep1}{" "}
             <select value={templateId} onChange={(e) => setTemplateId(e.target.value === "" ? "" : Number(e.target.value))}>
-              <option value="">— choose —</option>
+              <option value="">{t.chooseAssessment}</option>
               {bundles.map((b) => (
                 <option key={b.templateId} value={b.templateId}>
-                  {b.title} (template {b.templateId})
+                  {b.title} ({b.templateId})
                 </option>
               ))}
             </select>
           </li>
-          <li>Photograph the sheet straight-on: all four dark corner squares visible, even light, no shadows.</li>
+          <li>{t.scanStep2}</li>
         </ol>
         <input
           type="file"
@@ -466,30 +504,27 @@ function ScanPage({
         {stage && <p role="status">{stage}</p>}
         {quality && (
           <p className="muted">
-            Measured {quality.pxPerMm.toFixed(1)} px/mm —{" "}
+            {t.measured(quality.pxPerMm)}{" · "}
             {quality.pxPerMm >= BUBBLE_GATE_PXMM ? (
-              <span className="ok">bubble gate PASS (≥ {BUBBLE_GATE_PXMM})</span>
+              <span className="ok">{t.bubbleGatePass(BUBBLE_GATE_PXMM)}</span>
             ) : (
-              <span className="bad">below bubble gate ({BUBBLE_GATE_PXMM})</span>
+              <span className="bad">{t.bubbleGateFail(BUBBLE_GATE_PXMM)}</span>
             )}
             {" · "}
             {quality.handwritingGate ? (
-              <span className="ok">handwriting gate PASS (≥ {HANDWRITING_GATE_PXMM})</span>
+              <span className="ok">{t.handwritingGatePass(HANDWRITING_GATE_PXMM)}</span>
             ) : (
-              <span className="warn">handwriting gate FAIL (≤ {HANDWRITING_GATE_PXMM}) — crops skipped</span>
+              <span className="warn">{t.handwritingGateFail(HANDWRITING_GATE_PXMM)}</span>
             )}
           </p>
         )}
       </section>
       <section className="card">
-        <h2>Handwriting recogniser</h2>
+        <h2>{t.ocrCardTitle}</h2>
         {ocr.ready ? (
-          <p className="ok">Model cached on this device — handwriting reads offline.</p>
+          <p className="ok">{t.ocrReady}</p>
         ) : (
-          <p className="muted">
-            One-time ~64 MB download (goes to Settings → download). Bubble marking works without it;
-            handwriting answers are typed in Review instead.
-          </p>
+          <p className="muted">{t.ocrHint}</p>
         )}
         {ocr.progress && (
           <div className="progressbar" aria-live="polite">
@@ -513,7 +548,7 @@ async function manifestForTemplate(templateId: number): Promise<SheetManifest | 
   const payload = stored.payload as AnswerKeyPayload;
   const manifest = await finalizeManifest(computeLayout(payload.spec));
   if (manifest.layoutHash !== stored.layoutHash) {
-    throw new Error("layout hash mismatch — the bundle does not match this sheet layout");
+    throw new Error("layout hash mismatch: the bundle does not match this sheet layout");
   }
   return manifest;
 }
@@ -547,6 +582,7 @@ function ReviewPage({
   keyRef: { current: AnswerKeyPayload | null };
   onSaved: () => Promise<void>;
 }): React.ReactElement {
+  const t = useT();
   const draft = draftRef.current;
   const key = keyRef.current;
   const [overrides, setOverrides] = useState<{
@@ -559,8 +595,8 @@ function ReviewPage({
   if (!draft || !key) {
     return (
       <section className="card">
-        <h2>Nothing to review</h2>
-        <p className="muted">Scan a sheet first. Every reading is shown here before it is recorded.</p>
+        <h2>{t.reviewNothingTitle}</h2>
+        <p className="muted">{t.reviewNothingBody}</p>
       </section>
     );
   }
@@ -606,13 +642,10 @@ function ReviewPage({
   return (
     <>
       <section className="card">
-        <h2>Review — nothing is recorded until you confirm</h2>
-        <p className="muted">
-          Zone rules: bubbles with exactly one (or zero) marks are auto-confirmed; double marks are
-          flagged. Handwritten answers are ALWAYS review-first (D-26).
-        </p>
+        <h2>{t.reviewTitle}</h2>
+        <p className="muted">{t.reviewZoneRules}</p>
         <DigitEditor
-          label="Student ID"
+          label={t.studentId}
           digits={draft.idDigits}
           overrides={overrides.id}
           setOverride={(col, digit) => {
@@ -623,7 +656,7 @@ function ReviewPage({
           uncertainBanner={idUncertain}
         />
         <DigitEditor
-          label="Section"
+          label={t.section}
           digits={draft.sectionDigits}
           overrides={overrides.section}
           setOverride={(col, digit) => {
@@ -636,7 +669,7 @@ function ReviewPage({
       </section>
 
       <section className="card">
-        <h2>Multiple choice ({draft.questions.length})</h2>
+        <h2>{t.mcqTitle(draft.questions.length)}</h2>
         {draft.questions.map((qq) => {
           const marked = overrides.mcq.get(qq.q) ?? qq.markedOptions;
           const zone = marked.length <= 1 ? "AUTO_CONFIRMED" : "REVIEW";
@@ -645,7 +678,7 @@ function ReviewPage({
               <div>
                 <strong>Q{qq.q}</strong>{" "}
                 <span className={`zone-chip ${zone === "REVIEW" ? "review" : "auto"}`}>
-                  {zone === "REVIEW" ? "REVIEW" : "auto"}
+                  {zone === "REVIEW" ? t.chipReview : t.chipAuto}
                 </span>
               </div>
               <div className="opts">
@@ -667,37 +700,35 @@ function ReviewPage({
 
       {draft.manifest.spec.shortAnswerCount > 0 && (
         <section className="card">
-          <h2>Handwritten answers — confirm the literal reading</h2>
-          <p className="muted">
-            No spell correction. What you confirm is what is graded (missing spelling = wrong, like the exam).
-          </p>
-          {draft.manifest.textBoxes.map((t) => {
-            const crop = draft.crops.find((c) => c.index === t.index);
+          <h2>{t.handwrittenTitle}</h2>
+          <p className="muted">{t.handwrittenHint}</p>
+          {draft.manifest.textBoxes.map((tx) => {
+            const crop = draft.crops.find((c) => c.index === tx.index);
             const blank = crop ? crop.inkFraction <= 0.015 : true;
-            const literal = overrides.short.get(t.q) ?? draft.literals.get(t.q) ?? "";
-            const keyEntry = key.short.find((k) => k.q === t.q);
+            const literal = overrides.short.get(tx.q) ?? draft.literals.get(tx.q) ?? "";
+            const keyEntry = key.short.find((k) => k.q === tx.q);
             const verdict = blank ? null : literal === "" ? null : gradeLiteral(literal, keyEntry?.answer ?? "").correct;
             return (
-              <div className="review-q" key={t.q}>
+              <div className="review-q" key={tx.q}>
                 <div>
-                  <strong>Q{t.q}</strong>{" "}
+                  <strong>Q{tx.q}</strong>{" "}
                   {blank ? (
-                    <span className="muted">blank (ink {crop ? (crop.inkFraction * 100).toFixed(1) : "?"}%)</span>
+                    <span className="muted">{t.blankInk(crop ? (crop.inkFraction * 100).toFixed(1) : "?")}</span>
                   ) : (
-                    <span className={`zone-chip review`}>REVIEW</span>
+                    <span className={`zone-chip review`}>{t.chipReview}</span>
                   )}
                   {verdict !== null && (
-                    <span className={verdict ? "ok" : "bad"}> {verdict ? "matches key" : "does not match key"}</span>
+                    <span className={verdict ? "ok" : "bad"}> {verdict ? t.matchesKey : t.notMatchesKey}</span>
                   )}
                 </div>
                 {crop && <CropPreview crop={crop} />}
                 <input
                   type="text"
                   value={literal}
-                  placeholder={blank ? "(blank)" : draft.handwritingGate ? "type the answer as written" : "resolution too low — type what the student wrote"}
+                  placeholder={blank ? "(blank)" : draft.handwritingGate ? t.typeAnswerPlaceholder : t.lowResPlaceholder}
                   onChange={(e) => {
                     const next = new Map(overrides.short);
-                    next.set(t.q, e.target.value);
+                    next.set(tx.q, e.target.value);
                     setOverrides({ ...overrides, short: next });
                   }}
                 />
@@ -710,9 +741,9 @@ function ReviewPage({
       <section className="card">
         <div className="row">
           <button className="primary" onClick={() => void save()}>
-            Confirm and record result
+            {t.confirmAndSave}
           </button>
-          <span className="muted">Saved on this device only; export at Results.</span>
+          <span className="muted">{t.savedHint}</span>
         </div>
       </section>
     </>
@@ -732,11 +763,12 @@ function DigitEditor({
   setOverride: (col: number, digit: number | null) => void;
   uncertainBanner: boolean;
 }): React.ReactElement {
+  const t = useT();
   return (
     <div>
       <h3>
         {label}{" "}
-        {uncertainBanner && <span className="zone-chip review">uncertain — tap digits</span>}
+        {uncertainBanner && <span className="zone-chip review">{t.uncertainChip}</span>}
       </h3>
       <div className="digitgrid">
         {digits.map((d) => {
@@ -787,49 +819,52 @@ function CropPreview({
 }
 
 function ResultsPage({ sessions, onRefresh }: { sessions: StoredSession[]; onRefresh: () => Promise<void> }): React.ReactElement {
+  const t = useT();
   const results = sessions.map((s) => s.result as ScanResult);
   return (
     <section className="card">
-      <h2>Recorded results ({results.length})</h2>
+      <h2>{t.resultsTitle(results.length)}</h2>
       {results.length === 0 ? (
-        <p className="muted">No results yet — scan and confirm a sheet first.</p>
+        <p className="muted">{t.resultsEmpty}</p>
       ) : (
         <>
-          <table className="results">
-            <thead>
-              <tr>
-                <th>Student ID</th>
-                <th>Section</th>
-                <th>Score</th>
-                <th>Review items</th>
-                <th>Assessment</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {results.map((r, i) => (
-                <tr key={i}>
-                  <td>{r.studentId.digits.map((d) => (d === null ? "?" : d)).join("")}{r.studentId.uncertain ? " ⚠" : ""}</td>
-                  <td>{r.section.digits.map((d) => (d === null ? "?" : d)).join("")}{r.section.uncertain ? " ⚠" : ""}</td>
-                  <td>{r.score.total}/{r.score.max}</td>
-                  <td>{r.reviewCount}</td>
-                  <td>{r.title}</td>
-                  <td>
-                    <button
-                      onClick={() =>
-                        download(`iomr-result-${r.studentId.digits.join("") || "unknown"}.json`, resultToJson(r), "application/json")
-                      }
-                    >
-                      JSON
-                    </button>
-                  </td>
+          <div className="table-scroll">
+            <table className="results">
+              <thead>
+                <tr>
+                  <th>{t.thStudentId}</th>
+                  <th>{t.thSection}</th>
+                  <th>{t.thScore}</th>
+                  <th>{t.thReviewItems}</th>
+                  <th>{t.thAssessment}</th>
+                  <th></th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {results.map((r, i) => (
+                  <tr key={i}>
+                    <td>{r.studentId.digits.map((d) => (d === null ? "?" : d)).join("")}{r.studentId.uncertain ? " ⚠" : ""}</td>
+                    <td>{r.section.digits.map((d) => (d === null ? "?" : d)).join("")}{r.section.uncertain ? " ⚠" : ""}</td>
+                    <td>{r.score.total}/{r.score.max}</td>
+                    <td>{r.reviewCount}</td>
+                    <td>{r.title}</td>
+                    <td>
+                      <button
+                        onClick={() =>
+                          download(`iomr-result-${r.studentId.digits.join("") || "unknown"}.json`, resultToJson(r), "application/json")
+                        }
+                      >
+                        {t.exportJson}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           <div className="row" style={{ marginTop: "0.8rem" }}>
             <button className="primary" onClick={() => download("iomr-results.csv", resultsToCsv(results), "text/csv")}>
-              Export CSV for teacher (injection-safe, D-28)
+              {t.exportCsv}
             </button>
           </div>
         </>
@@ -841,12 +876,17 @@ function ResultsPage({ sessions, onRefresh }: { sessions: StoredSession[]; onRef
 function SettingsPage({
   ocr,
   setOcr,
+  lang,
+  setLang,
   onClear,
 }: {
   ocr: OcrState;
   setOcr: React.Dispatch<React.SetStateAction<OcrState>>;
+  lang: Lang;
+  setLang: (l: Lang) => void;
   onClear: () => Promise<void>;
 }): React.ReactElement {
+  const t = useT();
   const busyRef = useRef(false);
 
   const downloadModel = async (): Promise<void> => {
@@ -890,11 +930,19 @@ function SettingsPage({
   return (
     <>
       <section className="card">
-        <h2>Handwriting recogniser (offline model)</h2>
-        <p className="muted">
-          TrOCR-small q8, ~64 MB, self-hosted with this app (no third-party server). Downloaded once,
-          cached by the service worker, then fully offline (D-9).
-        </p>
+        <h2>{t.langHeading}</h2>
+        <div className="row">
+          <button className={lang === "en" ? "lang sel" : "lang"} aria-pressed={lang === "en"} onClick={() => setLang("en")}>
+            English
+          </button>
+          <button className={lang === "ar" ? "lang sel" : "lang"} aria-pressed={lang === "ar"} onClick={() => setLang("ar")}>
+            العربية
+          </button>
+        </div>
+      </section>
+      <section className="card">
+        <h2>{t.settingsModelTitle}</h2>
+        <p className="muted">{t.settingsModelDesc}</p>
         {ocr.progress && (
           <div>
             <div className="progressbar" aria-live="polite">
@@ -905,29 +953,79 @@ function SettingsPage({
         )}
         <div className="row">
           <button className="primary" disabled={ocr.ready} onClick={() => void downloadModel()}>
-            {ocr.ready ? "Model cached" : "Download model (~64 MB)"}
+            {ocr.ready ? t.modelCached : t.downloadModel}
           </button>
         </div>
         {ocr.error && <p className="bad">{ocr.error}</p>}
       </section>
       <section className="card">
-        <h2>Clear all local data</h2>
-        <p className="muted">
-          Removes recorded results, unlocked bundles + keys, settings, cached model files and the
-          service worker caches. Nothing is ever uploaded, so this erases everything.
-        </p>
+        <h2>{t.clearTitle}</h2>
+        <p className="muted">{t.clearDesc}</p>
         <button className="danger" onClick={() => void clearEverything()}>
-          Clear everything
+          {t.clearBtn}
         </button>
       </section>
       <section className="card">
-        <h2>About</h2>
-        <p className="muted">
-          iOMR — privacy-first offline paper-assessment marking. Review-first marking (D-26); literal
-          handwriting reading without spell correction (D-10). Not affiliated with or endorsed by IELTS,
-          the British Council, IDP or Cambridge. Created by Dr. Waleed Mandour, 2026.
-        </p>
+        <h2>{t.aboutHeading}</h2>
+        <p className="muted">{t.aboutText}</p>
       </section>
     </>
+  );
+}
+
+// --- tab bar icons (inline SVG, stroke style, no external assets) -----------
+
+function IconHome(): React.ReactElement {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M3 10.5 12 3l9 7.5" />
+      <path d="M5 9.5V21h14V9.5" />
+    </svg>
+  );
+}
+
+function IconKey(): React.ReactElement {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="7.5" cy="15.5" r="4.5" />
+      <path d="M10.8 12.2 21 2" />
+      <path d="M16.5 6.5 20 10" />
+    </svg>
+  );
+}
+
+function IconCamera(): React.ReactElement {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 8h3l2-2.5h6L17 8h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z" />
+      <circle cx="12" cy="14" r="3.5" />
+    </svg>
+  );
+}
+
+function IconCheck(): React.ReactElement {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M8.5 12.5 11 15l4.5-5.5" />
+    </svg>
+  );
+}
+
+function IconList(): React.ReactElement {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M8 6h13M8 12h13M8 18h13" />
+      <path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01" />
+    </svg>
+  );
+}
+
+function IconGear(): React.ReactElement {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="3" />
+      <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.01A1.7 1.7 0 0 0 10 3.09V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.01a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1Z" />
+    </svg>
   );
 }

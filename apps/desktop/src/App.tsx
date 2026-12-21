@@ -94,7 +94,7 @@ export default function App(): React.ReactElement {
         : "";
       return {
         kind: "ok",
-        message: `Layout verified — ${m.bubbles.length} bubbles · ${m.textBoxes.length} write-in boxes · ${effectiveSpec.paper}${parts}`,
+        message: `Layout verified: ${m.bubbles.length} bubbles · ${m.textBoxes.length} write-in boxes · ${effectiveSpec.paper}${parts}`,
         bubbles: m.bubbles.length,
       };
     } catch (e) {
@@ -199,12 +199,12 @@ export default function App(): React.ReactElement {
               disabled={sections.length > 0}
               onChange={(e) => updateSpec({ optionsPerQuestion: Number(e.target.value) as 4 | 5 })}
             >
-              <option value={4}>A–D</option>
-              <option value={5}>A–E</option>
+              <option value={4}>A to D (4)</option>
+              <option value={5}>A to E (5)</option>
             </select>
           </label>
           <label className="field">
-            Written answers (0–4)
+            Written answers (optional, 0 to 4)
             <input
               type="number"
               min={0}
@@ -214,6 +214,10 @@ export default function App(): React.ReactElement {
             />
           </label>
         </div>
+        <p className="muted">
+          Written answers are optional. Keep 0 for a purely multiple-choice paper; add up to 4
+          handwritten answer boxes (numbered after the MCQs) if the assessment needs them.
+        </p>
 
         <SectionsEditor draft={draft} onChange={setDraft} effectiveSpec={effectiveSpec} />
 
@@ -252,16 +256,16 @@ export default function App(): React.ReactElement {
           <div>
             <StatusBanner kind="ok" message="All three files were saved. Print the sheet at 100 % scale (no fit-to-page)." />
             <ul className="files">
-              <li><code>{result.filenames.sheet}</code> — the OMR answer sheet, one per student</li>
-              <li><code>{result.filenames.unlock}</code> — keep with the papers; students scan this QR once</li>
-              <li><code>{result.filenames.bundle}</code> — give to students (encrypted answer key)</li>
+              <li><code>{result.filenames.sheet}</code>: the OMR answer sheet, one per student</li>
+              <li><code>{result.filenames.unlock}</code>: keep with the papers; students scan this QR once</li>
+              <li><code>{result.filenames.bundle}</code>: give to students (encrypted answer key)</li>
             </ul>
             <p className="muted">
               Layout hash {result.layoutHash.slice(0, 16)}… · teacher key fingerprint {fingerprint}
             </p>
             <p className="muted">
               Unlock link (fallback when a student cannot scan):{" "}
-              <code>{pwaUrl.replace(/\/+$/, "")}/{result.unlockFragment.slice(0, 24)}…</code> — send the full
+              <code>{pwaUrl.replace(/\/+$/, "")}/{result.unlockFragment.slice(0, 24)}…</code>. Send the full
               fragment only over a channel you control; the key opens the marking key.
             </p>
             <pre className="report">{result.bundleJson.slice(0, 1200)}</pre>
@@ -380,9 +384,9 @@ function SectionsEditor({ draft, effectiveSpec, onChange }: SectionsEditorProps)
       <div className="sections-head">
         <h3>Test sections (optional)</h3>
         <p className="muted">
-          Split long exams into named parts — Reading, Listening, Vocabulary… Each part prints a header
-          band on the sheet, and the answer key groups questions under it. The sheet design supports at
-          most {APP_MAX_MCQ} MCQ questions and {APP_MAX_SECTIONS} parts.
+          Split long exams into named parts: Reading, Listening, Vocabulary and more. Each part prints
+          a header band on the sheet, and the answer key groups questions under it. The sheet design
+          supports at most {APP_MAX_MCQ} MCQ questions and {APP_MAX_SECTIONS} parts.
         </p>
         <div className="row">
           <button className="secondary" onClick={addSection} disabled={sections.length >= APP_MAX_SECTIONS}>
@@ -430,8 +434,8 @@ function SectionsEditor({ draft, effectiveSpec, onChange }: SectionsEditorProps)
                     value={s.optionsPerQuestion ?? draft.spec.optionsPerQuestion}
                     onChange={(e) => update(i, { optionsPerQuestion: Number(e.target.value) as 4 | 5 })}
                   >
-                    <option value={4}>A–D</option>
-                    <option value={5}>A–E</option>
+                    <option value={4}>A to D (4)</option>
+                    <option value={5}>A to E (5)</option>
                   </select>
                 </label>
                 <div className="section-range">
@@ -459,7 +463,7 @@ function SectionsEditor({ draft, effectiveSpec, onChange }: SectionsEditorProps)
           </datalist>
           <p className={`sections-total ${overLimit ? "bad-text" : ""}`}>
             {overLimit ? (
-              <>Parts cover <strong>{total}</strong> questions — the design limit is {APP_MAX_MCQ}. Export is disabled until the total is ≤ {APP_MAX_MCQ}.</>
+              <>Parts cover <strong>{total}</strong> questions; the design limit is {APP_MAX_MCQ}. Export is disabled until the total is ≤ {APP_MAX_MCQ}.</>
             ) : (
               <>
                 Parts cover <strong>{total}</strong> of {effectiveSpec.mcqCount} questions
@@ -523,7 +527,7 @@ function AnswerKeyEditor({ draft, effectiveSpec, onChange }: KeyEditorProps): Re
     <div>
       <p className="muted">
         {filled}/{total} MCQ keys set
-        {filled === total && total > 0 ? " — ready to export ✓" : ""}
+        {filled === total && total > 0 ? " · ready to export ✓" : ""}
       </p>
       {partChips.length > 0 && (
         <div className="row" style={{ marginBottom: "0.5rem" }}>
@@ -554,7 +558,7 @@ function AnswerKeyEditor({ draft, effectiveSpec, onChange }: KeyEditorProps): Re
                 {divider && (
                   <tr className="secDiv">
                     <td colSpan={4}>
-                      {divider.title} — Questions {divider.from}–{divider.to}
+                      {divider.title}: Questions {divider.from} to {divider.to}
                     </td>
                   </tr>
                 )}

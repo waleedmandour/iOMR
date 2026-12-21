@@ -79,9 +79,10 @@ export type AssessmentSpec = z.infer<typeof assessmentSpecSchema>;
 export const optionLetters = ["A", "B", "C", "D", "E"] as const;
 export type OptionLetter = (typeof optionLetters)[number];
 
-/** Sheet manifest, layout version 4 (integer µm; superset of fixture v3). */
+/** Sheet manifest, layout version 5 (integer µm; IELTS-inspired compact
+ * header with a separator rule and right-stacked personal boxes). */
 export const manifestSchema = z.object({
-  layoutVersion: z.literal(4),
+  layoutVersion: z.literal(5),
   app: z.literal("iOMR"),
   spec: assessmentSpecSchema,
   page: z.object({
@@ -180,6 +181,8 @@ export const manifestSchema = z.object({
       rect: rectUm,
     }),
   ),
+  /** Solid ink rules, e.g. the separator between personal details and items. */
+  rules: z.array(z.object({ rect: rectUm })),
   textBlocks: z.array(
     z.object({
       id: z.string(),

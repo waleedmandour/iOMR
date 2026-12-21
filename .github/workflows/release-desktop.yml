@@ -75,7 +75,7 @@ jobs:
           workspaces: apps/desktop/src-tauri
           key: ${{ matrix.label }}
 
-      - name: Build and publish desktop bundles to the pre-release
+      - name: Build and publish desktop bundles to the release
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -84,36 +84,52 @@ jobs:
           tauriScript: pnpm tauri
           args: ${{ matrix.args }}
           # Literal tag: MSI/NSIS require numeric-only pre-release identifiers,
-          # so the app version stays plain semver and the "rc" lives in the tag.
-          # Bump this line (and the releaseName) for the next RC.
-          tagName: desktop-v0.2.0-rc.1
-          releaseName: "iOMR Teacher desktop v0.2.0-rc.1"
+          # so the app version stays plain semver. Bump this line (and the
+          # releaseName / releaseBody) for the next release.
+          tagName: desktop-v0.1.0
+          releaseName: "iOMR Teacher desktop v0.1.0"
           releaseBody: |
-            Pre-release of the iOMR Teacher desktop app (Tauri 2) — the Smart
-            OMR Assessment Suite for Teachers and Students.
+            iOMR v0.1.0: the Smart OMR Assessment Suite for Teachers and
+            Students. Teacher desktop app (Tauri 2) plus the offline student
+            PWA at https://iomr.vercel.app
 
-            New in v0.2.0-rc.1 (vs v0.1.0-rc.1):
-            - Fixed "Unknown font format" when generating a sheet.
-            - Test sections: split an exam into named parts (Reading,
-              Listening, Vocabulary…, up to 6). Each part prints a header
-              band on the sheet, may use its own A–D / A–E bubbles, and the
-              answer key groups questions per part. Design limits (40 MCQ,
-              6 parts) are enforced with clear warnings.
-            - New app icon and a refreshed, more polished interface.
-            - The Unlock fallback link now uses your Student app URL
-              (default https://iomr.vercel.app) and is joined correctly.
+            New in v0.1.0 (vs the earlier rc builds):
+            - Answer sheets redesigned after real IELTS answer-sheet practice:
+              a compact personal-details zone (Student ID and Section digit
+              grids on the left, name and college boxes stacked on the right,
+              template QR beside them), a clear rule separating personal
+              details from the test items, tighter question rows, and part 2
+              boxes placed right below the questions for economic use of the
+              page. 40 MCQ plus 4 written answers still fit one page on A4
+              and Letter.
+            - Handwritten (written) answers are now optional by default: the
+              sheet works as a pure multiple-choice form unless you add up to
+              4 written-answer boxes.
+            - Student PWA redesigned for phone portrait mode: bottom tab
+              navigation, larger touch targets and mobile-first cards.
+            - Student PWA instructions are now bilingual: English and Arabic
+              with full right-to-left layout, switchable at the top or in
+              Settings.
+            - Clearer wording everywhere; no em dashes in any user-facing
+              text, on the printed sheet or in the apps.
+            - Test sections (Reading, Listening, Vocabulary, up to 6 parts)
+              with professional over-limit warnings, per-part A-D / A-E
+              options and grouped answer keys (carried over from the rc).
+            - Fixed the "Unknown font format" error when generating a sheet.
 
             What it does overall: generate machine-readable OMR sheets (MCQ
             + digit grids + section bands), export encrypted answer-key
             bundles (.omrkey) and Unlock QR pages, and import scanned
-            results exported from the student PWA into a class CSV —
+            results exported from the student PWA into a class CSV,
             fully offline.
 
             Install notes:
-            - Windows: SmartScreen may warn — the build is unsigned
-              (pre-release). Choose "More info → Run anyway".
-            - macOS: unsigned build — right-click → Open on first launch.
+            - Windows: SmartScreen may warn, the build is unsigned. Choose
+              "More info", then "Run anyway".
+            - macOS: unsigned build, right-click and Open on first launch.
             - Linux: AppImage needs libfuse2 (preinstalled on most distros);
-              .deb and .rpm packages also provided.
+              .deb and .rpm packages are also provided.
+            - Sheets printed from versions older than v0.1.0 must be
+              reprinted: the layout hash changed with the new design.
           releaseDraft: false
           prerelease: true

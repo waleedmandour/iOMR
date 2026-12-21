@@ -139,7 +139,7 @@ describe("computeLayout with sections", () => {
     // rows shift down as the bands are inserted
     expect(cyOf(1)).toBeLessThan(cyOf(10));
     expect(cyOf(11) - cyOf(10)).toBeGreaterThan(6500); // band gap between parts
-    expect(cyOf(12) - cyOf(11)).toBeGreaterThan(5500); // tighter pitch, no gap
+    expect(cyOf(12) - cyOf(11)).toBeGreaterThan(5000); // tighter pitch, no gap
     // computeLayout runs checkLayout internally — reaching this point means
     // every band kept its quiet zones, margins and bubble windows.
   });

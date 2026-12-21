@@ -8,60 +8,142 @@
   --warn: #8a5b00;
   --paper: #f7f9fb;
   --card: #ffffff;
+  --accent: #1b7a93;
+  --tabbar-h: 62px;
 }
 
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
 body {
-  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family: system-ui, -apple-system, "Segoe UI", "Noto Naskh Arabic", Tahoma, sans-serif;
   color: var(--ink);
   background: var(--paper);
   line-height: 1.55;
 }
+html[dir="rtl"] body { line-height: 1.7; }
 
-main.app {
-  max-width: 880px;
+/* Portrait-first shell: single column, sticky header, fixed bottom tabs. */
+div.shell {
+  max-width: 760px;
   margin: 0 auto;
-  padding: clamp(0.75rem, 3vw, 1.5rem);
-  display: grid;
-  gap: clamp(0.75rem, 2.5vw, 1.25rem);
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: calc(var(--tabbar-h) + 8px);
 }
 
 header.appbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
   display: flex;
-  align-items: baseline;
-  gap: 0.75rem;
-  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.55rem clamp(0.75rem, 3vw, 1.25rem);
+  background: var(--ink);
+  color: #fff;
+  box-shadow: 0 1px 4px rgba(20, 32, 46, 0.25);
 }
-header.appbar h1 { font-size: clamp(1.25rem, 4.5vw, 1.6rem); margin: 0; }
-header.appbar .tag { color: var(--muted); font-size: 0.85rem; }
+header.appbar h1 {
+  margin: 0;
+  font-size: 1.15rem;
+  letter-spacing: 0.02em;
+}
+header.appbar .tag {
+  display: block;
+  color: #b9c8d6;
+  font-size: 0.72rem;
+  line-height: 1.3;
+}
+.appbar-text { min-width: 0; }
 
-nav.tabs { display: flex; gap: 0.4rem; flex-wrap: wrap; }
-nav.tabs button {
+.lang-switch { display: flex; gap: 0.3rem; flex: none; }
+header.appbar button.lang {
   font: inherit;
-  padding: 0.5rem 0.9rem;
+  font-size: 0.8rem;
+  padding: 0.3rem 0.65rem;
   border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+  min-height: 36px;
+}
+header.appbar button.lang.sel { background: #fff; color: var(--ink); border-color: #fff; font-weight: 700; }
+
+/* In-card language buttons (Settings) use the light palette. */
+section.card button.lang {
+  font: inherit;
+  font-size: 0.9rem;
+  padding: 0.45rem 1rem;
+  border-radius: 10px;
   border: 1px solid var(--line);
-  background: var(--card);
+  background: #eef3f8;
+  color: var(--ink);
   cursor: pointer;
   min-height: 44px;
 }
-nav.tabs button[aria-current="true"] {
-  background: var(--ink);
-  color: #fff;
-  border-color: var(--ink);
+section.card button.lang.sel { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 700; }
+
+main.content {
+  display: grid;
+  gap: clamp(0.7rem, 2.5vw, 1rem);
+  padding: clamp(0.7rem, 3vw, 1.1rem);
 }
+
+/* Fixed bottom navigation (portrait phone pattern). */
+nav.tabbar {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  background: #fff;
+  border-top: 1px solid var(--line);
+  height: var(--tabbar-h);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+nav.tabbar button {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font: inherit;
+  font-size: 0.66rem;
+  color: var(--muted);
+  background: none;
+  border: none;
+  cursor: pointer;
+  min-height: var(--tabbar-h);
+  padding: 4px 2px;
+}
+nav.tabbar button .tab-label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+nav.tabbar button[aria-current="true"] {
+  color: var(--accent);
+}
+nav.tabbar button[aria-current="true"] .tab-label { text-decoration: underline; text-underline-offset: 4px; }
 
 section.card {
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: clamp(0.9rem, 3vw, 1.4rem);
+  border-radius: 14px;
+  padding: clamp(0.85rem, 3vw, 1.25rem);
+  box-shadow: 0 1px 3px rgba(20, 32, 46, 0.05);
 }
-section.card h2 { font-size: 1.1rem; margin: 0 0 0.5rem; }
-section.card h3 { font-size: 1rem; margin: 0.9rem 0 0.35rem; }
+section.card h2 { font-size: 1.05rem; margin: 0 0 0.5rem; }
+section.card h3 { font-size: 0.98rem; margin: 0.9rem 0 0.35rem; }
 
-p, li { font-size: 0.95rem; }
+p, li { font-size: 0.93rem; }
 .muted { color: var(--muted); font-size: 0.88rem; }
 .ok { color: var(--ok); font-weight: 600; }
 .bad { color: var(--bad); font-weight: 600; }
@@ -70,13 +152,13 @@ p, li { font-size: 0.95rem; }
 button {
   font: inherit;
   padding: 0.55rem 1rem;
-  border-radius: 8px;
+  border-radius: 10px;
   border: 1px solid var(--line);
   background: #eef3f8;
   cursor: pointer;
-  min-height: 44px;
+  min-height: 46px;
 }
-button.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
 button.danger { background: #fff; color: var(--bad); border-color: var(--bad); }
 button:disabled { opacity: 0.55; cursor: not-allowed; }
 .row { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
@@ -87,8 +169,10 @@ input[type="text"], input[type="number"], select {
   border: 1px solid var(--line);
   border-radius: 8px;
   background: #fff;
-  min-height: 44px;
+  min-height: 46px;
+  max-width: 100%;
 }
+input[type="text"]:focus, select:focus { outline: 2px solid var(--accent); border-color: var(--accent); }
 input[type="file"] { font: inherit; max-width: 100%; }
 
 pre.report {
@@ -103,29 +187,34 @@ pre.report {
 
 canvas.crop {
   max-width: 100%;
+  max-height: 180px;
+  width: auto;
   height: auto;
   border: 1px solid var(--line);
   border-radius: 6px;
   background: #fff;
 }
 
-table.results { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+.table-scroll { overflow-x: auto; }
+table.results { border-collapse: collapse; width: 100%; font-size: 0.86rem; }
 table.results th, table.results td {
   border: 1px solid var(--line);
   padding: 0.4rem 0.55rem;
-  text-align: left;
+  text-align: start;
   vertical-align: top;
+  white-space: nowrap;
 }
 table.results th { background: #eef3f8; }
 
-.review-q { display: grid; gap: 0.35rem; margin: 0.4rem 0; }
+.review-q { display: grid; gap: 0.35rem; margin: 0.5rem 0; }
 .review-q .opts { display: flex; gap: 0.45rem; flex-wrap: wrap; }
-.review-q .opts button.sel { background: var(--ink); color: #fff; border-color: var(--ink); }
+.review-q .opts button { min-width: 52px; }
+.review-q .opts button.sel { background: var(--accent); color: #fff; border-color: var(--accent); }
 .zone-chip {
   display: inline-block;
-  padding: 0.1rem 0.55rem;
+  padding: 0.1rem 0.6rem;
   border-radius: 999px;
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 600;
 }
 .zone-chip.auto { background: #e2f3e9; color: var(--ok); }
@@ -134,20 +223,26 @@ table.results th { background: #eef3f8; }
 .progressbar { height: 10px; background: #e8edf3; border-radius: 999px; overflow: hidden; }
 .progressbar > div { height: 100%; background: var(--ok); transition: width 0.2s; }
 
-.digitgrid { display: flex; gap: 0.35rem; flex-wrap: wrap; }
+.digitgrid { display: flex; gap: 0.3rem; flex-wrap: wrap; }
 .digitgrid .pos { display: grid; gap: 0.2rem; }
 .digitgrid .pos button {
-  min-width: 40px;
-  min-height: 36px;
+  min-width: 42px;
+  min-height: 40px;
   padding: 0.15rem;
-  font-size: 0.85rem;
+  font-size: 0.88rem;
 }
-.digitgrid .pos button.sel { background: var(--ink); color: #fff; border-color: var(--ink); }
+.digitgrid .pos button.sel { background: var(--accent); color: #fff; border-color: var(--accent); }
 
 footer.privacy {
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: 0.76rem;
   text-align: center;
-  padding-bottom: 2rem;
+  padding: 0.4rem 1rem 1.2rem;
 }
 a { color: inherit; }
+
+/* Wide screens keep the phone-style column but soften the tab bar. */
+@media (min-width: 761px) {
+  :root { --tabbar-h: 58px; }
+  nav.tabbar button { font-size: 0.72rem; }
+}

@@ -4,9 +4,12 @@
  * renderer and the scanner both consume the SAME manifest and never
  * recompute geometry. All coordinates are integers in micrometres.
  *
- * Ports fixture v3 (eval/spikes/0.4-layout/build_sheet.py) to a
- * configurable assessment spec (D-25 general tool), and extends the v3
- * linter to every manifest element including text ink.
+ * Layout v5 (IELTS-inspired compact header): title and instructions on top,
+ * a personal-details zone (Student ID and Section digit grids on the left,
+ * name and college write-in boxes stacked on the right, template QR below
+ * them), a solid separator rule, then the test items with named part bands.
+ * Section-less specs keep the same compact header; specs with named parts
+ * add header bands between question rows as before.
  */
 import {
   APP,
@@ -16,22 +19,29 @@ import {
   BUBBLE_MARGIN_UM,
   BUBBLE_R_UM,
   COLLEGE_BOX_UM,
+  COLLEGE_LABEL_Y_UM,
   CORNER_IDS,
   DIGIT_WRITE_BOX_UM,
   DICT_CODE_ARUCO_MIP_36H12,
   DICT_NAME,
+  GRID_PITCH_UM,
   GRID_ROWS,
+  GRID_Y0_UM,
   ID_COLS,
   ID_ORIGIN_X_UM,
   MARKER_INSET_UM,
   MARKER_SIDE_UM,
   NAME_BOX_UM,
   PAGE_MARGIN_UM,
+  PERSONAL_LABEL_Y_UM,
   PITCH_X_UM,
   PT_UM,
   QR_X_UM,
   QR_Y_UM,
   QUESTION_COL_X_UM,
+  RULE_H_UM,
+  RULE_W_UM,
+  RULE_X_UM,
   SECTION_BAND_H_UM,
   SECTION_BAND_TOP_ABOVE_QY0_UM,
   SECTION_BAND_X_UM,
@@ -47,6 +57,7 @@ import {
   SHORT_BOX_X_FULL_UM,
   SHORT_BOX_X_HALF_UM,
   WINDOW_UM,
+  WRITE_BOX_Y_UM,
   mm,
 } from "./constants.js";
 import { canonicalize } from "./canonical-json.js";
@@ -58,9 +69,10 @@ export interface LayoutColumns {
   rowsPerColumn: number;
 }
 
-/** Question block column plan: 1-20 → single column, 21-40 → two. */
+/** Question block column plan: 1-10 → single column, 11-40 → two balanced
+ * columns (economic use of the page width, IELTS answer-sheet style). */
 export function questionColumns(mcqCount: number): LayoutColumns {
-  if (mcqCount <= 20) return { count: 1, rowsPerColumn: mcqCount };
+  if (mcqCount <= 10) return { count: 1, rowsPerColumn: mcqCount };
   return { count: 2, rowsPerColumn: Math.ceil(mcqCount / 2) };
 }
 
@@ -93,28 +105,31 @@ export function resolveSections(spec: AssessmentSpec): ResolvedSection[] {
   return out;
 }
 
-/** Per-paper layout parameters (fixture v3, integer µm; vertical positions
- * derive from page height so both papers fit — audit C-03). */
+/** Per-paper layout parameters (integer µm; vertical positions derive from
+ * page height so both papers fit — audit C-03). The digit grid uses one
+ * compact pitch on both papers (GRID_Y0_UM / GRID_PITCH_UM). */
 export const PAPERS: Record<PaperFormat, PaperGeom> = {
   A4: {
     w: mm(210.0),
     h: mm(297.0),
-    gridY0: mm(68.5),
-    gridPitchY: mm(6.5),
-    qY0: mm(137.0),
-    qPitchY: mm(6.5),
-    boxY: mm(264.5),
+    gridY0: GRID_Y0_UM,
+    gridPitchY: GRID_PITCH_UM,
+    ruleY: mm(107.0),
+    part1Y: mm(108.1),
+    qY0: mm(118.0),
+    qPitchY: mm(6.0),
     footerY: mm(284.6),
     qrSize: mm(25.0),
   },
   Letter: {
     w: mm(215.9),
     h: mm(279.4),
-    gridY0: mm(67.5),
-    gridPitchY: mm(5.8),
-    qY0: mm(131.0),
-    qPitchY: mm(5.9),
-    boxY: mm(248.0),
+    gridY0: GRID_Y0_UM,
+    gridPitchY: GRID_PITCH_UM,
+    ruleY: mm(105.5),
+    part1Y: mm(106.6),
+    qY0: mm(117.0),
+    qPitchY: mm(5.8),
     footerY: mm(266.5), // raised vs fixture so the footer keeps the 6 mm margin
     qrSize: mm(22.0),
   },
@@ -133,9 +148,10 @@ interface PaperGeom {
   h: number;
   gridY0: number;
   gridPitchY: number;
+  ruleY: number;
+  part1Y: number;
   qY0: number;
   qPitchY: number;
-  boxY: number;
   footerY: number;
   qrSize: number;
 }
@@ -149,6 +165,19 @@ function labelBox(
   sizePt = 6,
 ): { text: string; sizePt: number; fill: "black"; rect: RectUm } {
   return { text, sizePt, fill: "black", rect: [x, y, w, h] };
+}
+
+/** Title block: centred on the page, font shrinks for long titles so the
+ * line always fits inside the printer margins (16 pt → 12 pt floor). */
+function titleBlock(text: string, pageW: number, y: number): { text: string; sizePt: number; rect: RectUm } {
+  const maxW = pageW - 2 * PAGE_MARGIN_UM - mm(8);
+  let sizePt = 16;
+  const estW = (s: number): number => Math.round(text.length * s * PT_UM * 0.52);
+  while (sizePt > 12 && estW(sizePt) > maxW) sizePt -= 2;
+  const w = Math.min(estW(sizePt), maxW);
+  const x = Math.max(mm(20), Math.round((pageW - w) / 2));
+  const h = Math.round(sizePt * PT_UM * 1.15);
+  return { text, sizePt, rect: [x, y, w, h] };
 }
 
 export function markerCenters(p: PaperGeom): Array<[number, number]> {
@@ -261,7 +290,7 @@ export function computeLayout(spec: AssessmentSpec): ManifestBase {
         col,
         rect: [
           originX + col * PITCH_X_UM + 500,
-          mm(58.5),
+          WRITE_BOX_Y_UM,
           DIGIT_WRITE_BOX_UM,
           DIGIT_WRITE_BOX_UM,
         ],
@@ -281,17 +310,25 @@ export function computeLayout(spec: AssessmentSpec): ManifestBase {
     }
   }
 
-  // --- short-answer boxes -----------------------------------------------
+  // --- short-answer boxes: placed right below the question block so the
+  //     sheet uses the paper economically (no fixed bottom band) ----------
   const textBoxes: ManifestBase["textBoxes"] = [];
   const nShort = spec.shortAnswerCount;
+  let part2Y = 0;
+  let boxY = 0;
   if (nShort > 0) {
     const twoCol = nShort > 2;
+    const lastRowY = Math.max(
+      ...Array.from({ length: cols.count }, (_, c) => rowY(c, cols.rowsPerColumn - 1)),
+    );
+    boxY = lastRowY + BUBBLE_R_UM + mm(10);
+    part2Y = boxY - mm(5.5);
     for (let j = 0; j < nShort; j++) {
       const rowIdx = twoCol ? Math.floor(j / 2) : j;
       const colIdx = twoCol ? j % 2 : 0;
       const x = twoCol ? SHORT_BOX_X_HALF_UM[colIdx] : SHORT_BOX_X_FULL_UM;
       const w = twoCol ? SHORT_BOX_W_HALF_UM : SHORT_BOX_W_FULL_UM;
-      const y = p.boxY + rowIdx * (SHORT_BOX_H_UM + SHORT_BOX_GAP_UM);
+      const y = boxY + rowIdx * (SHORT_BOX_H_UM + SHORT_BOX_GAP_UM);
       textBoxes.push({
         index: j,
         q: spec.mcqCount + j + 1,
@@ -385,26 +422,49 @@ export function computeLayout(spec: AssessmentSpec): ManifestBase {
   const title = safeTitle(spec.title);
   const sFirst = spec.mcqCount + 1;
   const sLast = spec.mcqCount + nShort;
-  const instr1 = `Instructions: use a black or dark blue pen. Questions 1-${spec.mcqCount}: shade ONE bubble completely per question.`;
-  const instr2 =
+  const instr1 = "Use a black or dark blue pen. Write your name and college in BLOCK CAPITALS.";
+  const instr2 = `Questions 1-${spec.mcqCount}: shade ONE bubble completely per question.`;
+  const instr3 =
     nShort > 0
-      ? `Questions ${sFirst}-${sLast}: write inside the boxes, NO MORE THAN TWO WORDS AND/OR A NUMBER. Write name and college in BLOCK CAPITALS.`
-      : "Write name and college in BLOCK CAPITALS.";
-  const titleText = `${title} — Answer Sheet`;
+      ? `Questions ${sFirst}-${sLast}: write your answers in the numbered boxes.`
+      : "";
+  const instr3Block: ManifestBase["textBlocks"] =
+    nShort > 0
+      ? [{ id: "instr3", text: instr3, sizePt: 8, font: "sans", rect: textRect(20000, mm(40.0), 8, instr3) }]
+      : [];
+  const part2Block: ManifestBase["textBlocks"] =
+    nShort > 0
+      ? [{ id: "part2", text: "Part 2: Written answers", sizePt: 8, font: "sans", bold: true, rect: textRect(20000, part2Y, 8, "Part 2: Written answers") }]
+      : [];
+  // "Part 1" heading only when no named part bands exist (bands carry the
+  // part titles themselves for sectioned specs).
+  const part1Block: ManifestBase["textBlocks"] =
+    sections.length === 0
+      ? [{ id: "part1", text: "Part 1: Multiple choice questions", sizePt: 8, font: "sans", bold: true, rect: textRect(20000, p.part1Y, 8, "Part 1: Multiple choice questions") }]
+      : [];
+  const titleLine = `${title} - Answer Sheet`;
+  const titleFit = titleBlock(titleLine, p.w, mm(15.5));
+  const titleText =
+    titleFit.rect[0] + titleFit.rect[2] > p.w - PAGE_MARGIN_UM
+      ? titleBlock(title, p.w, mm(15.5))
+      : titleFit;
   const textBlocks: ManifestBase["textBlocks"] = [
-    { id: "title", text: titleText, sizePt: 16, font: "serif", bold: true, rect: textRect(34000, 17500, 16, titleText) },
-    { id: "instr1", text: instr1, sizePt: 8, font: "sans", rect: textRect(20000, 32500, 8, instr1) },
-    { id: "instr2", text: instr2, sizePt: 8, font: "sans", rect: textRect(20000, 37500, 8, instr2) },
-    { id: "nameLabel", text: "Student name (block capitals):", sizePt: 7, font: "sans", gray: true, rect: textRect(20000, 42500, 7, "Student name (block capitals):") },
-    { id: "collegeLabel", text: "College:", sizePt: 7, font: "sans", gray: true, rect: textRect(95000, 42500, 7, "College:") },
-    { id: "idLabel", text: `Student ID (${ID_COLS} digits):`, sizePt: 7, font: "sans", gray: true, rect: textRect(20000, 55400, 7, `Student ID (${ID_COLS} digits):`) },
-    { id: "sectionLabel", text: "Section:", sizePt: 7, font: "sans", gray: true, rect: textRect(80000, 55400, 7, "Section:") },
+    { id: "title", text: titleText.text, sizePt: titleText.sizePt, font: "serif", bold: true, rect: titleText.rect },
+    { id: "instr1", text: instr1, sizePt: 8, font: "sans", rect: textRect(20000, mm(32.5), 8, instr1) },
+    { id: "instr2", text: instr2, sizePt: 8, font: "sans", rect: textRect(20000, mm(36.25), 8, instr2) },
+    ...instr3Block,
+    ...part1Block,
+    ...part2Block,
+    { id: "nameLabel", text: "Student name (block capitals):", sizePt: 7, font: "sans", gray: true, rect: textRect(112000, PERSONAL_LABEL_Y_UM, 7, "Student name (block capitals):") },
+    { id: "collegeLabel", text: "College:", sizePt: 7, font: "sans", gray: true, rect: textRect(112000, COLLEGE_LABEL_Y_UM, 7, "College:") },
+    { id: "idLabel", text: `Student ID (${ID_COLS} digits):`, sizePt: 7, font: "sans", gray: true, rect: textRect(20000, PERSONAL_LABEL_Y_UM, 7, `Student ID (${ID_COLS} digits):`) },
+    { id: "sectionLabel", text: "Section:", sizePt: 7, font: "sans", gray: true, rect: textRect(80000, PERSONAL_LABEL_Y_UM, 7, "Section:") },
     { id: "footer1", text: APP.footerAttribution, sizePt: 6.5, font: "sans", rect: textRect(34000, p.footerY, 6.5, APP.footerAttribution) },
     { id: "footer2", text: APP.footerNotice, sizePt: 6.5, font: "sans", gray: true, rect: textRect(34000, p.footerY + 3800, 6.5, APP.footerNotice) },
   ];
 
   const manifest: ManifestBase = {
-    layoutVersion: 4,
+    layoutVersion: 5,
     app: APP.name,
     spec: { ...spec, title },
     page: { w: p.w, h: p.h, paper: spec.paper },
@@ -436,6 +496,7 @@ export function computeLayout(spec: AssessmentSpec): ManifestBase {
     ...(sectionBands.length ? { sectionBands } : {}),
     labelBoxes: labels,
     textBlocks,
+    rules: [{ rect: [RULE_X_UM, p.ruleY, RULE_W_UM, RULE_H_UM] }],
     footerY: p.footerY,
   };
   checkLayout(manifest);
@@ -477,6 +538,7 @@ export function checkLayout(manifest: ManifestBase): void {
     inPage(hb, "header box");
   }
   inPage(manifest.qr.rect, "qr");
+  for (const r of manifest.rules) inPage(r.rect, "rule");
   for (const b of manifest.bubbles) {
     const win = [b.cx - WINDOW_UM, b.cy - WINDOW_UM, 2 * WINDOW_UM, 2 * WINDOW_UM] as RectUm;
     if (win[0] < BUBBLE_MARGIN_UM || win[1] < BUBBLE_MARGIN_UM ||
@@ -497,6 +559,7 @@ export function checkLayout(manifest: ManifestBase): void {
     ...manifest.labelBoxes.map((x) => x.rect),
     ...manifest.textBlocks.map((x) => x.rect),
     ...(manifest.sectionBands ?? []).map((x) => x.rect),
+    ...manifest.rules.map((x) => x.rect),
   ];
   for (const t of quietInk) {
     for (const mr of markerRects) {
@@ -511,6 +574,7 @@ export function checkLayout(manifest: ManifestBase): void {
     ...manifest.labelBoxes.map((x) => [`label ${x.text}`, x.rect] as [string, RectUm]),
     ...manifest.textBlocks.map((x) => [`text ${x.id}`, x.rect] as [string, RectUm]),
     ...(manifest.sectionBands ?? []).map((x) => [`section band ${x.sectionId}`, x.rect] as [string, RectUm]),
+    ...manifest.rules.map((x) => ["rule", x.rect] as [string, RectUm]),
     ["qr", manifest.qr.rect],
     ["nameBox", manifest.header.nameBox.rect],
     ["collegeBox", manifest.header.collegeBox.rect],

@@ -33,15 +33,56 @@ describe("computeLayout", () => {
     for (let i = 21; i <= 40; i++) expect(q1.has(i)).toBe(true);
   });
 
-  it("single column for ≤ 20 questions", () => {
-    const m = computeLayout({ ...FIXTURE, mcqCount: 12, shortAnswerCount: 1 });
+  it("separates the personal details from the items with a full-width rule", () => {
+    const m = computeLayout(FIXTURE);
+    expect(m.rules.length).toBe(1);
+    const [x, y, w] = m.rules[0].rect;
+    expect(x).toBeLessThanOrEqual(21000);
+    expect(w).toBeGreaterThan(150000);
+    // the rule sits below the digit grids and above the question block
+    const gridBottom = Math.max(
+      ...m.bubbles.filter((b) => b.kind === "digit").map((b) => b.cy + b.r),
+    );
+    const qTop = Math.min(
+      ...m.bubbles.filter((b) => b.kind === "question").map((b) => b.cy - b.r),
+    );
+    expect(y).toBeGreaterThan(gridBottom);
+    expect(y).toBeLessThan(qTop);
+  });
+
+  it("stacks the name box above the college box on the right of the grids", () => {
+    const m = computeLayout(FIXTURE);
+    const name = m.header.nameBox.rect;
+    const college = m.header.collegeBox.rect;
+    // stacked vertically, same right-hand column
+    expect(college[1]).toBeGreaterThan(name[1] + name[3]);
+    expect(name[0]).toBe(college[0]);
+    // right of both digit grids
+    const gridRight = Math.max(
+      ...m.bubbles.filter((b) => b.kind === "digit").map((b) => b.cx + b.r),
+    );
+    expect(name[0]).toBeGreaterThan(gridRight);
+    // QR sits below the college box on the right side
+    expect(m.qr.rect[1]).toBeGreaterThan(college[1] + college[3]);
+    expect(m.qr.rect[0]).toBeGreaterThan(college[0] + college[2] - m.qr.rect[2]);
+  });
+
+  it("single column for ≤ 10 questions, two columns for 11-40", () => {
+    const m = computeLayout({ ...FIXTURE, mcqCount: 8, shortAnswerCount: 1 });
     const cols = new Set(
       m.bubbles.filter((b) => b.kind === "question").map((b) => (b as { cx: number }).cx),
     );
     // all bubbles share the first column origin (32000 µm)
     expect(cols.size).toBe(4);
     expect(m.textBoxes.length).toBe(1);
-    expect(m.textBoxes[0].q).toBe(13);
+    expect(m.textBoxes[0].q).toBe(9);
+    const m12 = computeLayout({ ...FIXTURE, mcqCount: 12 });
+    const colOrigins = new Set(
+      m12.bubbles
+        .filter((b) => b.kind === "question")
+        .map((b) => Math.floor((b as { cx: number }).cx / 1000)),
+    );
+    expect(colOrigins.size).toBe(8); // 4 option x-positions per column × 2 columns
   });
 
   it("5-option layout passes the linter on both papers", () => {
@@ -75,8 +116,9 @@ describe("computeLayout", () => {
     expect(m.spec.title).toBe("Math quiz <1>");
   });
 
-  it("column plan: ≤ 20 → 1 column, 21-40 → 2 balanced columns", () => {
-    expect(questionColumns(20)).toEqual({ count: 1, rowsPerColumn: 20 });
+  it("column plan: ≤ 10 → 1 column, 11-40 → 2 balanced columns", () => {
+    expect(questionColumns(10)).toEqual({ count: 1, rowsPerColumn: 10 });
+    expect(questionColumns(11)).toEqual({ count: 2, rowsPerColumn: 6 });
     expect(questionColumns(21)).toEqual({ count: 2, rowsPerColumn: 11 });
     expect(questionColumns(35)).toEqual({ count: 2, rowsPerColumn: 18 });
   });

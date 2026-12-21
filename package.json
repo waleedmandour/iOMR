@@ -1,6 +1,6 @@
 {
   "name": "iomr-monorepo",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "private": true,
   "license": "MIT",
   "description": "iOMR \u2014 privacy-first offline paper-assessment generator (Phase 1 apps monorepo)",

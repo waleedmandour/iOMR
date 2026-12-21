@@ -10,7 +10,7 @@ export const mm = (x: number): number => Math.round(x * 1000);
 
 export const APP = {
   name: "iOMR",
-  titleLine: "iOMR Practice Test — Answer Sheet",
+  titleLine: "iOMR Practice Test: Answer Sheet",
   creator: "Dr. Waleed Mandour",
   year: 2026,
   /** D-22 attribution footer, line order is normative. */
@@ -38,21 +38,38 @@ export const WINDOW_UM = Math.round(BUBBLE_R_UM * 1.6);
 /** Inner fill disc sampled by the grader = 0.7 r. */
 export const FILL_DISC_FACTOR = 0.7;
 
-/** Digit grids (D-21): Student ID 7 digits, Section 3 digits, rows 0-9. */
+/**
+ * Personal-details zone (IELTS-inspired compact header, layout v5).
+ * Left: Student ID and Section digit grids. Right: name and college write-in
+ * boxes stacked on top of each other, with the template QR beneath them.
+ */
 export const ID_COLS = 7;
 export const SECTION_COLS = 3;
 export const GRID_ROWS = 10;
 export const ID_ORIGIN_X_UM = mm(20.0);
 export const SECTION_ORIGIN_X_UM = mm(80.0);
 export const DIGIT_WRITE_BOX_UM = mm(5.0);
+/** Gray field labels above the personal-details zone. */
+export const PERSONAL_LABEL_Y_UM = mm(44.0);
+/** Digit write boxes sit directly above each grid. */
+export const WRITE_BOX_Y_UM = mm(47.5);
+/** Digit bubble grid vertical origin and row pitch (compact, IELTS-like). */
+export const GRID_Y0_UM = mm(56.5);
+export const GRID_PITCH_UM = mm(5.0);
+/** Right-hand column: stacked name/college boxes, x 112..172 mm. */
+export const NAME_BOX_UM = [mm(112.0), mm(47.5), mm(60.0), mm(10.5)] as const;
+export const COLLEGE_LABEL_Y_UM = mm(60.5);
+export const COLLEGE_BOX_UM = [mm(112.0), mm(64.0), mm(60.0), mm(10.5)] as const;
 
-/** Sheet header block boxes (fixture v3 / D-21). */
-export const NAME_BOX_UM = [mm(20.0), mm(45.5), mm(70.0), mm(9.0)] as const;
-export const COLLEGE_BOX_UM = [mm(95.0), mm(45.5), mm(75.0), mm(9.0)] as const;
+/** Sheet QR position: right side of the personal-details zone (symbol bounds;
+ * quiet zone is page whitespace). */
+export const QR_X_UM = mm(154.0);
+export const QR_Y_UM = mm(77.5);
 
-/** Sheet QR position (symbol bounds; quiet zone is page whitespace). */
-export const QR_X_UM = mm(110.0);
-export const QR_Y_UM = mm(62.0);
+/** Horizontal rule that separates the personal details from the test items. */
+export const RULE_X_UM = mm(20.0);
+export const RULE_W_UM = mm(170.0);
+export const RULE_H_UM = 500; // 0.5 mm ink band
 
 /** Question block column origins (fixture v3: two columns). */
 export const QUESTION_COL_X_UM = [mm(32.0), mm(32.0 + 92.0)] as const;

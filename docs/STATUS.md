@@ -1,7 +1,37 @@
 # STATUS
 
-Updated: 2026-12-21 (fifth owner session — desktop UX round: font fix,
-suite branding, test sections, new app icon, UI redesign)
+Updated: 2026-12-22 (sixth owner session — IELTS-style sheet redesign,
+optional written answers, bilingual portrait PWA, v0.1.0 release)
+
+## Done (sixth owner session, 2026-12-22 — v0.1.0 quality round)
+
+Teacher-directed improvements, all implemented and regression-tested:
+
+- **IELTS-style sheet redesign (layout v5)** — compact personal-details
+  zone after real IELTS answer-sheet practice: Student ID and Section digit
+  grids on the left, name and college write-in boxes stacked on the right,
+  the template QR beside them, a 0.5 mm rule separating personal details
+  from the test items, tighter question rows (6.0 mm A4 / 5.8 mm Letter,
+  5.0 mm digit grid), a centred auto-shrinking title and Part 1 / Part 2
+  headings. Written-answer boxes are placed directly below the question
+  block (dynamic Y) so the page is used economically; 40 MCQ + 4 written
+  answers still fit one page on A4 and Letter. Question columns: 1-10 in
+  one column, 11-40 in two balanced columns. Golden fixtures regenerated.
+- **Written answers optional** — default spec is now 0 written answers
+  (pure MCQ sheet); the desktop UI labels the field "Written answers
+  (optional, 0 to 4)" with helper text.
+- **PWA portrait redesign** — mobile-first single-column shell: sticky
+  top bar with language switch, fixed bottom tab bar with SVG icons,
+  larger touch targets, scrollable tables, safe-area padding.
+- **Bilingual PWA (EN / AR)** — full Arabic dictionary with right-to-left
+  layout (document dir + RTL-aware CSS), persisted language choice,
+  switch in the top bar and in Settings. No webfont CDN (offline rule).
+- **No em dashes in user-facing text** — printed sheet, PDF titles, both
+  apps' UI; clear professional wording throughout.
+- **Release v0.1.0** — all app versions set to 0.1.0; release-desktop
+  workflow retargeted to the `desktop-v0.1.0` tag with updated notes.
+
+---
 
 ## Done (fifth owner session, 2026-12-21 — desktop quality round)
 

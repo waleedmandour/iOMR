@@ -77,7 +77,7 @@ export async function renderSheetPdf(manifest: SheetManifest, fonts: RenderFonts
   const wPt = um2pt(manifest.page.w);
   const hPt = um2pt(manifest.page.h);
   const page = doc.addPage([wPt, hPt]);
-  doc.setTitle(meta?.title ?? `${manifest.spec.title} — Answer Sheet`);
+  doc.setTitle(meta?.title ?? `${manifest.spec.title}: Answer Sheet`);
   doc.setAuthor(meta?.author ?? APP.creator);
   doc.setProducer(APP.name);
   doc.setCreator(APP.name);
@@ -169,6 +169,18 @@ export async function renderSheetPdf(manifest: SheetManifest, fonts: RenderFonts
     });
   }
 
+  // solid rules (separator between the personal details and the test items)
+  for (const r of manifest.rules) {
+    const [x, y, w, h] = r.rect;
+    page.drawRectangle({
+      x: um2pt(x),
+      y: um2ptY(y + h, hPt),
+      width: um2pt(w),
+      height: um2pt(h),
+      color: INK,
+    });
+  }
+
   // label ink (rendered FROM the manifest — linter and renderer share one geometry)
   drawLabels(page, hPt, manifest, sans);
 
@@ -222,7 +234,7 @@ export async function renderUnlockPagePdf(
   const serifBold = await doc.embedFont(fonts.serifBold, { subset: false });
   const page = doc.addPage([um2pt(210000), um2pt(297000)]);
   const hPt = um2pt(297000);
-  doc.setTitle(`${APP.name} — Unlock QR (${meta.assessmentTitle})`);
+  doc.setTitle(`${APP.name}: Unlock QR (${meta.assessmentTitle})`);
   doc.setAuthor(APP.creator);
   doc.setProducer(APP.name);
   doc.setCreator(APP.name);
@@ -238,7 +250,7 @@ export async function renderUnlockPagePdf(
   const rect: [number, number, number, number] = [(210000 - sizeUm) / 2, 180000, sizeUm, sizeUm];
   drawQr(page, hPt, rect, qr.modules, qr.n);
 
-  page.drawText(`${APP.name} — Unlock QR`, { x: 60, y: hPt - 110, size: 20, font: serifBold, color: INK });
+  page.drawText(`${APP.name}: Unlock QR`, { x: 60, y: hPt - 110, size: 20, font: serifBold, color: INK });
   page.drawText(meta.assessmentTitle, { x: 60, y: hPt - 140, size: 13, font: sans, color: INK });
   page.drawText(`Template ID ${meta.templateId} · Layout hash ${meta.layoutHash.slice(0, 16)}…`, {
     x: 60,
@@ -250,7 +262,7 @@ export async function renderUnlockPagePdf(
   page.drawText(`Bundle fingerprint ${meta.bundleFingerprint}`, { x: 60, y: hPt - 176, size: 9, font: sans, color: GRAY });
 
   const lines = [
-    "1. Keep this page with the assessment papers — it is the marking key.",
+    "1. Keep this page with the assessment papers: it is the marking key.",
     "2. Students open the iOMR app, import the answer-key bundle (.omrkey),",
     "   then scan this QR once to unlock marking. No internet is used.",
     "3. Do not photograph, share or recycle this page; destroy it after marking.",

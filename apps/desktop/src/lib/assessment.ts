@@ -34,7 +34,8 @@ export const defaultDraft = (): AssessmentDraft => ({
     paper: "A4",
     mcqCount: 20,
     optionsPerQuestion: 4,
-    shortAnswerCount: 2,
+    // Written (handwritten) answers are optional: 0 keeps the sheet MCQ-only.
+    shortAnswerCount: 0,
   },
   mcqKeys: {},
   shortKeys: {},
