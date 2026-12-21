@@ -37,12 +37,32 @@ Artifacts land in `apps/desktop/src-tauri/target/release/bundle/`.
 
 ### Icons
 
-`src-tauri/icons/` ships PNGs + `icon.ico`. Before building for **macOS**
-generate the `.icns` from the committed source icon:
+All platform icons (PNG set, `icon.icns`, `icon.ico`, Windows square
+logos) are generated from the committed source `app-icon.png` and are
+committed, so macOS and Windows bundle without a local generation step.
+To regenerate after changing the source icon:
 
 ```bash
-pnpm tauri icon apps/desktop/src-tauri/icons/app-icon.png
+pnpm --filter @iomr/desktop exec tauri icon src-tauri/icons/app-icon.png
+# then delete src-tauri/icons/android/ and src-tauri/icons/ios/
 ```
+
+## Releases
+
+`.github/workflows/release-desktop.yml` builds the app on all four
+platforms (Linux AppImage/deb/rpm, Windows MSI/NSIS, macOS arm64 + x86_64
+dmg) and publishes the installers on a **GitHub pre-release**.
+
+To cut one:
+
+1. Bump `version` in `apps/desktop/src-tauri/tauri.conf.json`,
+   `apps/desktop/src-tauri/Cargo.toml` and `apps/desktop/package.json`
+   (keep the three in sync).
+2. Tag and push: `git tag desktop-v0.1.0-rc.2 && git push origin desktop-v0.1.0-rc.2`.
+
+The tag triggers the workflow; artifacts attach automatically. Builds
+are **unsigned** — Windows shows a SmartScreen prompt and macOS needs
+right-click → Open on first launch.
 
 ## Security notes
 
