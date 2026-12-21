@@ -55,10 +55,13 @@ dmg) and publishes the installers on a **GitHub pre-release**.
 
 To cut one:
 
-1. Bump `version` in `apps/desktop/src-tauri/tauri.conf.json`,
-   `apps/desktop/src-tauri/Cargo.toml` and `apps/desktop/package.json`
-   (keep the three in sync).
-2. Tag and push: `git tag desktop-v0.1.0-rc.2 && git push origin desktop-v0.1.0-rc.2`.
+1. Keep the app version plain semver (`0.1.0`) in
+   `apps/desktop/src-tauri/tauri.conf.json`, `Cargo.toml` and
+   `package.json` — the MSI bundler only accepts numeric-only
+   pre-release identifiers, so the "rc" lives in the **tag**.
+2. Bump the literal `tagName` / `releaseName` in
+   `.github/workflows/release-desktop.yml` (e.g. `desktop-v0.1.0-rc.2`)
+   and push that tag.
 
 The tag triggers the workflow; artifacts attach automatically. Builds
 are **unsigned** — Windows shows a SmartScreen prompt and macOS needs

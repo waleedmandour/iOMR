@@ -1,6 +1,6 @@
 [package]
 name = "iomr-desktop"
-version = "0.1.0-rc.1"
+version = "0.1.0"
 description = "iOMR teacher desktop app — offline paper-assessment generator"
 authors = ["Dr. Waleed Mandour"]
 edition = "2021"
