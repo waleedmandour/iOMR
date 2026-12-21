@@ -128,7 +128,7 @@ jobs:
           test -f apps/pwa/dist/models/Xenova/trocr-small-handwritten/onnx/encoder_model_quantized.onnx
           test -f apps/pwa/dist/vendor/zxing_reader.wasm
 
-      - name: PWA e2e (real Chromium: bundle → unlock → scan → review → record)
+      - name: "PWA e2e (real Chromium: bundle → unlock → scan → review → record)"
         run: |
           pnpm exec playwright install chromium --with-deps
           pnpm --filter @iomr/pwa test:e2e
