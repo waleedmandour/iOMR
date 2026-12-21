@@ -86,15 +86,28 @@ jobs:
           # Literal tag: MSI/NSIS require numeric-only pre-release identifiers,
           # so the app version stays plain semver and the "rc" lives in the tag.
           # Bump this line (and the releaseName) for the next RC.
-          tagName: desktop-v0.1.0-rc.1
-          releaseName: "iOMR Teacher desktop v0.1.0-rc.1"
+          tagName: desktop-v0.2.0-rc.1
+          releaseName: "iOMR Teacher desktop v0.2.0-rc.1"
           releaseBody: |
-            Pre-release of the iOMR Teacher desktop app (Tauri 2).
+            Pre-release of the iOMR Teacher desktop app (Tauri 2) — the Smart
+            OMR Assessment Suite for Teachers and Students.
 
-            What it does: generate machine-readable OMR sheets (MCQ + digit
-            grids), export encrypted answer-key bundles (.omrkey) and Unlock
-            QR pages, and import scanned results exported from the student
-            PWA into a class CSV — fully offline.
+            New in v0.2.0-rc.1 (vs v0.1.0-rc.1):
+            - Fixed "Unknown font format" when generating a sheet.
+            - Test sections: split an exam into named parts (Reading,
+              Listening, Vocabulary…, up to 6). Each part prints a header
+              band on the sheet, may use its own A–D / A–E bubbles, and the
+              answer key groups questions per part. Design limits (40 MCQ,
+              6 parts) are enforced with clear warnings.
+            - New app icon and a refreshed, more polished interface.
+            - The Unlock fallback link now uses your Student app URL
+              (default https://iomr.vercel.app) and is joined correctly.
+
+            What it does overall: generate machine-readable OMR sheets (MCQ
+            + digit grids + section bands), export encrypted answer-key
+            bundles (.omrkey) and Unlock QR pages, and import scanned
+            results exported from the student PWA into a class CSV —
+            fully offline.
 
             Install notes:
             - Windows: SmartScreen may warn — the build is unsigned
