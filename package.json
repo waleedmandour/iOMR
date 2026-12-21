@@ -1,0 +1,24 @@
+{
+  "name": "iomr-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "description": "iOMR — privacy-first offline paper-assessment generator (Phase 1 apps monorepo)",
+  "packageManager": "pnpm@12.30.1",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "pnpm -r --workspace-concurrency=1 test",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "build:pwa": "pnpm --filter @iomr/pwa build",
+    "build:desktop": "pnpm --filter @iomr/desktop build",
+    "dev:pwa": "pnpm --filter @iomr/pwa dev",
+    "dev:desktop": "pnpm --filter @iomr/desktop dev",
+    "tauri": "pnpm --filter @iomr/desktop tauri"
+  },
+  "devDependencies": {
+    "typescript": "7.1.2"
+  }
+}

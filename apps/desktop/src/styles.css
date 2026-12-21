@@ -1,0 +1,46 @@
+:root {
+  color-scheme: light;
+  --ink: #14202e;
+  --muted: #5b6b7d;
+  --line: #d5dce4;
+  --ok: #0a7d43;
+  --bad: #b3261e;
+  --paper: #f7f9fb;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+  line-height: 1.55;
+}
+main.app { max-width: 980px; margin: 0 auto; padding: clamp(0.75rem, 3vw, 1.5rem); display: grid; gap: 1rem; }
+header.appbar { display: flex; align-items: baseline; gap: 0.75rem; }
+header.appbar h1 { margin: 0; font-size: 1.5rem; }
+header.appbar .tag { color: var(--muted); font-size: 0.85rem; }
+section.card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 1.1rem 1.3rem; }
+section.card h2 { font-size: 1.05rem; margin: 0 0 0.6rem; }
+p, li { font-size: 0.93rem; }
+.muted { color: var(--muted); font-size: 0.87rem; }
+.ok { color: var(--ok); font-weight: 600; }
+.bad { color: var(--bad); font-weight: 600; }
+.row { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+label.field { display: grid; gap: 0.2rem; font-size: 0.85rem; color: var(--muted); }
+input[type="text"], input[type="number"], select, textarea {
+  font: inherit; padding: 0.45rem 0.6rem; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink);
+}
+button {
+  font: inherit; padding: 0.5rem 0.95rem; border-radius: 8px; border: 1px solid var(--line);
+  background: #eef3f8; cursor: pointer; min-height: 40px;
+}
+button.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+table.key { border-collapse: collapse; font-size: 0.85rem; width: 100%; }
+table.key th, table.key td { border: 1px solid var(--line); padding: 0.3rem 0.4rem; text-align: center; }
+table.key th { background: #eef3f8; }
+table.key td.opts { display: flex; gap: 0.25rem; justify-content: center; }
+table.key td.opts button { min-height: 32px; min-width: 34px; padding: 0 0.3rem; font-size: 0.8rem; }
+table.key td.opts button.sel { background: var(--ink); color: #fff; border-color: var(--ink); }
+pre.report { background: #10202e; color: #d7e6f2; padding: 0.8rem; border-radius: 8px; font-size: 0.75rem; overflow-x: auto; max-height: 300px; }
+footer.privacy { color: var(--muted); font-size: 0.8rem; text-align: center; padding-bottom: 2rem; }

@@ -1,0 +1,38 @@
+{
+  "name": "@iomr/pwa",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "iOMR student PWA \u2014 offline-first on-device sheet marking with review-first UX",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit -p tsconfig.json && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:e2e": "node e2e/pwa.e2e.mjs"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "4.3.2",
+    "@iomr/schema": "workspace:*",
+    "js-aruco2": "2.0.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zxing-wasm": "3.1.9",
+    "@iomr/render": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "@types/react": "19.2.7",
+    "@types/react-dom": "19.2.3",
+    "@vitejs/plugin-react": "5.1.4",
+    "playwright": "1.66.1",
+    "pngjs": "7.0.0",
+    "typescript": "7.1.2",
+    "vite": "8.4.4",
+    "vite-plugin-pwa": "2.0.0",
+    "vitest": "5.1.2",
+    "workbox-window": "7.4.0"
+  }
+}

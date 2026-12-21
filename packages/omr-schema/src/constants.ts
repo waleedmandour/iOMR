@@ -1,0 +1,85 @@
+/**
+ * iOMR global constants — D-20: the product name lives HERE and changes in
+ * one place. Geometry constants are integers in MICROMETRES (µm) per the
+ * Phase 1 decision (audit H-01.5: cross-language float hashing diverges).
+ * 1 mm = 1000 µm. 1 pt = 352.777… µm (1 pt = 1/72 in, 1 in = 25.4 mm).
+ */
+
+/** Millimetres → integer micrometres. */
+export const mm = (x: number): number => Math.round(x * 1000);
+
+export const APP = {
+  name: "iOMR",
+  titleLine: "iOMR Practice Test — Answer Sheet",
+  creator: "Dr. Waleed Mandour",
+  year: 2026,
+  /** D-22 attribution footer, line order is normative. */
+  footerAttribution: "Created by Dr. Waleed Mandour, 2026.",
+  footerNotice:
+    "Not affiliated with or endorsed by IELTS, the British Council, IDP or Cambridge.",
+} as const;
+
+/** ArUco dictionary pinned by S-14 / LAYOUT-CONTRACT §2. */
+export const DICT_NAME = "ARUCO_MIP_36h12" as const;
+/** dictionaryCode registry (LAYOUT-CONTRACT §5): 1 = ARUCO_MIP_36h12. */
+export const DICT_CODE_ARUCO_MIP_36H12 = 1;
+export const DICTIONARY_CODES = { [DICT_NAME]: DICT_CODE_ARUCO_MIP_36H12 } as const;
+
+/** Corner marker ids: TL, TR, BR, BL (LAYOUT-CONTRACT §2). */
+export const CORNER_IDS = [0, 1, 2, 3] as const;
+export const MARKER_SIDE_UM = mm(16.0);
+export const MARKER_INSET_UM = mm(12.0);
+
+/** Bubble geometry (LAYOUT-CONTRACT §3). */
+export const BUBBLE_R_UM = mm(2.1);
+export const PITCH_X_UM = mm(7.0);
+/** Measurement window half-width = 1.6 r (LAYOUT-CONTRACT §3). */
+export const WINDOW_UM = Math.round(BUBBLE_R_UM * 1.6);
+/** Inner fill disc sampled by the grader = 0.7 r. */
+export const FILL_DISC_FACTOR = 0.7;
+
+/** Digit grids (D-21): Student ID 7 digits, Section 3 digits, rows 0-9. */
+export const ID_COLS = 7;
+export const SECTION_COLS = 3;
+export const GRID_ROWS = 10;
+export const ID_ORIGIN_X_UM = mm(20.0);
+export const SECTION_ORIGIN_X_UM = mm(80.0);
+export const DIGIT_WRITE_BOX_UM = mm(5.0);
+
+/** Sheet header block boxes (fixture v3 / D-21). */
+export const NAME_BOX_UM = [mm(20.0), mm(45.5), mm(70.0), mm(9.0)] as const;
+export const COLLEGE_BOX_UM = [mm(95.0), mm(45.5), mm(75.0), mm(9.0)] as const;
+
+/** Sheet QR position (symbol bounds; quiet zone is page whitespace). */
+export const QR_X_UM = mm(110.0);
+export const QR_Y_UM = mm(62.0);
+
+/** Question block column origins (fixture v3: two columns). */
+export const QUESTION_COL_X_UM = [mm(32.0), mm(32.0 + 92.0)] as const;
+
+/** Short-answer write boxes. */
+export const SHORT_BOX_W_FULL_UM = mm(134.0);
+export const SHORT_BOX_W_HALF_UM = mm(66.0);
+export const SHORT_BOX_H_UM = mm(8.0);
+export const SHORT_BOX_GAP_UM = mm(2.0);
+export const SHORT_BOX_X_FULL_UM = mm(34.0);
+export const SHORT_BOX_X_HALF_UM = [mm(34.0), mm(102.0)] as const;
+
+/** Printer-margin floor (LAYOUT-CONTRACT §4: ≥ 6 mm for every element). */
+export const PAGE_MARGIN_UM = mm(6.0);
+/** Bubble-window page-margin floor used by the fixture linter. */
+export const BUBBLE_MARGIN_UM = mm(10.0);
+
+/** QR payload schema versions (LAYOUT-CONTRACT §5). */
+export const TEMPLATE_QR_SCHEMA_VERSION = 2;
+export const TEMPLATE_QR_BYTES = 24;
+export const UNLOCK_QR_SCHEMA_VERSION = 1;
+/** D-27: Unlock QR ≤ 50 B byte-mode (32 B key + ids). */
+export const UNLOCK_QR_BYTES = 36;
+export const UNLOCK_QR_MAX_BYTES = 50;
+
+export const APP_MAX_MCQ = 40;
+export const APP_MAX_SHORT_ANSWERS = 4;
+export const APP_MAX_OPTIONS = 5;
+
+export const PT_UM = 352.777; // 1 pt in µm (25.4 mm / 72 in * 1000)

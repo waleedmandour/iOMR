@@ -1,0 +1,190 @@
+/**
+ * PWA end-to-end (real Chromium): import bundle → unlock via #k= fragment →
+ * scan a synthetic sheet photo → review-first UI → record → export.
+ * The sheet photo is generated deterministically from the shared manifest
+ * (packages/omr-render rasterizer + camera warp) — no camera needed.
+ *
+ * Usage: node e2e/pwa.e2e.mjs   (requires `pnpm build` first and
+ *        `npx playwright install chromium`)
+ */
+import { createServer } from "node:http";
+import { readFile, writeFile, mkdir } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { PNG } from "pngjs";
+import { chromium } from "playwright";
+
+import {
+  computeLayout,
+  finalizeManifest,
+  generateKeypair,
+  makeBundle,
+  randomKey,
+  packUnlockQr,
+} from "@iomr/schema";
+import { renderSheet, warpSheet } from "@iomr/render";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const DIST = path.resolve(HERE, "../dist");
+const OUT = path.resolve(HERE, "../e2e-out");
+
+const SPEC = {
+  title: "E2E Class Quiz",
+  templateId: 777,
+  paper: "A4",
+  mcqCount: 20,
+  optionsPerQuestion: 4,
+  shortAnswerCount: 1,
+};
+const FILLS = new Set(["2:B", "7:A", "15:D", "19:C"]);
+const DIGITS = new Set([
+  "id:0:1", "id:1:2", "id:2:3", "id:3:4", "id:4:5", "id:5:6", "id:6:7",
+  "section:0:1", "section:1:0", "section:2:2",
+]);
+
+function grayToPng(img) {
+  const png = new PNG({ width: img.w, height: img.h });
+  for (let i = 0; i < img.w * img.h; i++) {
+    const v = Math.round(Math.max(0, Math.min(1, img.data[i])) * 255);
+    png.data[i * 4] = v;
+    png.data[i * 4 + 1] = v;
+    png.data[i * 4 + 2] = v;
+    png.data[i * 4 + 3] = 255;
+  }
+  return PNG.sync.write(png);
+}
+
+function assert(cond, msg) {
+  if (!cond) {
+    console.error(`FAIL: ${msg}`);
+    process.exit(1);
+  }
+  console.log(`ok - ${msg}`);
+}
+
+async function makeFixtures() {
+  await mkdir(OUT, { recursive: true });
+  const manifest = await finalizeManifest(computeLayout(SPEC));
+
+  // sheet photo: fills + slight rotation, desk background
+  const img = renderSheet(manifest, {
+    pxPerMm: 9.5,
+    fills: { questions: FILLS, digits: DIGITS, shortInk: [0.3] },
+    illum: 0.25,
+    noise: 0.03,
+    seed: 500,
+  });
+  const theta = (4 * Math.PI) / 180;
+  const scale = 0.85 * (2400 / img.w);
+  const rot = (x, y) => ({
+    x: (x * Math.cos(theta) - y * Math.sin(theta)) * scale + 170,
+    y: (x * Math.sin(theta) + y * Math.cos(theta)) * scale + 140,
+  });
+  const scene = warpSheet(img, [rot(0, 0), rot(img.w, 0), rot(img.w, img.h), rot(0, img.h)], 2400, 3200, 0.55, 51);
+  const photoPath = path.join(OUT, "sheet-photo.png");
+  await writeFile(photoPath, grayToPng(scene));
+
+  // bundle + unlock fragment (teacher side)
+  const key = randomKey();
+  const kp = generateKeypair();
+  const payload = {
+    format: "iOMR answer key",
+    version: 1,
+    templateId: SPEC.templateId,
+    layoutHash: manifest.layoutHash,
+    paper: SPEC.paper,
+    spec: SPEC,
+    mcq: [
+      { q: 2, option: "B" }, { q: 7, option: "A" }, { q: 15, option: "D" }, { q: 19, option: "C" },
+      ...Array.from({ length: 20 }, (_, i) => ({ q: i + 1, option: "A" })).filter((m) => ![2, 7, 15, 19].includes(m.q)),
+    ].sort((a, b) => a.q - b.q),
+    short: [{ q: SPEC.mcqCount + 1, answer: "council" }],
+  };
+  const bundle = await makeBundle(payload, key, kp);
+  const bundlePath = path.join(OUT, "quiz.omrkey");
+  await writeFile(bundlePath, JSON.stringify(bundle, null, 2));
+  const unlockPayload = packUnlockQr({ templateId: SPEC.templateId, keyId: 1, key });
+  let bin = "";
+  for (const b of unlockPayload) bin += String.fromCharCode(b);
+  const frag = `#k=${btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")}`;
+
+  return { photoPath, bundlePath, frag, layoutHash: manifest.layoutHash };
+}
+
+async function serve() {
+  const server = createServer(async (req, res) => {
+    try {
+      let p = req.url.split("?")[0].split("#")[0];
+      if (p === "/") p = "/index.html";
+      const file = path.join(DIST, p);
+      const data = await readFile(file);
+      const ext = path.extname(file);
+      const mime = {
+        ".html": "text/html", ".js": "text/javascript", ".css": "text/css",
+        ".json": "application/json", ".png": "image/png", ".wasm": "application/wasm",
+        ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml",
+        ".onnx": "application/octet-stream", ".model": "application/octet-stream",
+      }[ext] ?? "application/octet-stream";
+      res.writeHead(200, { "Content-Type": mime });
+      res.end(data);
+    } catch {
+      res.writeHead(404);
+      res.end("not found");
+    }
+  });
+  await new Promise((resolve) => server.listen(4173, resolve));
+  return server;
+}
+
+const run = async () => {
+  const { photoPath, bundlePath, frag } = await makeFixtures();
+  const server = await serve();
+  const browser = await chromium.launch();
+  const pageErrors = [];
+  try {
+    const ctx = await browser.newContext({ viewport: { width: 480, height: 860 } });
+    const page = await ctx.newPage();
+    page.on("pageerror", (e) => pageErrors.push(String(e)));
+
+    await page.goto("http://localhost:4173/", { waitUntil: "networkidle" });
+    assert((await page.title()).includes("iOMR"), "app shell loads");
+
+    // 1. import bundle (Unlock tab, first file input)
+    await page.getByRole("button", { name: "Unlock", exact: true }).click();
+    await page.locator('input[type="file"]').first().setInputFiles(bundlePath);
+    await page.waitForFunction(() => document.body.innerText.includes("pending QR"), null, { timeout: 15000 });
+    assert(true, "bundle imported (pending unlock)");
+
+    // 2. unlock via #k= fragment (D-27)
+    await page.goto(`http://localhost:4173/${frag}`, { waitUntil: "networkidle" });
+    await page.waitForFunction(() => document.body.innerText.includes("Unlocked template"), null, { timeout: 15000 });
+    assert(true, "unlock fragment applied");
+
+    // 3. scan the sheet photo
+    await page.getByRole("button", { name: "Scan", exact: true }).click();
+    const scanInput = page.locator('input[type="file"][accept="image/*"]').first();
+    await scanInput.setInputFiles(photoPath);
+    await page.waitForFunction(() => document.body.innerText.includes("Review — nothing is recorded"), null, { timeout: 60000 });
+    assert(true, "scan produced the review-first screen");
+
+    // 4. review shows digit grids + questions; confirm the reading
+    await page.waitForFunction(() => document.body.innerText.includes("Student ID"), null, { timeout: 15000 });
+    await page.getByRole("button", { name: "Confirm and record result" }).click();
+
+    // 5. results recorded + CSV export available
+    await page.waitForFunction(() => document.body.innerText.includes("Recorded results (1)"), null, { timeout: 15000 });
+    assert(true, "result recorded and archived on-device");
+
+    // 6. no page errors anywhere
+    assert(pageErrors.length === 0, `zero pageerrors (${pageErrors.join("; ")})`);
+    console.log("E2E PASS");
+  } finally {
+    await browser.close();
+    server.close();
+  }
+};
+
+run().catch((e) => {
+  console.error("E2E FAIL:", e);
+  process.exit(1);
+});
