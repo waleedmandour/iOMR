@@ -7,7 +7,7 @@ filesystem writes). Nothing in the Rust layer touches the network.
 
 ## Prerequisites
 
-- Node ≥ 22 and pnpm 12.30.1 (`corepack enable` or `npm i -g pnpm@12.30.1`)
+- Node ≥ 22 and pnpm 10.34.10 (`corepack enable` or `npm i -g pnpm@10.34.10`)
 - Rust (stable, ≥ 1.82) via [rustup](https://rustup.rs)
 - Platform packages for Tauri:
   - **Windows**: WebView2 (preinstalled on Win 11); MSVC Build Tools
