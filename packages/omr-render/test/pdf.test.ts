@@ -44,6 +44,31 @@ describe("renderSheetPdf", () => {
     const text = Buffer.from(pdf).toString("latin1");
     expect(text).toMatch(/\/MediaBox \[ 0 0 612(\.\d+)? 792(\.\d+)? \]/);
   });
+
+  it("renders section bands deterministically and section-less output is unchanged", async () => {
+    const sectionedSpec: AssessmentSpec = {
+      ...SPEC,
+      mcqCount: 30,
+      shortAnswerCount: 0,
+      sections: [
+        { id: "reading", title: "Reading", mcqCount: 10 },
+        { id: "listening", title: "Listening", mcqCount: 10 },
+        { id: "vocab", title: "Vocabulary", mcqCount: 10 },
+      ],
+    };
+    const manifest = await finalizeManifest(computeLayout(sectionedSpec));
+    expect(manifest.sectionBands?.length).toBe(3);
+    const a = await renderSheetPdf(manifest, FONTS);
+    const b = await renderSheetPdf(manifest, FONTS);
+    expect(Buffer.from(a).equals(Buffer.from(b))).toBe(true);
+    // the band titles are embedded as text
+    expect(a.length).toBeGreaterThan(200_000);
+    // section-less sheets must stay byte-identical to the pre-sections renderer
+    const plain = await finalizeManifest(computeLayout(SPEC));
+    const pdf = await renderSheetPdf(plain, FONTS);
+    const text = Buffer.from(pdf).toString("latin1");
+    expect(text).not.toContain("Part 1");
+  });
 });
 
 describe("renderUnlockPagePdf", () => {

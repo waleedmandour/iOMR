@@ -211,4 +211,38 @@ describe("grading round trip through the camera path", () => {
     expect(outcome.zone).toBe("REVIEW");
     expect(outcome.markedOptions.sort()).toEqual(["A", "C"]);
   });
+
+  it("sectioned sheet (bands + shifted rows) grades exactly through the camera path", async () => {
+    const sectionedSpec: AssessmentSpec = {
+      ...SPEC,
+      mcqCount: 20,
+      shortAnswerCount: 0,
+      sections: [
+        { id: "reading", title: "Reading", mcqCount: 10 },
+        { id: "listening", title: "Listening", mcqCount: 10, optionsPerQuestion: 5 },
+      ],
+    };
+    const manifest = await finalizeManifest(computeLayout(sectionedSpec));
+    expect(manifest.sectionBands?.length).toBe(2);
+    const fills = new Set(["3:B", "15:E"]); // one fill in each part (E only exists on listening rows)
+    const img = renderSheet(manifest, { pxPerMm: 8.5, fills: { questions: fills }, seed: 6 });
+    const det = detectAndMap(img, manifest.page.w / 1000, manifest.page.h / 1000);
+    expect(det.pxPerMm).toBeGreaterThan(8);
+
+    const questionBubbles = manifest.bubbles.filter((b) => b.kind === "question");
+    for (let q = 1; q <= 20; q++) {
+      const row = questionBubbles.filter((b) => b.q === q);
+      const expectedLetters = q <= 10 ? ["A", "B", "C", "D"] : ["A", "B", "C", "D", "E"];
+      const windows = row.map((b) => sampleBubbleWindow(img, det.H, b.cx, b.cy, b.r));
+      const outcome = decideQuestion(q, expectedLetters, gradeBubbles(windows));
+      const want = [...fills].find((f) => f.startsWith(`${q}:`));
+      if (want) {
+        expect(outcome.zone).toBe("AUTO_CONFIRMED");
+        expect(outcome.markedOptions).toEqual([want.split(":")[1]]);
+      } else {
+        expect(outcome.markedOptions).toEqual([]);
+        expect(outcome.zone).toBe("AUTO_CONFIRMED");
+      }
+    }
+  });
 });

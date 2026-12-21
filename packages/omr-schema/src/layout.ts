@@ -32,8 +32,14 @@ import {
   QR_X_UM,
   QR_Y_UM,
   QUESTION_COL_X_UM,
+  SECTION_BAND_H_UM,
+  SECTION_BAND_TOP_ABOVE_QY0_UM,
+  SECTION_BAND_X_UM,
   SECTION_COLS,
   SECTION_ORIGIN_X_UM,
+  SECTION_PITCH_REDUCTION_UM,
+  SECTION_ROW_SHIFT_UM,
+  SECTION_TOP_SHIFT_UM,
   SHORT_BOX_GAP_UM,
   SHORT_BOX_H_UM,
   SHORT_BOX_W_FULL_UM,
@@ -45,18 +51,46 @@ import {
 } from "./constants.js";
 import { canonicalize } from "./canonical-json.js";
 import { optionLetters } from "./types.js";
-import type { AssessmentSpec, ManifestBase, OptionLetter, PaperFormat, RectUm, SheetManifest } from "./types.js";
+import type { AssessmentSpec, ManifestBase, OptionLetter, PaperFormat, RectUm, ResolvedSection, SheetManifest } from "./types.js";
 
-interface PaperGeom {
-  w: number;
-  h: number;
-  gridY0: number;
-  gridPitchY: number;
-  qY0: number;
-  qPitchY: number;
-  boxY: number;
-  footerY: number;
-  qrSize: number;
+export interface LayoutColumns {
+  count: 1 | 2;
+  rowsPerColumn: number;
+}
+
+/** Question block column plan: 1-20 → single column, 21-40 → two. */
+export function questionColumns(mcqCount: number): LayoutColumns {
+  if (mcqCount <= 20) return { count: 1, rowsPerColumn: mcqCount };
+  return { count: 2, rowsPerColumn: Math.ceil(mcqCount / 2) };
+}
+
+/**
+ * Validate + expand spec.sections into question ranges. Ranges are derived
+ * from the running sum, so parts can never overlap or leave gaps. Throws a
+ * descriptive (teacher-facing) error when the plan exceeds the sheet design
+ * limits.
+ */
+export function resolveSections(spec: AssessmentSpec): ResolvedSection[] {
+  const list = spec.sections ?? [];
+  const out: ResolvedSection[] = [];
+  let from = 1;
+  for (const s of list) {
+    const to = from + s.mcqCount - 1;
+    if (to > spec.mcqCount) {
+      throw new Error(
+        `The test sections cover ${list.reduce((a, x) => a + x.mcqCount, 0)} questions, but the sheet design allows at most ${spec.mcqCount} per page. Reduce the questions per section so the total is ${spec.mcqCount} or less, or raise the total MCQ question count.`,
+      );
+    }
+    out.push({
+      id: s.id,
+      title: s.title,
+      from,
+      to,
+      options: s.optionsPerQuestion ?? spec.optionsPerQuestion,
+    });
+    from = to + 1;
+  }
+  return out;
 }
 
 /** Per-paper layout parameters (fixture v3, integer µm; vertical positions
@@ -86,23 +120,24 @@ export const PAPERS: Record<PaperFormat, PaperGeom> = {
   },
 };
 
-export interface LayoutColumns {
-  count: 1 | 2;
-  rowsPerColumn: number;
-}
-
-/** Question block column plan: 1-20 → single column, 21-40 → two. */
-export function questionColumns(mcqCount: number): LayoutColumns {
-  if (mcqCount <= 20) return { count: 1, rowsPerColumn: mcqCount };
-  return { count: 2, rowsPerColumn: Math.ceil(mcqCount / 2) };
-}
-
 /** Estimated ink rect for a left-placed single-line text block. */
 function textRect(x: number, y: number, sizePt: number, text: string): RectUm {
   // Conservative width estimate: avg glyph ≈ 0.52 em, line box ≈ 1.1 em.
   const charW = Math.round(sizePt * PT_UM * 0.52);
   const h = Math.round(sizePt * PT_UM * 1.1);
   return [x, y, text.length * charW, h];
+}
+
+interface PaperGeom {
+  w: number;
+  h: number;
+  gridY0: number;
+  gridPitchY: number;
+  qY0: number;
+  qPitchY: number;
+  boxY: number;
+  footerY: number;
+  qrSize: number;
 }
 
 function labelBox(
@@ -148,6 +183,23 @@ export function computeLayout(spec: AssessmentSpec): ManifestBase {
   const options = spec.optionsPerQuestion;
   const letters = optionLetters.slice(0, options) as OptionLetter[];
 
+  // --- named test parts (sections) ---------------------------------------
+  // Ranges are derived from the running sum; options may be overridden per
+  // part (A-D reading vs A-E listening). Section-less specs resolve to an
+  // empty list and produce exactly the same geometry as before.
+  const sections = resolveSections(spec);
+  const sectionStart = new Map<number, ResolvedSection>();
+  for (const s of sections) sectionStart.set(s.from, s);
+  const optionsForQ = (q: number): number => {
+    for (const s of sections) {
+      if (q >= s.from && q <= s.to) return s.options;
+    }
+    return options;
+  };
+  // Sectioned specs use a slightly tighter question pitch so the extra
+  // band shifts still fit between the digit grid and the answer boxes.
+  const qPitchY = sections.length ? p.qPitchY - SECTION_PITCH_REDUCTION_UM : p.qPitchY;
+
   // --- markers ---------------------------------------------------------
   const centers = markerCenters(p);
   const markers = CORNER_IDS.map((id, i) => ({
@@ -157,18 +209,39 @@ export function computeLayout(spec: AssessmentSpec): ManifestBase {
   }));
 
   // --- question bubbles ------------------------------------------------
-  const bubbles: ManifestBase["bubbles"] = [];
   const cols = questionColumns(spec.mcqCount);
+
+  // Per-column vertical shift from section bands: every part boundary
+  // inserts extra space above its first row so the band ink stays clear of
+  // the bubble measurement windows (all shifts are deterministic).
+  const colShiftRows: number[][] = [];
+  for (let c = 0; c < cols.count; c++) {
+    const shifts: number[] = [];
+    let acc = 0;
+    for (let r = 0; r < cols.rowsPerColumn; r++) {
+      const q = c * cols.rowsPerColumn + r + 1;
+      if (q <= spec.mcqCount && sectionStart.has(q)) {
+        acc += r === 0 ? SECTION_TOP_SHIFT_UM : SECTION_ROW_SHIFT_UM;
+      }
+      shifts.push(acc);
+    }
+    colShiftRows.push(shifts);
+  }
+  const rowY = (c: number, r: number): number =>
+    p.qY0 + (colShiftRows[c]?.[r] ?? 0) + r * qPitchY;
+
+  const bubbles: ManifestBase["bubbles"] = [];
   for (let qi = 0; qi < spec.mcqCount; qi++) {
     const col = cols.count === 1 ? 0 : Math.floor(qi / cols.rowsPerColumn);
     const row = cols.count === 1 ? qi : qi % cols.rowsPerColumn;
     const x0 = QUESTION_COL_X_UM[col];
-    const y = p.qY0 + row * p.qPitchY;
-    for (let k = 0; k < options; k++) {
+    const y = rowY(col, row);
+    const opts = optionsForQ(qi + 1);
+    for (let k = 0; k < opts; k++) {
       bubbles.push({
         kind: "question",
         q: qi + 1,
-        option: letters[k],
+        option: optionLetters[k],
         cx: x0 + k * PITCH_X_UM,
         cy: y,
         r: BUBBLE_R_UM,
@@ -228,20 +301,46 @@ export function computeLayout(spec: AssessmentSpec): ManifestBase {
     }
   }
 
+  // --- section bands (shaded part headers) ------------------------------
+  const sectionBands: NonNullable<ManifestBase["sectionBands"]> = [];
+  for (const s of sections) {
+    const col = cols.count === 1 ? 0 : Math.floor((s.from - 1) / cols.rowsPerColumn);
+    const row = cols.count === 1 ? s.from - 1 : (s.from - 1) % cols.rowsPerColumn;
+    const [bx, bw] = SECTION_BAND_X_UM[Math.min(col, SECTION_BAND_X_UM.length - 1)];
+    let bandY: number;
+    if (row === 0) {
+      // above the (shifted) column headers, below the digit-grid windows
+      bandY = p.qY0 - SECTION_BAND_TOP_ABOVE_QY0_UM;
+    } else {
+      // centred in the ink-free zone between the bubble windows of the
+      // rows above and below the boundary
+      const gap = qPitchY + SECTION_ROW_SHIFT_UM;
+      const zoneW = gap - 2 * WINDOW_UM;
+      bandY = rowY(col, row) - WINDOW_UM - SECTION_BAND_H_UM - Math.round((zoneW - SECTION_BAND_H_UM) / 2);
+    }
+    sectionBands.push({ sectionId: s.id, from: s.from, to: s.to, rect: [bx, bandY, bw, SECTION_BAND_H_UM] });
+  }
+
   // --- label ink (single source for renderer AND linter) ----------------
   const labels: ManifestBase["labelBoxes"] = [];
-  // question-range headers beside each column
+  // question-range headers beside each column (y follows the column shift)
   for (let c = 0; c < cols.count; c++) {
     const from = c * cols.rowsPerColumn + 1;
     const to = Math.min((c + 1) * cols.rowsPerColumn, spec.mcqCount);
     const x0 = QUESTION_COL_X_UM[c];
-    labels.push(labelBox(`${from}-${to}`, x0 - 12000, p.qY0 - 1200, 8000, 2400));
+    labels.push(labelBox(`${from}-${to}`, x0 - 12000, rowY(c, 0) - 1200, 8000, 2400));
   }
-  // A-E option labels centered over every option column (audit C-03)
+  // option letter headers centered over every option column of that column
+  // (max option count across the parts printed in that column — a 4-option
+  // part under an A-E header simply has no E bubble on its rows)
   for (let c = 0; c < cols.count; c++) {
     const x0 = QUESTION_COL_X_UM[c];
-    for (let k = 0; k < options; k++) {
-      labels.push(labelBox(letters[k], x0 + k * PITCH_X_UM - 3500, p.qY0 - 6100, 7000, 2400));
+    const q0 = c * cols.rowsPerColumn + 1;
+    const q1 = Math.min((c + 1) * cols.rowsPerColumn, spec.mcqCount);
+    let colMaxOpts = 0;
+    for (let q = q0; q <= q1; q++) colMaxOpts = Math.max(colMaxOpts, optionsForQ(q));
+    for (let k = 0; k < colMaxOpts; k++) {
+      labels.push(labelBox(optionLetters[k], x0 + k * PITCH_X_UM - 3500, rowY(c, 0) - 6100, 7000, 2400));
     }
   }
   // digit row labels (0-9) left of each grid
@@ -261,6 +360,25 @@ export function computeLayout(spec: AssessmentSpec): ManifestBase {
   // short-answer numbers ("41.")
   for (const t of textBoxes) {
     labels.push(labelBox(`${t.q}.`, t.rect[0] + 800, t.rect[1] + 300, 5000, 2400, 6));
+  }
+  // section band titles: uppercase part name inside its band, auto-shrunk
+  // so the longest label still fits the narrower second column
+  for (let i = 0; i < sectionBands.length; i++) {
+    const band = sectionBands[i];
+    const s = sections.find((x) => x.id === band.sectionId);
+    if (!s) continue; // unreachable — bands are built from sections
+    const text = `Part ${i + 1} · ${s.title.toUpperCase()} (Questions ${s.from}-${s.to})`;
+    const inner = band.rect[2] - 4000;
+    const maxPt = inner / (text.length * 0.52 * PT_UM);
+    const sizePt = Math.max(4.5, Math.min(6.5, maxPt));
+    const charW = Math.round(sizePt * PT_UM * 0.52);
+    const h = Math.round(sizePt * PT_UM * 1.1);
+    labels.push({
+      text,
+      sizePt,
+      fill: "black",
+      rect: [band.rect[0] + 1500, band.rect[1] + Math.round((SECTION_BAND_H_UM - h) / 2), text.length * charW, h],
+    });
   }
 
   // --- free text blocks --------------------------------------------------
@@ -315,6 +433,7 @@ export function computeLayout(spec: AssessmentSpec): ManifestBase {
     bubbles,
     textBoxes,
     qr: { rect: [QR_X_UM, QR_Y_UM, p.qrSize, p.qrSize] },
+    ...(sectionBands.length ? { sectionBands } : {}),
     labelBoxes: labels,
     textBlocks,
     footerY: p.footerY,
@@ -353,6 +472,7 @@ export function checkLayout(manifest: ManifestBase): void {
   for (const t of manifest.textBoxes) inPage(t.rect, `textBox ${t.index}`);
   for (const b of manifest.digitWriteBoxes) inPage(b.rect, `writeBox ${b.grid}/${b.col}`);
   for (const lb of manifest.labelBoxes) inPage(lb.rect, `label ${lb.text}`);
+  for (const band of manifest.sectionBands ?? []) inPage(band.rect, `section band ${band.sectionId}`);
   for (const hb of [manifest.header.nameBox.rect, manifest.header.collegeBox.rect]) {
     inPage(hb, "header box");
   }
@@ -376,6 +496,7 @@ export function checkLayout(manifest: ManifestBase): void {
     manifest.qr.rect,
     ...manifest.labelBoxes.map((x) => x.rect),
     ...manifest.textBlocks.map((x) => x.rect),
+    ...(manifest.sectionBands ?? []).map((x) => x.rect),
   ];
   for (const t of quietInk) {
     for (const mr of markerRects) {
@@ -389,6 +510,7 @@ export function checkLayout(manifest: ManifestBase): void {
     ...manifest.textBoxes.map((x) => [`textBox ${x.index}`, x.rect] as [string, RectUm]),
     ...manifest.labelBoxes.map((x) => [`label ${x.text}`, x.rect] as [string, RectUm]),
     ...manifest.textBlocks.map((x) => [`text ${x.id}`, x.rect] as [string, RectUm]),
+    ...(manifest.sectionBands ?? []).map((x) => [`section band ${x.sectionId}`, x.rect] as [string, RectUm]),
     ["qr", manifest.qr.rect],
     ["nameBox", manifest.header.nameBox.rect],
     ["collegeBox", manifest.header.collegeBox.rect],
@@ -408,13 +530,14 @@ export function checkLayout(manifest: ManifestBase): void {
     }
   }
 
-  // 5. pairwise: boxes / QR / write boxes must not collide
+  // 5. pairwise: boxes / QR / write boxes / section bands must not collide
   const boxes: Array<[string, RectUm]> = [
     ["qr", manifest.qr.rect],
     ["nameBox", manifest.header.nameBox.rect],
     ["collegeBox", manifest.header.collegeBox.rect],
     ...manifest.textBoxes.map((x) => [`textBox ${x.index}`, x.rect] as [string, RectUm]),
     ...manifest.digitWriteBoxes.map((x) => [`writeBox ${x.grid}/${x.col}`, x.rect] as [string, RectUm]),
+    ...(manifest.sectionBands ?? []).map((x) => [`section band ${x.sectionId}`, x.rect] as [string, RectUm]),
   ];
   for (let i = 0; i < boxes.length; i++) {
     for (let j = i + 1; j < boxes.length; j++) {

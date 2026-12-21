@@ -35,15 +35,65 @@ export async function saveFile(
   return { path: filename };
 }
 
-/** Load fonts (vendored OFL Liberation) as bytes for the renderer. */
-export async function loadFonts(): Promise<{ sans: Uint8Array; serifBold: Uint8Array }> {
-  const sansUrl = new URL("../../../assets/fonts/LiberationSans-Regular.ttf", import.meta.url);
-  const serifUrl = new URL("../../../assets/fonts/LiberationSerif-Bold.ttf", import.meta.url);
+/**
+ * Load fonts (vendored OFL Liberation) as bytes for the renderer.
+ * The TTFs live in `public/fonts/` so Vite copies them verbatim into the
+ * production bundle (and serves them in dev); `BASE_URL` keeps the path
+ * correct under the Tauri custom protocol. Every response is validated
+ * against the sfnt TrueType/OpenType magic so a stale install or a
+ * mis-bundled build surfaces as a clear, actionable error instead of the
+ * cryptic fontkit "Unknown font format".
+ */
+export interface RenderFontPair {
+  sans: Uint8Array;
+  serifBold: Uint8Array;
+}
+
+/** sfnt magic numbers: TrueType (00 01 00 00), 'true', 'ttcf', OpenType 'OTTO'. */
+export function looksLikeSfnt(bytes: Uint8Array): boolean {
+  if (bytes.length < 12) return false;
+  const u32 = (o: number): number =>
+    ((bytes[o] << 24) | (bytes[o + 1] << 16) | (bytes[o + 2] << 8) | bytes[o + 3]) >>> 0;
+  const magic = u32(0);
+  return (
+    magic === 0x00010000 ||
+    magic === 0x74727565 || // "true"
+    magic === 0x74746366 || // "ttcf"
+    magic === 0x4f54544f // "OTTO"
+  );
+}
+
+async function fetchFont(relPath: string): Promise<Uint8Array> {
+  const base = import.meta.env.BASE_URL ?? "/";
+  const url = new URL(relPath, new URL(base, document.baseURI)).href;
+  let res: Response;
+  try {
+    res = await fetch(url);
+  } catch (cause) {
+    throw new Error(
+      `Could not read the bundled print font "${relPath}" (${String(cause)}). Reinstall the app — the installation looks incomplete.`,
+    );
+  }
+  if (!res.ok) {
+    throw new Error(
+      `Could not read the bundled print font "${relPath}" (HTTP ${res.status}). Reinstall the app — the installation looks incomplete.`,
+    );
+  }
+  const bytes = new Uint8Array(await res.arrayBuffer());
+  if (!looksLikeSfnt(bytes)) {
+    throw new Error(
+      `The bundled print font "${relPath}" is missing or corrupted (got ${bytes.length} bytes of non-font data). Reinstall the app.`,
+    );
+  }
+  return bytes;
+}
+
+export async function loadFonts(): Promise<RenderFontPair> {
   const [sans, serifBold] = await Promise.all([
-    fetch(sansUrl).then((r) => r.arrayBuffer()),
-    fetch(serifUrl).then((r) => r.arrayBuffer()),
+    fetchFont("fonts/LiberationSans-Regular.ttf"),
+    fetchFont("fonts/LiberationSerif-Bold.ttf"),
   ]);
-  return { sans: new Uint8Array(sans), serifBold: new Uint8Array(serifBold) };
+  return { sans, serifBold };
 }
 
 // --- teacher signing key persistence ---------------------------------------

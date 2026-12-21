@@ -14,11 +14,11 @@ export default defineConfig({
         "models/manifest.json",
       ],
       manifest: {
-        name: "iOMR — student marking",
+        name: "iOMR Student — The Smart OMR Assessment Suite",
         short_name: "iOMR",
         description:
           "Privacy-first offline paper-assessment marking. Everything runs on this device.",
-        theme_color: "#14202e",
+        theme_color: "#0ea5a4",
         background_color: "#f7f9fb",
         display: "standalone",
         start_url: "/",

@@ -15,7 +15,10 @@ on paper, and marking runs entirely on-device.
 - **Track 1 — teacher desktop app** (Windows/macOS/Linux): pick a sheet
   template, enter question groups + answer key, export a print-ready
   A4 (or US Letter) PDF plus an encrypted answer-key bundle and an Unlock
-  QR page.
+  QR page. Long exams can be split into named **test sections** (Reading,
+  Listening, Vocabulary…) — each part prints a header band on the sheet
+  and the design enforces its limits (≤ 40 MCQ, ≤ 6 parts) with a clear
+  warning when a plan would not fit.
 - **Track 2 — student phone PWA** (static, offline-first): photograph the
   sheet after the test; bubbles and shaded digit grids are read on-device
   by the bubble grader, handwritten short answers are read literally by an

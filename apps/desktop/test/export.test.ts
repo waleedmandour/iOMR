@@ -74,3 +74,44 @@ describe("sheet spec sanity", () => {
     expect(() => computeLayout({ ...spec, paper: "Letter" })).not.toThrow();
   });
 });
+
+describe("buildExport with test sections", () => {
+  it("carries the sectioned spec into the bundle and renders the sheet", async () => {
+    const draft = defaultDraft();
+    draft.spec = {
+      title: "Placement Mock",
+      templateId: 210,
+      paper: "A4",
+      mcqCount: 30,
+      optionsPerQuestion: 4,
+      shortAnswerCount: 2,
+      sections: [
+        { id: "reading", title: "Reading", mcqCount: 10 },
+        { id: "listening", title: "Listening", mcqCount: 10, optionsPerQuestion: 5 },
+        { id: "vocab", title: "Vocabulary", mcqCount: 10 },
+      ],
+    };
+    for (let q = 1; q <= 30; q++) draft.mcqKeys[q] = "B";
+    draft.shortKeys[31] = "council";
+    draft.shortKeys[32] = "40";
+    const kp = (await import("@iomr/schema")).generateKeypair();
+    const out = await buildExport({ draft, signing: kp, keyId: 4, fonts: FONTS });
+    expect(out.sheetPdf.length).toBeGreaterThan(200_000);
+    expect(out.unlockPdf.length).toBeGreaterThan(150_000);
+
+    const opened = await openBundle(out.bundle, unpackUnlockQr(bytesOf(out.unlockFragment)).key);
+    expect(opened.payload.spec.sections?.length).toBe(3);
+    expect(opened.payload.mcq.length).toBe(30);
+    expect(opened.signatureValid).toBe(true);
+
+    // the exported sheet's layout hash matches a recomputation from the spec
+    const manifest = await finalizeManifest(computeLayout(draft.spec));
+    expect(out.bundle.layoutHash).toBe(manifest.layoutHash);
+    expect(manifest.sectionBands?.length).toBe(3);
+  });
+});
+
+function bytesOf(fragment: string): Uint8Array {
+  const b64url = fragment.slice(3).replace(/-/g, "+").replace(/_/g, "/");
+  return new Uint8Array(Buffer.from(b64url, "base64"));
+}
