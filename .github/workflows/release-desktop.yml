@@ -68,8 +68,11 @@ jobs:
         with:
           projectPath: apps/desktop
           tauriScript: pnpm tauri
-          tagName: desktop-v__VERSION__
-          releaseName: "iOMR Teacher desktop v__VERSION__"
+          # Literal tag: MSI/NSIS require numeric-only pre-release identifiers,
+          # so the app version stays plain semver and the "rc" lives in the tag.
+          # Bump this line (and the releaseName) for the next RC.
+          tagName: desktop-v0.1.0-rc.1
+          releaseName: "iOMR Teacher desktop v0.1.0-rc.1"
           releaseBody: |
             Pre-release of the iOMR Teacher desktop app (Tauri 2).
 
