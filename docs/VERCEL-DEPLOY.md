@@ -2,25 +2,28 @@
 
 The student app is a static, offline-first PWA — Vercel serves it as-is.
 
-## Point your existing deployment at the new app
+## Two supported configurations
 
-Your Vercel project already exists; configure it to build the monorepo
-workspace (Project → Settings):
+**A. Zero-config (default).** The repo root carries a `vercel.json` that
+builds only the PWA workspace (`pnpm --filter @iomr/pwa build`) and
+serves `apps/pwa/dist`, including the security headers and caching
+rules. A Vercel project connected to this repository with **default
+settings** (Root Directory = repository root) needs no manual
+configuration — every push to `main` deploys.
 
-| Setting | Value |
-| --- | --- |
-| Framework Preset | Vite |
-| Root Directory | `apps/pwa` |
-| Build Command | `pnpm build` (from `apps/pwa/vercel.json`) |
-| Output Directory | `dist` |
-| Install Command | `pnpm install --frozen-lockfile` |
+**B. Workspace-rooted project.** Set the project's Root Directory to
+`apps/pwa`; then `apps/pwa/vercel.json` takes over with the identical
+build config, headers and caching.
 
-Vercel auto-installs pnpm 12.30.1 from the root `packageManager` field.
+| Setting | Mode A (default) | Mode B |
+| --- | --- | --- |
+| Root Directory | *(repository root)* | `apps/pwa` |
+| Build Command | auto (root `vercel.json`) | `pnpm build` |
+| Output Directory | auto (`apps/pwa/dist`) | `dist` |
+| Install Command | auto (`pnpm install --frozen-lockfile`) | auto |
 
-Alternatively connect a fresh project to the same repo with the same
-settings — `apps/pwa/vercel.json` carries the build config, security
-headers (CSP, nosniff, referrer, permissions), immutable caching for the
-self-hosted model + wasm assets, and the service-worker header.
+Vercel auto-installs pnpm 12.30.1 from the root `packageManager` field
+in both modes.
 
 ## What gets deployed
 
