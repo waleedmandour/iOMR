@@ -1,0 +1,88 @@
+name: release-desktop
+# Builds the Tauri 2 teacher desktop app for every platform and publishes
+# the installers on a GitHub pre-release tagged `desktop-v<version>`.
+# The version comes from apps/desktop/src-tauri/tauri.conf.json.
+
+on:
+  push:
+    tags: ["desktop-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            label: linux-x86_64 (AppImage, deb, rpm)
+          - os: windows-latest
+            label: windows-x86_64 (MSI, NSIS)
+          - os: macos-latest
+            label: macos-aarch64 (dmg)
+          - os: macos-13
+            label: macos-x86_64 (dmg)
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.34.10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: pnpm
+
+      - name: Install workspace dependencies (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+
+      # Tauri 2 on Linux: WebKitGTK 4.1 + SVG + AppImage tooling.
+      # Pinned to ubuntu-22.04 so libfuse2 keeps its package name.
+      - name: Install Linux build dependencies (Tauri prerequisites)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libgtk-3-dev \
+            libappindicator3-dev \
+            librsvg2-dev \
+            libfuse2 \
+            patchelf
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+
+      - name: Build and publish desktop bundles to the pre-release
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: apps/desktop
+          tauriScript: pnpm tauri
+          tagName: desktop-v__VERSION__
+          releaseName: "iOMR Teacher desktop v__VERSION__"
+          releaseBody: |
+            Pre-release of the iOMR Teacher desktop app (Tauri 2).
+
+            What it does: generate machine-readable OMR sheets (MCQ + digit
+            grids), export encrypted answer-key bundles (.omrkey) and Unlock
+            QR pages, and import scanned results exported from the student
+            PWA into a class CSV — fully offline.
+
+            Install notes:
+            - Windows: SmartScreen may warn — the build is unsigned
+              (pre-release). Choose "More info → Run anyway".
+            - macOS: unsigned build — right-click → Open on first launch.
+            - Linux: AppImage needs libfuse2 (preinstalled on most distros);
+              .deb and .rpm packages also provided.
+          releaseDraft: false
+          prerelease: true
