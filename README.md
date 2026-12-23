@@ -127,6 +127,9 @@ check to pass before a merge lands.
 
 ## Key documents
 
+- [docs/iOMR-Teacher-Guide.pdf](docs/iOMR-Teacher-Guide.pdf) — two-page quick
+  guide for teachers (create, print, scan, mark), also attached to the
+  [desktop-v0.1.0 release](https://github.com/waleedmandour/iOMR/releases/tag/desktop-v0.1.0)
 - [docs/DECISIONS.md](docs/DECISIONS.md) — verified dependency versions/licences, decisions
 - [docs/STATUS.md](docs/STATUS.md) — done / in progress / blocked / next
 - [docs/SPIKE-REPORT.md](docs/SPIKE-REPORT.md) — Phase 0 numbers vs pass bars (audit-corrected)
@@ -141,11 +144,16 @@ check to pass before a merge lands.
 
 **Creator:** Dr. Waleed Mandour — [affiliation to be added], 2026.
 
-This project was created by **Dr. Waleed Mandour** with the help of **ZCode**,
-an AI coding agent powered by GLM (z.ai). The agent implemented the
-specifications, code, tests and documentation under the creator's direction;
-all design decisions and the resulting code were reviewed and approved by the
-creator, who is responsible for the content of this repository.
+This project was created by **Dr. Waleed Mandour** with the grateful
+assistance of **ZCode**, an AI coding agent powered by GLM (z.ai). The agent
+implemented the specifications, code, tests and documentation under the
+creator's direction; all design decisions and the resulting code were reviewed
+and approved by the creator, who is responsible for the content of this
+repository. Grateful acknowledgement is also due to **Kimi** (Moonshot AI),
+whose insights on the tool's workflow and architecture contributed to the
+design of the suite; those insights were reviewed, tested and integrated at
+the creator's discretion, and the creator remains responsible for all final
+decisions.
 
 > **Disclaimer.** This tool is not affiliated with, or endorsed by, IELTS,
 > the British Council, IDP or Cambridge. It does not use official IELTS
@@ -156,3 +164,7 @@ creator, who is responsible for the content of this repository.
 
 MIT (see [LICENSES.md](docs/LICENSES.md) for the dependency audit and the
 base-model provenance note).
+
+---
+
+*Built with love for teachers and students worldwide*
