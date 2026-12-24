@@ -39,6 +39,20 @@ them on paper in HB pencil, and marking runs entirely on-device.
   after confirming; with the teacher-release setting no verdict or score
   appears on the phone and the exports carry readings only — the teacher's
   desktop re-grades them with its own archived key.
+- **Teacher Mode (v0.3) — scan a whole class with one phone.** The desktop
+  shows a one-time pairing QR (signed, expires in 2 minutes, carries the
+  public sheet layout — never the answer key); the phone claims it,
+  protects itself with a passkey or 6-digit PIN, then batch-scans a stack
+  of sheets — auto-capture when sharp and steady, beep + vibration,
+  running count and duplicate suppression, offline queue that sends later.
+  Submissions are ENCRYPTED to the teacher's desktop key; a small relay
+  (serverless functions deployed with the PWA) stores ciphertext only and
+  deletes it on receipt or after 24 h. The desktop decrypts, grades with
+  its archived key, flags uncertain IDs and marks, lists/revokes paired
+  devices, imports an optional class list (Student ID, name CSV) and keeps
+  results in a local database with the written-answer crops. Teacher and
+  student scans for the same Student ID are both kept, teacher scan
+  primary. See docs/PRIVACY.md §12 and docs/DECISIONS.md (D-42, D-43).
 
 ### Why "general paper assessments", with IELTS-style as one template
 
@@ -63,9 +77,12 @@ name and college **hand-written** (never machine-read), Student ID
 
 Handwritten answers are read **without spell correction** and every
 uncertain reading goes to human review — the tool is review-first by
-policy ([docs/HANDWRITING-POLICY.md](docs/HANDWRITING-POLICY.md)). No
-server, no telemetry, no image or text ever leaves the device; photos
-shared for debugging must pass an EXIF/GPS strip check first.
+policy ([docs/HANDWRITING-POLICY.md](docs/HANDWRITING-POLICY.md)). In
+student mode no server, no telemetry, no image or text ever leaves the
+device; photos shared for debugging must pass an EXIF/GPS strip check
+first. **Teacher Mode** (opt-in, above) is the single controlled
+exception: encrypted readings travel to the teacher's own desktop via a
+ciphertext-only relay, with no answer key and no scores on the phone.
 
 > **Heads-up for the next release (layout v6):** the sheet now says
 > "Use an HB pencil only … To change an answer, erase it completely" and
@@ -101,7 +118,10 @@ apps/pwa/              student app — offline-first Vite PWA: scan-link or
                        bundle+unlock onboarding → scan → markers → homography
                        → bubbles/digit grids → TrOCR handwriting →
                        review-first confirm → score screen (auto release) or
-                       withheld marks → JSON/CSV (docs/VERCEL-DEPLOY.md)
+                       withheld marks → JSON/CSV; includes Teacher Mode
+                       (pairing, batch scan, offline outbox) and the relay
+                       API (api/ — ciphertext-only serverless functions,
+                       docs/VERCEL-DEPLOY.md)
 docs/                  decision log, status, licences, standards, layout
                        contract, handwriting policy, spike report, gap
                        analysis, build/deploy guides, privacy

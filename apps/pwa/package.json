@@ -13,7 +13,8 @@
     "test": "vitest run",
     "test:e2e": "node e2e/pwa.e2e.mjs",
     "test:e2e:ocr": "node e2e/ocr-load.e2e.mjs",
-    "copy:ort": "node scripts/copy-ort.mjs"
+    "copy:ort": "node scripts/copy-ort.mjs",
+    "dev:relay": "node scripts/relay-dev.mjs"
   },
   "dependencies": {
     "@huggingface/transformers": "4.3.2",

@@ -54,6 +54,9 @@ importers:
       playwright:
         specifier: 1.66.1
         version: 1.66.1
+      pngjs:
+        specifier: 7.0.0
+        version: 7.0.0
       typescript:
         specifier: 7.1.2
         version: 7.1.2

@@ -30,8 +30,9 @@ import { HANDWRITING_GATE_PXMM, BUBBLE_GATE_PXMM } from "./lib/pipeline.js";
 import ScanWorker from "./scan.worker.ts?worker";
 import OcrWorker from "./ocr.worker.ts?worker";
 import { dictionaries, getLang, storeLang, TContext, useT, type Lang } from "./i18n.js";
+import TeacherMode from "./teacher/TeacherMode.js";
 
-type Tab = "home" | "unlock" | "scan" | "review" | "results" | "settings";
+type Tab = "home" | "unlock" | "scan" | "review" | "results" | "teacher" | "settings";
 
 interface OcrState {
   ready: boolean;
@@ -135,6 +136,7 @@ export default function App(): React.ReactElement {
     ["scan", t.tabScan, <IconCamera key="i" />],
     ["review", t.tabReview, <IconCheck key="i" />],
     ["results", t.tabResults, <IconList key="i" />],
+    ["teacher", t.tabTeacher, <IconUsers key="i" />],
     ["settings", t.tabSettings, <IconGear key="i" />],
   ];
 
@@ -221,6 +223,7 @@ export default function App(): React.ReactElement {
               onDismissScore={() => setJustScored(null)}
             />
           )}
+          {tab === "teacher" && <TeacherMode />}
           {tab === "settings" && (
             <SettingsPage
               ocr={ocr}
@@ -1226,6 +1229,17 @@ function IconList(): React.ReactElement {
     <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M8 6h13M8 12h13M8 18h13" />
       <path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01" />
+    </svg>
+  );
+}
+
+function IconUsers(): React.ReactElement {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M3.5 20a5.5 5.5 0 0 1 11 0" />
+      <circle cx="17" cy="9.5" r="2.5" />
+      <path d="M14.5 20a4.5 4.5 0 0 1 7-3.7" />
     </svg>
   );
 }

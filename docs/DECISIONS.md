@@ -363,6 +363,35 @@ by D-21's header block).
   answer key inside its link, so the page must be handed out for the test,
   kept with the papers and destroyed after marking. The Phase 1 Teacher
   Mode relay sends sheets WITHOUT any key (phone never holds one).
+- **D-42 Teacher Mode relay (v0.3 brief, owner adopted 2026-12).** A new
+  phone-to-desktop path: the teacher's phone scans a stack of sheets and
+  each appears on the desktop within seconds. The PHONE ENCRYPTS each
+  submission to the desktop's X25519 public key (ephemeral ECDH + HKDF →
+  AES-256-GCM) and SIGNS it with its device Ed25519 key; the relay (small
+  serverless functions deployed with the PWA) stores CIPHERTEXT ONLY and
+  deletes each submission when the desktop confirms receipt (ack) or after
+  24 h, whichever comes first. The phone NEVER holds an answer key — the
+  desktop grades (this AMENDS D-37 only in Teacher Mode: the handwriting
+  recogniser still never leaves the scanning device in student mode, and
+  Teacher Mode phones do not run OCR at all; they attach crops that the
+  teacher reads on the desktop). The relay decision REQUIRES the owner's
+  sign-off before production use ("Ask me before": provider choice/cost;
+  storing any student data outside Oman — the shipped default stores
+  nothing durable and production pair-starts are refused until a durable
+  adapter is configured, so nothing can leak by accident).
+- **D-43 Secured entry: device pairing, not a web password (v0.3 brief).**
+  A password checked inside a web app is not security, so Teacher Mode is
+  gated by a device authenticator: the desktop shows a ONE-TIME pairing QR
+  (Ed25519-signed by the teacher's existing identity, expires in 2 minutes,
+  single-use, carrying only the PUBLIC sheet spec — never the answer key);
+  the phone claims it and then protects Teacher Mode with a passkey
+  (platform WebAuthn) or a 6-digit PIN (PBKDF2-SHA256 120k, 5 attempts →
+  doubling lockout, persisted). Teacher Mode locks after 5 minutes of
+  inactivity. The relay accepts submissions only from paired (and
+  non-revoked) devices; the desktop lists paired devices and can revoke
+  them immediately. Envelope identity is enforced end-to-end: the relay
+  rejects envelopes whose devicePub does not match the paired device, and
+  the desktop verifies the device signature on decrypt.
 
 ## Open items for STOP GATE 1
 
