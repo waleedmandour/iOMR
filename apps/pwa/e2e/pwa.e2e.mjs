@@ -215,8 +215,13 @@ const run = async () => {
     await page.waitForFunction(() => document.body.innerText.includes("Review: nothing is recorded"), null, { timeout: 60000 });
     assert(true, "scan produced the review-first screen");
 
-    // 4. review shows digit grids + questions; confirm the reading
+    // 4. review shows digit grids + questions; with marks withheld (the
+    //    default teacher-release setting) typing an answer must NOT reveal
+    //    a matches-key verdict (D-41)
     await page.waitForFunction(() => document.body.innerText.includes("Student ID"), null, { timeout: 15000 });
+    const writtenInput = page.locator(".review-q input[type=text]").first();
+    await writtenInput.fill("council");
+    assert(!(await page.getByText("matches key").count()), "no 'matches key' verdict while marks are withheld (D-41)");
     await page.getByRole("button", { name: "Confirm and record result" }).click();
 
     // 5. results recorded + CSV export available

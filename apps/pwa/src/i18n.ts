@@ -111,6 +111,7 @@ const en = {
   exportJson: "JSON",
   exportCsv: "Export CSV for teacher",
   exportNote: "The JSON and CSV exports always include full marks and answers - they are the files your teacher imports.",
+  exportNoteWithheld: "Assessments whose marks your teacher withholds export your readings only (answers and review flags, no scores). Your teacher's app re-grades them with its own answer key.",
   scoreWithheld: "withheld",
 
   scanLinkUnlocked: (n: number): string => `Assessment ${n} is ready - go to Scan and photograph your answer sheet.`,
@@ -244,6 +245,7 @@ const ar: Dict = {
   exportJson: "JSON",
   exportCsv: "تصدير CSV للمعلم",
   exportNote: "ملفات JSON و CSV تتضمن دائماً الدرجات والإجابات كاملة - وهي الملفات التي يستوردها معلمك.",
+  exportNoteWithheld: "الاختبارات التي يحتجب معلمك درجاتها تُصدَّر بقراءاتك فقط (الإجابات وعلامات المراجعة، دون درجات)، ويعيد تطبيق المعلم تصحيحها بمفتاحه الخاص على جهازه.",
   scoreWithheld: "مُحتجَبة",
 
   scanLinkUnlocked: (n: number): string => `الاختبار ${n} جاهز - انتقل إلى «المسح» وصوّر ورقة إجابتك.`,

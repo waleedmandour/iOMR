@@ -348,6 +348,21 @@ by D-21's header block).
   screen shows a "faint or partly erased" chip. Thresholds are provisional
   until the HB calibration protocol (docs/HB-CALIBRATION-PROTOCOL.md) has
   been run on real pencil sheets with at least three phones.
+- **D-41 "Release grades: off" withholds EVERY verdict and score from the
+  student (v0.3 brief, owner adopted 2026-12).** Three leaks closed:
+  (1) the student review screen no longer shows "matches key / does not
+  match key" for written answers — the student confirms the reading, never
+  its mark; (2) the per-result JSON and the CSV export carry READINGS ONLY
+  for assessments whose marks are withheld (per-question verdicts null,
+  score zeroed, `pipeline.marksWithheld: true`) — the teacher's desktop
+  re-grades such imports against the archived key (`iomr.teacher.keys.v1`,
+  saved at every export) and the dashboard shows "not graded" instead of a
+  false 0 when the key is missing, excluding those rows from statistics;
+  (3) the desktop export screen now states plainly that the OFFLINE
+  FALLBACK CANNOT FULLY PROTECT THE KEY: the printed Scan QR carries the
+  answer key inside its link, so the page must be handed out for the test,
+  kept with the papers and destroyed after marking. The Phase 1 Teacher
+  Mode relay sends sheets WITHOUT any key (phone never holds one).
 
 ## Open items for STOP GATE 1
 

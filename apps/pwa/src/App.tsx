@@ -198,6 +198,7 @@ export default function App(): React.ReactElement {
             <ReviewPage
               draftRef={scanDraftRef}
               keyRef={scanKeyRef}
+              withheld={scanKeyRef.current ? withheldTemplates.has(scanKeyRef.current.templateId) : false}
               onSaved={async (result) => {
                 await refresh();
                 setTab("results");
@@ -712,10 +713,13 @@ function startOcrLoad(setOcr: React.Dispatch<React.SetStateAction<OcrState>>): P
 function ReviewPage({
   draftRef,
   keyRef,
+  withheld,
   onSaved,
 }: {
   draftRef: { current: DraftState | null };
   keyRef: { current: AnswerKeyPayload | null };
+  /** releaseGrades "off": no correct/wrong verdict is shown on this screen (D-41). */
+  withheld: boolean;
   onSaved: (result: ScanResult) => Promise<void>;
 }): React.ReactElement {
   const t = useT();
@@ -847,7 +851,15 @@ function ReviewPage({
             const blank = crop ? crop.inkFraction <= 0.015 : true;
             const literal = overrides.short.get(tx.q) ?? draft.literals.get(tx.q) ?? "";
             const keyEntry = key.short.find((k) => k.q === tx.q);
-            const verdict = blank ? null : literal === "" ? null : gradeLiteral(literal, keyEntry?.answer ?? "").correct;
+            // D-41: with marks withheld (releaseGrades "off") the verdict is
+            // teacher-only — the student confirms the reading, never its mark.
+            const verdict = withheld
+              ? null
+              : blank
+                ? null
+                : literal === ""
+                  ? null
+                  : gradeLiteral(literal, keyEntry?.answer ?? "").correct;
             return (
               <div className="review-q" key={tx.q}>
                 <div>
@@ -1005,7 +1017,11 @@ function ResultsPage({
                       <td>
                         <button
                           onClick={() =>
-                            download(`iomr-result-${r.studentId.digits.join("") || "unknown"}.json`, resultToJson(r), "application/json")
+                            download(
+                              `iomr-result-${r.studentId.digits.join("") || "unknown"}.json`,
+                              resultToJson(r, (x) => withheldTemplates.has(x.templateId)),
+                              "application/json",
+                            )
                           }
                         >
                           {t.exportJson}
@@ -1016,9 +1032,20 @@ function ResultsPage({
                 </tbody>
               </table>
             </div>
-            <p className="muted">{t.exportNote}</p>
+            <p className="muted">
+              {results.some((r) => withheldTemplates.has(r.templateId)) ? t.exportNoteWithheld : t.exportNote}
+            </p>
             <div className="row" style={{ marginTop: "0.8rem" }}>
-              <button className="primary" onClick={() => download("iomr-results.csv", resultsToCsv(results), "text/csv")}>
+              <button
+                className="primary"
+                onClick={() =>
+                  download(
+                    "iomr-results.csv",
+                    resultsToCsv(results, true, (x) => withheldTemplates.has(x.templateId)),
+                    "text/csv",
+                  )
+                }
+              >
                 {t.exportCsv}
               </button>
             </div>

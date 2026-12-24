@@ -11,6 +11,8 @@ import {
 import { buildExport, defaultDraft, type AssessmentDraft, type ExportResult } from "./lib/assessment.js";
 import { checkPwaOnline, expandWindowForResults, isTauri, loadFonts, loadOrCreateSigningKeypair, nextKeyId, saveFile } from "./lib/platform.js";
 import { resultRowsFromJsonFiles, resultsToCsv } from "./lib/results.js";
+import { saveTeacherKeys } from "./lib/teacher-keys.js";
+import { needsTeacherKey } from "./lib/regrade.js";
 import {
   addResults,
   bucketize,
@@ -139,6 +141,9 @@ export default function App(): React.ReactElement {
       const fonts = await loadFonts();
       const out = await buildExport({ draft: { ...draft, spec: effectiveSpec }, signing: keypair, keyId: nextKeyId(), fonts, pwaUrl });
       setResult(out);
+      // D-41: archive the key so marks-withheld student exports (readings
+      // only) can be re-graded here at import time.
+      saveTeacherKeys({ templateId: effectiveSpec.templateId, mcqKeys: draft.mcqKeys, shortKeys: draft.shortKeys });
       await saveFile(out.filenames.sheet, out.sheetPdf);
       await saveFile(out.filenames.unlock, out.unlockPdf);
       await saveFile(out.filenames.scanQr, out.scanQrPdf);
@@ -335,6 +340,15 @@ export default function App(): React.ReactElement {
               <p className="muted">
                 Grades: <strong>{result.releaseGrades === "auto" ? "auto release — students see their score right after confirming" : "off — all details are saved here; you review and release marks"}</strong>
               </p>
+              {result.releaseGrades === "off" && (
+                <p className="muted">
+                  <strong>Key protection note:</strong> in Off mode the phone never shows or exports marks, but the printed
+                  Scan QR still carries the answer key inside its link — anyone holding that page can recover the marking
+                  key offline. Hand the Scan QR page out only for the test, keep it with the papers, and destroy it after
+                  marking. The offline fallback (.omrkey file, Unlock QR, JSON import) cannot fully protect the key; the
+                  Teacher Mode relay (upcoming) sends sheets without any key.
+                </p>
+              )}
               <p className="muted">
                 Scan QR payload {result.scanLinkBytes} bytes. Send the unlock fragment only over a channel you
                 control; the key opens the marking key.
@@ -785,6 +799,7 @@ interface AssessmentGroup {
   templateId: number;
   title: string;
   entries: StoredResultEntry[];
+  /** null when every entry is an ungraded reading (answer key missing, D-41) */
   stats: {
     count: number;
     mean: number | null;
@@ -794,7 +809,7 @@ interface AssessmentGroup {
     maxScore: number | null;
     percentages: number[];
     needsReview: number;
-  };
+  } | null;
 }
 
 function AssessmentPanel({
@@ -807,7 +822,7 @@ function AssessmentPanel({
   onDownloadCsv: (results: ScanResult[], name: string) => void;
 }): React.ReactElement {
   const s = group.stats;
-  const buckets = bucketize(s.percentages);
+  const buckets = s ? bucketize(s.percentages) : null;
   const difficulty = useMemo(() => questionDifficulty(group.entries), [group.entries]);
   const base = safeFilename(group.title.replace(/\s+/g, "-").toLowerCase());
 
@@ -824,6 +839,14 @@ function AssessmentPanel({
         </button>
       </div>
 
+      {!s && (
+        <p className="muted">
+          Statistics appear once results can be graded: generate or import this assessment's answer key on this
+          machine, then re-import the student JSON files.
+        </p>
+      )}
+      {s && (
+      <>
       <div className="stat-chips">
         <span className="stat"><strong>{s.count}</strong> result{s.count === 1 ? "" : "s"}</span>
         <span className="stat">mean <strong>{s.mean === null ? "-" : `${s.mean.toFixed(1)} %`}</strong></span>
@@ -833,7 +856,7 @@ function AssessmentPanel({
         {s.needsReview > 0 && <span className="stat warn-stat"><strong>{s.needsReview}</strong> need review</span>}
       </div>
 
-      <ScoreChart buckets={buckets} />
+      {buckets && <ScoreChart buckets={buckets} />}
 
       {difficulty.some((d) => d.answered > 0) && (
         <details className="dash-details">
@@ -851,6 +874,8 @@ function AssessmentPanel({
             ))}
           </div>
         </details>
+      )}
+      </>
       )}
 
       <div className="table-scroll">
@@ -871,12 +896,13 @@ function AssessmentPanel({
               const r = e.result;
               const pct = r.score.max > 0 ? Math.round((r.score.total / r.score.max) * 100) : null;
               const sid = r.studentId.digits.map((d) => (d === null ? "?" : String(d))).join("") || "?";
+              const keyNeeded = needsTeacherKey(r);
               return (
                 <tr key={e.id}>
                   <td>{sid}{r.studentId.uncertain ? " (uncertain)" : ""}</td>
                   <td>{r.section.digits.map((d) => (d === null ? "?" : String(d))).join("") || "?"}</td>
-                  <td>{r.score.total}/{r.score.max}</td>
-                  <td>{pct === null ? "-" : `${pct} %`}</td>
+                  <td>{keyNeeded ? <span className="muted">not graded — import or generate this assessment's key on this machine</span> : `${r.score.total}/${r.score.max}`}</td>
+                  <td>{keyNeeded ? "-" : pct === null ? "-" : `${pct} %`}</td>
                   <td>{r.reviewCount}</td>
                   <td className="dash-date">{r.gradedAt.replace("T", " ").slice(0, 19)}</td>
                   <td>

@@ -23,8 +23,10 @@ them on paper in HB pencil, and marking runs entirely on-device.
   (≤ 40 MCQ, ≤ 6 parts) with a clear warning when a plan would not fit.
   A **release-grades setting** decides who sees marks: *auto* shows each
   student their score the moment they confirm the review screen; *off*
-  keeps marks teacher-only. Either way **every student detail is saved to
-  the desktop app**, where a results **dashboard** (per-assessment
+  keeps marks teacher-only — the phone shows no verdicts ("matches key"
+  included) and its exports carry readings only, which the desktop
+  re-grades with its archived answer key. Either way **every student detail
+  is saved to the desktop app**, where a results **dashboard** (per-assessment
   statistics, score-distribution chart, question difficulty, per-student
   table) lets the teacher review performance and download Excel-safe CSV
   files. After generating the test and answer files the layout expands
@@ -34,8 +36,9 @@ them on paper in HB pencil, and marking runs entirely on-device.
   by the bubble grader, handwritten short answers are read literally by an
   on-device recogniser and confirmed in a review-first UI before marks are
   recorded. With `releaseGrades: auto` the score screen appears right
-  after confirming; with the teacher-release setting the marks stay
-  withheld on the phone and reach the teacher through the exported JSON/CSV.
+  after confirming; with the teacher-release setting no verdict or score
+  appears on the phone and the exports carry readings only — the teacher's
+  desktop re-grades them with its own archived key.
 
 ### Why "general paper assessments", with IELTS-style as one template
 
