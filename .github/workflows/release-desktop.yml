@@ -86,42 +86,49 @@ jobs:
           # Literal tag: MSI/NSIS require numeric-only pre-release identifiers,
           # so the app version stays plain semver. Bump this line (and the
           # releaseName / releaseBody) for the next release.
-          tagName: desktop-v0.1.0
-          releaseName: "iOMR Teacher desktop v0.1.0"
+          tagName: desktop-v0.3.0-rc.1
+          releaseName: "iOMR Teacher desktop v0.3.0-rc.1"
           releaseBody: |
-            iOMR v0.1.0: the Smart OMR Assessment Suite for Teachers and
-            Students. Teacher desktop app (Tauri 2) plus the offline student
-            PWA at https://iomr.vercel.app
+            iOMR v0.3.0 pre-release (rc.1): Teacher Mode, two-up sheets, formal
+            Arabic — plus the offline student PWA at https://iomr.vercel.app
 
-            New in v0.1.0 (vs the earlier rc builds):
-            - Answer sheets redesigned after real IELTS answer-sheet practice:
-              a compact personal-details zone (Student ID and Section digit
-              grids on the left, name and college boxes stacked on the right,
-              template QR beside them), a clear rule separating personal
-              details from the test items, tighter question rows, and part 2
-              boxes placed right below the questions for economic use of the
-              page. 40 MCQ plus 4 written answers still fit one page on A4
-              and Letter.
-            - Handwritten (written) answers are now optional by default: the
-              sheet works as a pure multiple-choice form unless you add up to
-              4 written-answer boxes.
-            - Student PWA redesigned for phone portrait mode: bottom tab
-              navigation, larger touch targets and mobile-first cards.
-            - Student PWA instructions are now bilingual: English and Arabic
-              with full right-to-left layout, switchable at the top or in
-              Settings.
-            - Clearer wording everywhere; no em dashes in any user-facing
-              text, on the printed sheet or in the apps.
-            - Test sections (Reading, Listening, Vocabulary, up to 6 parts)
-              with professional over-limit warnings, per-part A-D / A-E
-              options and grouped answer keys (carried over from the rc).
-            - Fixed the "Unknown font format" error when generating a sheet.
+            New in v0.3.0-rc.1 (vs v0.2.0-rc.1 / v0.1.0):
+            - Teacher Mode: scan a whole class with one phone. One-time pairing
+              QR (signed, 2-minute expiry, carries the public sheet layout —
+              never the answer key), device gate (passkey or 6-digit PIN with
+              limited attempts and a 5-minute inactivity lock), batch scanning
+              with auto-capture when sharp and steady, duplicate suppression
+              and an offline queue. Submissions are encrypted to the desktop's
+              key; the relay stores ciphertext only and deletes on receipt
+              (24 h at the latest). The desktop grades with its archived key,
+              lists/revokes paired devices, imports a class-list CSV and shows
+              the results in the dashboard.
+            - One-time send consent: the phone shows a brief plain-language
+              consent card (three steps, encryption, deletion on receipt)
+              before anything is transmitted; scans made before agreeing stay
+              on the phone only, and sending then runs until the queue is
+              empty. The desktop shows a plain-language sending panel and
+              explains exactly what the relay does and does not store.
+            - Two-up sheets (layout v7): two complete half-page answer sheets
+              on one page (up to 20 questions, dashed cut line, marker ids
+              0–3 top / 4–7 bottom). An uncut page scans as two sheets, a cut
+              half scans on its own. Full-page sheets printed by v0.1.0/v0.2
+              remain readable — the layout hash prevents mixing.
+            - Release-grades control: with "release grades: off" the phone
+              shows no verdicts or scores and exports readings only; the
+              desktop re-grades them with its archived key.
+            - Formal Modern Standard Arabic across both apps: Arabic plural
+              rules, one glossary term per concept, RTL mixed-content review.
 
-            What it does overall: generate machine-readable OMR sheets (MCQ
-            + digit grids + section bands), export encrypted answer-key
-            bundles (.omrkey) and Unlock QR pages, and import scanned
-            results exported from the student PWA into a class CSV,
-            fully offline.
+            Known limits for this pre-release:
+            - The relay ships with an in-memory store for local use; a
+              production deployment needs durable storage configured by the
+              owner (docs/VERCEL-DEPLOY.md). Until a relay is configured,
+              nothing leaves your devices.
+            - Teacher Mode has been tested end-to-end in real Chromium against
+              a local relay and simulated sheets; a real-phone run over a
+              deployed relay is the recommended follow-up before a final
+              v0.3.0 release.
 
             Install notes:
             - Windows: SmartScreen may warn, the build is unsigned. Choose
@@ -129,7 +136,7 @@ jobs:
             - macOS: unsigned build, right-click and Open on first launch.
             - Linux: AppImage needs libfuse2 (preinstalled on most distros);
               .deb and .rpm packages are also provided.
-            - Sheets printed from versions older than v0.1.0 must be
-              reprinted: the layout hash changed with the new design.
+            - Two-up sheets require a fresh print from this version; full-page
+              sheets from v0.1.0/v0.2 stay scannable without reprinting.
           releaseDraft: false
           prerelease: true
