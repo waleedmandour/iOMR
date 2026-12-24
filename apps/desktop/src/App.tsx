@@ -13,16 +13,16 @@ import { checkPwaOnline, expandWindowForResults, isTauri, loadFonts, loadOrCreat
 import { resultRowsFromJsonFiles, resultsToCsv } from "./lib/results.js";
 import { saveTeacherKeys } from "./lib/teacher-keys.js";
 import { needsTeacherKey } from "./lib/regrade.js";
+import { bucketize, groupByTemplate, questionDifficulty, type StoredResultEntry } from "./lib/results-store.js";
 import {
-  addResults,
-  bucketize,
-  clearResultEntries,
-  groupByTemplate,
-  loadResultEntries,
-  questionDifficulty,
-  removeResultEntry,
-  type StoredResultEntry,
-} from "./lib/results-store.js";
+  addEntries,
+  clearEntries,
+  loadClassList,
+  loadEntries,
+  removeEntry,
+  type TeacherResultEntry,
+} from "./lib/results-db.js";
+import TeacherRelay from "./TeacherRelay.js";
 
 const LS_DRAFT = "iomr.teacher.draft";
 const LS_PWA_URL = "iomr.pwaUrl";
@@ -72,7 +72,13 @@ export default function App(): React.ReactElement {
   const [pwaUrl, setPwaUrl] = useState<string>(() => localStorage.getItem(LS_PWA_URL) || DEFAULT_PWA_URL);
   const [pwaStatus, setPwaStatus] = useState<{ online: boolean; detail: string } | null>(null);
   const [pwaChecking, setPwaChecking] = useState(false);
-  const [entries, setEntries] = useState<StoredResultEntry[]>(() => loadResultEntries());
+  const [entries, setEntries] = useState<TeacherResultEntry[]>([]);
+  const [classNames, setClassNames] = useState<Map<string, string>>(new Map());
+
+  useEffect(() => {
+    void loadEntries().then(setEntries);
+    void loadClassList().then(setClassNames);
+  }, []);
 
   useEffect(() => {
     localStorage.setItem(LS_DRAFT, JSON.stringify(draft));
@@ -364,10 +370,20 @@ export default function App(): React.ReactElement {
 
       <section className="card">
         <h2><span className="step">4</span> Results &amp; dashboard</h2>
+        <TeacherRelay
+          spec={effectiveSpec}
+          keypairEd25519={keypair}
+          onResultsChanged={(merged) => {
+            setEntries(merged);
+          }}
+          onError={(msg) => setError(msg)}
+        />
+        <hr style={{ margin: "1rem 0", border: "none", borderTop: "1px solid #dbe4ee" }} />
         <Dashboard
           entries={entries}
           setEntries={setEntries}
           onImportError={(msg) => setError(msg)}
+          classNames={classNames}
         />
       </section>
 
@@ -714,10 +730,12 @@ function Dashboard({
   entries,
   setEntries,
   onImportError,
+  classNames,
 }: {
-  entries: StoredResultEntry[];
-  setEntries: (e: StoredResultEntry[]) => void;
+  entries: TeacherResultEntry[];
+  setEntries: (e: TeacherResultEntry[]) => void;
   onImportError: (msg: string) => void;
+  classNames: Map<string, string>;
 }): React.ReactElement {
   const groups = useMemo(() => groupByTemplate(entries), [entries]);
   const allResults = useMemo<ScanResult[]>(() => entries.map((e) => e.result), [entries]);
@@ -725,7 +743,7 @@ function Dashboard({
   const importFiles = async (files: FileList): Promise<void> => {
     try {
       const parsed = await resultRowsFromJsonFiles(files);
-      const { entries: merged } = addResults(parsed.results);
+      const { entries: merged } = await addEntries(parsed.results, { source: "student" });
       setEntries(merged);
     } catch (e) {
       onImportError(String((e as Error).message));
@@ -769,8 +787,7 @@ function Dashboard({
             <button
               className="ghost"
               onClick={() => {
-                clearResultEntries();
-                setEntries([]);
+                void clearEntries().then(() => setEntries([]));
               }}
             >
               Clear saved results
@@ -786,8 +803,9 @@ function Dashboard({
           <AssessmentPanel
             key={g.templateId}
             group={g}
-            onDeleteRow={(id) => setEntries(removeResultEntry(id))}
+            onDeleteRow={(id) => void removeEntry(id).then(setEntries)}
             onDownloadCsv={downloadCsv}
+            classNames={classNames}
           />
         ))
       )}
@@ -798,7 +816,7 @@ function Dashboard({
 interface AssessmentGroup {
   templateId: number;
   title: string;
-  entries: StoredResultEntry[];
+  entries: TeacherResultEntry[];
   /** null when every entry is an ungraded reading (answer key missing, D-41) */
   stats: {
     count: number;
@@ -816,15 +834,29 @@ function AssessmentPanel({
   group,
   onDeleteRow,
   onDownloadCsv,
+  classNames,
 }: {
   group: AssessmentGroup;
   onDeleteRow: (id: string) => void;
   onDownloadCsv: (results: ScanResult[], name: string) => void;
+  classNames: Map<string, string>;
 }): React.ReactElement {
   const s = group.stats;
   const buckets = s ? bucketize(s.percentages) : null;
   const difficulty = useMemo(() => questionDifficulty(group.entries), [group.entries]);
   const base = safeFilename(group.title.replace(/\s+/g, "-").toLowerCase());
+  // Student IDs that ALSO have a teacher scan: the teacher scan is primary,
+  // the student one stays flagged (duplicate policy, v0.3 brief)
+  const teacherIds = useMemo(() => {
+    const set = new Set<string>();
+    for (const e of group.entries) {
+      if (e.source === "teacher") {
+        const id = e.result.studentId.digits.map((d) => (d === null ? "?" : String(d))).join("");
+        if (id !== "?") set.add(id);
+      }
+    }
+    return set;
+  }, [group.entries]);
 
   return (
     <div className="dash-assessment">
@@ -899,13 +931,26 @@ function AssessmentPanel({
               const keyNeeded = needsTeacherKey(r);
               return (
                 <tr key={e.id}>
-                  <td>{sid}{r.studentId.uncertain ? " (uncertain)" : ""}</td>
+                  <td>
+                    {sid}
+                    {r.studentId.uncertain ? " (uncertain)" : ""}
+                    {e.source === "teacher" ? <span className="chip chip-ok">teacher scan</span> : teacherIds.has(sid) ? <span className="chip chip-neutral">student scan</span> : null}
+                    {classNames.get(sid) ? <span className="muted"> · {classNames.get(sid)}</span> : null}
+                  </td>
                   <td>{r.section.digits.map((d) => (d === null ? "?" : String(d))).join("") || "?"}</td>
                   <td>{keyNeeded ? <span className="muted">not graded — import or generate this assessment's key on this machine</span> : `${r.score.total}/${r.score.max}`}</td>
                   <td>{keyNeeded ? "-" : pct === null ? "-" : `${pct} %`}</td>
                   <td>{r.reviewCount}</td>
                   <td className="dash-date">{r.gradedAt.replace("T", " ").slice(0, 19)}</td>
                   <td>
+                    {e.answerImages && e.answerImages.length > 0 && (
+                      <details style={{ marginBottom: "0.2rem" }}>
+                        <summary style={{ cursor: "pointer", fontSize: "0.85em" }}>written answers ({e.answerImages.length})</summary>
+                        {e.answerImages.map((img) => (
+                          <img key={img.q} src={img.dataUrl} alt={`written answer Q${img.q}`} style={{ maxWidth: 220, display: "block", margin: "0.2rem 0", border: "1px solid #dbe4ee" }} />
+                        ))}
+                      </details>
+                    )}
                     <button className="icon-btn danger" title="Delete this result" onClick={() => onDeleteRow(e.id)} aria-label="Delete this result">✕</button>
                   </td>
                 </tr>
