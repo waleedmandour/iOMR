@@ -4,7 +4,8 @@
  * renderer and the scanner both consume the SAME manifest and never
  * recompute geometry. All coordinates are integers in micrometres.
  *
- * Layout v5 (IELTS-inspired compact header): title and instructions on top,
+ * Layout v6 (IELTS-inspired compact header; v6 adds the erase instruction —
+ * sheets printed with v5 or older must be reprinted): title and instructions on top,
  * a personal-details zone (Student ID and Section digit grids on the left,
  * name and college write-in boxes stacked on the right, template QR below
  * them), a solid separator rule, then the test items with named part bands.
@@ -426,7 +427,8 @@ export function computeLayout(spec: AssessmentSpec): ManifestBase {
   const title = safeTitle(spec.title);
   const sFirst = spec.mcqCount + 1;
   const sLast = spec.mcqCount + nShort;
-  const instr1 = "Use an HB pencil only. Write your name and college in BLOCK CAPITALS.";
+  const instr1 =
+    "Use an HB pencil only. Write your name and college in BLOCK CAPITALS. To change an answer, erase it completely.";
   const instr2 = `Questions 1-${spec.mcqCount}: shade ONE bubble completely per question.`;
   const instr3 =
     nShort > 0
@@ -475,7 +477,7 @@ export function computeLayout(spec: AssessmentSpec): ManifestBase {
   const { releaseGrades: _releaseGrades, ...geometrySpec } = spec;
   void _releaseGrades;
   const manifest: ManifestBase = {
-    layoutVersion: 5,
+    layoutVersion: 6,
     app: APP.name,
     spec: { ...geometrySpec, title },
     page: { w: p.w, h: p.h, paper: spec.paper },

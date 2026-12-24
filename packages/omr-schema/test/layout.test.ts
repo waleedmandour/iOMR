@@ -117,16 +117,20 @@ describe("computeLayout", () => {
   });
 
   it("centres every digit write-box on its bubble column (owner fix 2026-12)", () => {
-    const m = computeLayout(FIXTURE);
-    const digitBubbles = m.bubbles.filter((b) => b.kind === "digit");
-    for (const wb of m.digitWriteBoxes) {
-      const bubbles = digitBubbles.filter(
-        (b) => b.kind === "digit" && b.grid === wb.grid && b.col === wb.col,
-      );
-      expect(bubbles.length).toBeGreaterThan(0);
-      const cx = bubbles[0].cx;
-      const boxCenter = wb.rect[0] + wb.rect[2] / 2;
-      expect(boxCenter).toBe(cx); // square sits exactly above the bubble column
+    for (const paper of ["A4", "Letter"] as const) {
+      const m = computeLayout({ ...FIXTURE, paper });
+      const digitBubbles = m.bubbles.filter((b) => b.kind === "digit");
+      for (const wb of m.digitWriteBoxes) {
+        const bubbles = digitBubbles.filter(
+          (b) => b.kind === "digit" && b.grid === wb.grid && b.col === wb.col,
+        );
+        expect(bubbles.length).toBeGreaterThan(0);
+        const cx = bubbles[0].cx;
+        // all ten bubbles in the column share the same cx
+        expect(bubbles.every((b) => b.cx === cx)).toBe(true);
+        const boxCenter = wb.rect[0] + wb.rect[2] / 2;
+        expect(boxCenter).toBe(cx); // square sits exactly above the bubble column
+      }
     }
   });
 
@@ -134,7 +138,13 @@ describe("computeLayout", () => {
     const m = computeLayout(FIXTURE);
     const instr1 = m.textBlocks.find((t) => t.id === "instr1");
     expect(instr1?.text).toMatch(/HB pencil/i);
+    expect(instr1?.text).toMatch(/erase it completely/i);
     expect(instr1?.text).not.toMatch(/black or dark blue pen/i);
+  });
+
+  it("layout is version 6 (erase instruction changed the sheet)", () => {
+    expect(computeLayout(FIXTURE).layoutVersion).toBe(6);
+    expect(computeLayout({ ...FIXTURE, paper: "Letter" }).layoutVersion).toBe(6);
   });
 
   it("strips releaseGrades from the manifest so the hash stays geometry-only", async () => {

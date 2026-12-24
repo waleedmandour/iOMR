@@ -43,5 +43,5 @@
       ]
     }
   ],
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+  "rewrites": [{ "source": "/((?!models/|ort/|vendor/|sw\\.js$).*)", "destination": "/index.html" }]
 }

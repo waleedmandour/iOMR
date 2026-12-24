@@ -57,6 +57,25 @@ carry zero silent-corruption risk (audit §7.5).
   dataset-composition-dependent; `autoAcceptFalseDiscovery =
   P(written != key | AUTO_CORRECT)` replaces it.
 
+## 3a. Bubbles: faint or partly erased pencil marks (D-40, provisional)
+
+The sheet instruction is HB pencil only (D-39), but the bubble thresholds
+were tuned on pen ink: a pixel is ink below 0.6 x local paper brightness and
+a bubble counts as marked at fill >= 0.4 (FILL_MARKED_THRESHOLD). A light
+pencil mark or a leftover erasure shadow often lands between those bands and
+was silently recorded as a **confident blank**.
+
+New rule: a bubble with fill >= FILL_FAINT_THRESHOLD (0.15) but below the
+marked threshold is "faint or partly erased". It is **never** counted as
+marked (no guessing) and never silently dropped: the question (or digit
+column) goes to REVIEW, and the student's review screen shows a
+"faint or partly erased" chip so the mark can be resolved deliberately.
+
+The 0.15 boundary is provisional. Calibrate with real HB sheets and at
+least three phones per docs/HB-CALIBRATION-PROTOCOL.md before treating the
+band as stable; log light-mark, erasure and graphite-glare cases from the
+Stage B print-photograph rounds against it.
+
 ## 4. Candidate set (Phase 1 grader)
 
 Key + UK/US variants + the greedy literal + beam N-best hypotheses + edit-1

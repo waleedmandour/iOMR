@@ -57,9 +57,10 @@ fixture then consumes the exported manifest instead of owning geometry.
 
 - Every printed element keeps **≥ 6 mm** printer margin (audit C-03:
   4.4 mm footers clip on common office printers).
-- Instructions must state: fill convention ("Use an HB pencil only", fill
-  ONE bubble completely - owner decision 2026-12, replacing the earlier
-  pen convention), which items are bubbles vs handwritten boxes, and the
+- Instructions must state: fill convention ("Use an HB pencil only. Write
+  your name and college in BLOCK CAPITALS. To change an answer, erase it
+  completely." — layout v6 wording, D-39; supersedes the earlier pen
+  convention), which items are bubbles vs handwritten boxes, and the
   word-limit convention for write-in answers
   ("NO MORE THAN TWO WORDS AND/OR A NUMBER").
 - Each digit write-box is horizontally centred on its bubble column

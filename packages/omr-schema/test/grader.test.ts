@@ -11,6 +11,7 @@ import {
   scoreAnswers,
   variantsOfKey,
   BLANK_INK_THRESHOLD,
+  FILL_FAINT_THRESHOLD,
   FILL_MARKED_THRESHOLD,
 } from "../src/grader.js";
 import type { BubbleWindow } from "../src/grader.js";
@@ -89,6 +90,46 @@ describe("question and digit decision rules", () => {
     expect(none.digit).toBeNull();
     const double = decideDigit(1, gradeBubbles(rows.map((w, i) => window(i === 3 || i === 7 ? 0.9 : 0.02))));
     expect(double.uncertain).toBe(true);
+  });
+});
+
+describe("faint or partly erased pencil marks (provisional thresholds)", () => {
+  const letters = ["A", "B", "C", "D"];
+
+  it("a faint bubble is not marked but is flagged", () => {
+    const graded = gradeBubbles([window(0.02), window(0.25), window(0.03), window(0.02)]);
+    expect(graded[1].marked).toBe(false); // never guessed
+    expect(graded[1].faint).toBe(true);
+    expect(graded[0].faint).toBe(false);
+  });
+
+  it("a faint-only row goes to REVIEW instead of a confident blank", () => {
+    const outcome = decideQuestion(4, letters, gradeBubbles([window(0.02), window(0.25), window(0.03), window(0.02)]));
+    expect(outcome.zone).toBe("REVIEW");
+    expect(outcome.markedOptions).toEqual([]);
+  });
+
+  it("a faint bubble next to a confident mark keeps the mark but forces REVIEW", () => {
+    const outcome = decideQuestion(5, letters, gradeBubbles([window(0.9), window(0.25), window(0.02), window(0.02)]));
+    expect(outcome.zone).toBe("REVIEW");
+    expect(outcome.markedOptions).toEqual(["A"]);
+  });
+
+  it("a faint digit forces the column to review", () => {
+    const rows = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => window(i === 2 ? 0.25 : 0.02));
+    const out = decideDigit(3, gradeBubbles(rows));
+    expect(out.uncertain).toBe(true);
+  });
+
+  it("confident marks are unaffected by the faint threshold", () => {
+    const outcome = decideQuestion(6, letters, gradeBubbles([window(0.02), window(0.9), window(0.02), window(0.02)]));
+    expect(outcome.zone).toBe("AUTO_CONFIRMED");
+    expect(outcome.markedOptions).toEqual(["B"]);
+  });
+
+  it("threshold ordering holds", () => {
+    expect(FILL_FAINT_THRESHOLD).toBeGreaterThan(0);
+    expect(FILL_FAINT_THRESHOLD).toBeLessThan(FILL_MARKED_THRESHOLD);
   });
 });
 

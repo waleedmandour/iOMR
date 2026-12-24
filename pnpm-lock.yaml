@@ -51,6 +51,9 @@ importers:
       '@vitejs/plugin-react':
         specifier: 5.1.4
         version: 5.1.4(vite@8.4.4(@types/node@24.19.5)(terser@5.51.4))
+      playwright:
+        specifier: 1.66.1
+        version: 1.66.1
       typescript:
         specifier: 7.1.2
         version: 7.1.2

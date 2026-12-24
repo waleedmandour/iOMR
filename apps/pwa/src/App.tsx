@@ -56,6 +56,15 @@ export default function App(): React.ReactElement {
     storeLang(lang);
   }, [lang]);
 
+  // A cached handwriting model loads automatically on boot (silent, no
+  // download is ever started on its own — the Settings button stays the
+  // only path to fetch the ~96 MB bundle).
+  useEffect(() => {
+    void isModelCached().then((cached) => {
+      if (cached) void startOcrLoad(setOcr);
+    });
+  }, []);
+
   const refresh = useCallback(async () => {
     setBundles(await listBundles());
     setSessions(await listSessions());
@@ -626,6 +635,80 @@ async function runOcr(crops: Array<{ index: number; q: number; w: number; h: num
   });
 }
 
+/** Model files that must be present in Cache Storage for an offline load. */
+const MODEL_CACHE_PROBES = [
+  "/models/Xenova/trocr-small-handwritten/config.json",
+  "/models/Xenova/trocr-small-handwritten/tokenizer.json",
+  "/models/Xenova/trocr-small-handwritten/onnx/encoder_model_quantized.onnx",
+  "/models/Xenova/trocr-small-handwritten/onnx/decoder_model_merged_quantized.onnx",
+];
+
+/**
+ * True when every required model file is already in Cache Storage (the
+ * transformers.js file cache and/or the service-worker runtime cache).
+ * Used to auto-load a model the student already downloaded — the app used
+ * to forget a cached model after every reload because the ready flag lived
+ * in memory only. Never starts a download on its own.
+ */
+export async function isModelCached(): Promise<boolean> {
+  if (typeof caches === "undefined") return false;
+  try {
+    for (const name of await caches.keys()) {
+      const cache = await caches.open(name);
+      let all = true;
+      for (const probe of MODEL_CACHE_PROBES) {
+        if (!(await cache.match(new URL(probe, location.origin).href))) {
+          all = false;
+          break;
+        }
+      }
+      if (all) return true;
+    }
+  } catch {
+    /* private mode or storage restrictions — treat as not cached */
+  }
+  return false;
+}
+
+let ocrLoadInFlight = false;
+let ocrLoadPromise: Promise<void> | null = null;
+
+/**
+ * Load the handwriting model once (worker + progress → OcrState), shared by
+ * the Settings button and the automatic cached-model boot. Concurrent calls
+ * share one worker. Resolves when loading settles (ready or error).
+ */
+function startOcrLoad(setOcr: React.Dispatch<React.SetStateAction<OcrState>>): Promise<void> {
+  if (ocrLoadInFlight && ocrLoadPromise) return ocrLoadPromise;
+  ocrLoadInFlight = true;
+  ocrLoadPromise = new Promise<void>((resolve) => {
+    setOcr((s) => ({ ...s, error: null, progress: { stage: "starting", pct: 0 } }));
+    const worker = new OcrWorker();
+    const settle = (err: string | null): void => {
+      worker.terminate();
+      ocrLoadInFlight = false;
+      resolve();
+      if (err) setOcr((s) => (s.ready ? s : { ...s, progress: null, error: err }));
+    };
+    worker.onmessage = (ev: MessageEvent<import("./ocr.worker.js").OcrResponse>) => {
+      const msg = ev.data;
+      if (msg.type === "progress") {
+        setOcr((s) => ({ ...s, progress: { stage: msg.stage, pct: msg.total > 0 ? msg.loaded / msg.total : 0 } }));
+      } else if (msg.type === "ready") {
+        setOcr({ ready: true, progress: null, error: null });
+        settle(null);
+      } else if (msg.type === "ocr-error") {
+        settle(msg.detail);
+      }
+    };
+    worker.onerror = (e) => {
+      settle(String(e.message || "worker error"));
+    };
+    worker.postMessage({ type: "load", modelRoot: "/models" });
+  });
+  return ocrLoadPromise;
+}
+
 function ReviewPage({
   draftRef,
   keyRef,
@@ -726,6 +809,9 @@ function ReviewPage({
         {draft.questions.map((qq) => {
           const marked = overrides.mcq.get(qq.q) ?? qq.markedOptions;
           const zone = marked.length <= 1 ? "AUTO_CONFIRMED" : "REVIEW";
+          // the grader flagged this row REVIEW while nothing (or one faint
+          // mark) is selected: a faint or partly erased pencil mark
+          const faint = qq.zone === "REVIEW" && marked.length <= 1 && !overrides.mcq.has(qq.q);
           return (
             <div className="review-q" key={qq.q}>
               <div>
@@ -733,6 +819,7 @@ function ReviewPage({
                 <span className={`zone-chip ${zone === "REVIEW" ? "review" : "auto"}`}>
                   {zone === "REVIEW" ? t.chipReview : t.chipAuto}
                 </span>
+                {faint && <span className="zone-chip faint">{t.chipFaint}</span>}
               </div>
               <div className="opts">
                 {letters.map((opt) => (
@@ -1006,28 +1093,9 @@ function SettingsPage({
   const downloadModel = async (): Promise<void> => {
     if (busyRef.current) return;
     busyRef.current = true;
-    setOcr((s) => ({ ...s, error: null, progress: { stage: "starting", pct: 0 } }));
-    const worker = new OcrWorker();
-    worker.onmessage = (ev: MessageEvent<import("./ocr.worker.js").OcrResponse>) => {
-      const msg = ev.data;
-      if (msg.type === "progress") {
-        const pct = msg.total > 0 ? msg.loaded / msg.total : 0;
-        setOcr((s) => ({ ...s, progress: { stage: msg.stage, pct } }));
-      } else if (msg.type === "ready") {
-        setOcr({ ready: true, progress: null, error: null });
-        worker.terminate();
-        busyRef.current = false;
-      } else if (msg.type === "ocr-error") {
-        setOcr((s) => ({ ...s, progress: null, error: msg.detail }));
-        worker.terminate();
-        busyRef.current = false;
-      }
-    };
-    worker.onerror = (e) => {
-      setOcr((s) => ({ ...s, progress: null, error: String(e.message || "worker error") }));
-      busyRef.current = false;
-    };
-    worker.postMessage({ type: "load", modelRoot: "/models" });
+    // shared single-flight loader (also used by the cached-model auto-boot)
+    await startOcrLoad(setOcr);
+    busyRef.current = false;
   };
 
   const clearEverything = async (): Promise<void> => {

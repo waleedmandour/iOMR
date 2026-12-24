@@ -21,7 +21,7 @@ validated in spike 0.4) inside the adjacent standards:
 | Print scale | Always 100 % / "actual size"; scaling detection via printed fiducials | OMR industry practice (any rescaling breaks mark geometry) |
 | Bubble diameter | 4.2 mm (inner measuring disc 70 % radius) | inside the 3.2-5 mm range of common OMR forms; validated readable at ≥ 8 px/mm phone photos |
 | Bubble pitch | ≥ 7 mm horizontal, ≥ 6.5 mm vertical | industry practice; prevents stray-mark coupling between positions |
-| Filled mark | "Use a black or dark blue pen. Fill ONE bubble completely per question" printed on every sheet (unified wording, D-25) | candidate-facing convention (British Council test-day advice: black ink pen), see § 5 |
+| Filled mark | "Use an HB pencil only. Fill ONE bubble completely per question. To change an answer, erase it completely" printed on every sheet (D-25 superseded by D-39: HB pencil only, owner decision 2026-12) | school/OMR practice-test convention; the grader now also flags faint or partly erased pencil marks for review (D-40, provisional thresholds — see docs/HB-CALIBRATION-PROTOCOL.md) |
 | Corrections | Write-in areas: cross out with a single line, write beside — matching the official convention; bubbles have no correction convention (re-scan the sheet) | see § 5 |
 | Colour independence | No decoration may rely on colour; B/W photocopy survivability **measured**: filled/empty separation ≈ 1.00 at binarisation thresholds 120-210 (spike 0.4). (Traditional OMR "drop-out inks" are not used because we target phone cameras, not infrared OMR scanners.) | spike 0.4 measurements |
 | Quiet zones | ≥ 4 mm white around fiducials; QR quiet zone ≥ 4 modules | QR: ISO/IEC 18004 |
@@ -75,7 +75,7 @@ official sheet's fields and instructions):
 | Test date shaded day/month/year | supported as an optional shaded grid (template option) |
 | Answers on numbered lines 1-40, one per line | official sheets use *written lines*; iOMR's bubble grids and handwritten short-text boxes are a **deliberate design choice for automated practice marking** (stated in README), matching the master prompt's spec |
 | Spelling counts: a misspelled word scores zero | enforced by design: recognition is literal, no spell-correction in the grading path (D10); UK/US variant table expands keys only, never recognition output |
-| "Use a dark pen or pencil; fill completely" | same instruction printed on every sheet |
+| "Use an HB pencil only; fill completely; erase fully to change an answer" | same instruction printed on every sheet (layout v6) |
 | One A4 page per paper, two-column 1-20 / 21-40 | same two-column arrangement for 40-question sheets |
 
 Boundary: iOMR does **not** reproduce the official sheet's layout, content,

@@ -339,7 +339,10 @@ export default function App(): React.ReactElement {
                 Scan QR payload {result.scanLinkBytes} bytes. Send the unlock fragment only over a channel you
                 control; the key opens the marking key.
               </p>
-              <pre className="report">{result.bundleJson.slice(0, 1200)}</pre>
+              <p className="muted">
+                The encrypted bundle itself is the single source of truth — its full payload travels in the
+                saved <code>{result.filenames.bundle}</code> file, not on this screen.
+              </p>
             </div>
           </div>
         )}

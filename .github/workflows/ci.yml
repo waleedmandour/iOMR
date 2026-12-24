@@ -120,18 +120,34 @@ jobs:
       - name: Build teacher app web shell (Tauri frontend)
         run: pnpm --filter @iomr/desktop build
 
-      - name: PWA smoke — dist contains app shell, manifest and self-hosted model files
+      - name: PWA smoke — dist contains app shell, manifest, self-hosted model files and the full ORT runtime
         run: |
           test -f apps/pwa/dist/index.html
           test -f apps/pwa/dist/manifest.webmanifest
           test -f apps/pwa/dist/sw.js
           test -f apps/pwa/dist/models/Xenova/trocr-small-handwritten/onnx/encoder_model_quantized.onnx
           test -f apps/pwa/dist/vendor/zxing_reader.wasm
+          # ORT runtime copied at build time (scripts/copy-ort.mjs) — the
+          # asyncify pair is what transformers.js actually requests
+          test -f apps/pwa/dist/ort/ort-wasm-simd-threaded.asyncify.mjs
+          test -f apps/pwa/dist/ort/ort-wasm-simd-threaded.asyncify.wasm
+          test -f apps/pwa/dist/ort/ort-wasm-simd-threaded.mjs
+          test -f apps/pwa/dist/ort/ort-wasm-simd-threaded.wasm
 
       - name: "PWA e2e (real Chromium: bundle → unlock → scan → review → record)"
         run: |
           pnpm --filter @iomr/pwa exec playwright install chromium --with-deps
           pnpm --filter @iomr/pwa test:e2e
+
+      # the handwriting model must actually LOAD from the production build
+      # (guards the missing /ort asyncify runtime regression)
+      - name: "PWA e2e: OCR model load (real Chromium, production build)"
+        run: pnpm --filter @iomr/pwa test:e2e:ocr
+
+      # the teacher window must never overflow horizontally, before or after
+      # generating the files (guards the raw-JSON export dump regression)
+      - name: "Desktop e2e: no horizontal overflow before/after export (real Chromium)"
+        run: pnpm --filter @iomr/desktop test:e2e
 
       # supply chain on the workspace lockfile
       - name: npm audit (workspace)

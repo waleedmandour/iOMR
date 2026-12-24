@@ -219,6 +219,7 @@ table.results th { background: #eef3f8; }
 }
 .zone-chip.auto { background: #e2f3e9; color: var(--ok); }
 .zone-chip.review { background: #fdf0e2; color: var(--warn); }
+.zone-chip.faint { background: #fbf7d5; color: #8a6d00; border: 1px dashed #c9b23c; }
 
 .progressbar { height: 10px; background: #e8edf3; border-radius: 999px; overflow: hidden; }
 .progressbar > div { height: 100%; background: var(--ok); transition: width 0.2s; }

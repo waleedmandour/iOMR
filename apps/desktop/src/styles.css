@@ -34,10 +34,19 @@ body {
   line-height: 1.55;
 }
 
-main.app { max-width: 1020px; margin: 0 auto; padding: clamp(0.75rem, 3vw, 1.5rem); display: grid; gap: 1.1rem; }
-/* Every grid child may shrink below its min-content: the base64 ciphertext
-   in the report pre and long code strings otherwise force the whole grid
-   wider than the window (horizontal overflow after generation). */
+main.app {
+  max-width: 1020px;
+  margin: 0 auto;
+  padding: clamp(0.75rem, 3vw, 1.5rem);
+  display: grid;
+  /* explicit single track that cannot be widened by long unbreakable content
+     (the old raw-JSON export dump used to stretch the page to 6,614 px) */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.1rem;
+}
+/* Every grid child may shrink below its min-content: long code strings in
+   file lists and the hero wordmark otherwise force the whole grid wider
+   than the window (horizontal overflow after generation). */
 main.app > * { min-width: 0; }
 /* After generation the layout expands horizontally (owner request):
    the grid widens and the export panel splits into two columns. */
@@ -186,10 +195,6 @@ table.key tr.secDiv td {
 /* --- export results ------------------------------------------------------- */
 ul.files { margin: 0.6rem 0; padding-left: 1.2rem; }
 ul.files li { margin: 0.25rem 0; }
-pre.report {
-  background: #0e1f33; color: #d7e6f2; padding: 0.85rem; border-radius: 10px;
-  font-size: 0.75rem; overflow-x: auto; max-height: 300px;
-}
 .export-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.1rem; align-items: start; }
 @media (max-width: 900px) { .export-grid { grid-template-columns: 1fr; } }
 

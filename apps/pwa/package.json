@@ -6,12 +6,14 @@
   "type": "module",
   "description": "iOMR student PWA \u2014 offline-first on-device sheet marking with review-first UX",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc --noEmit -p tsconfig.json && vite build",
+    "dev": "node scripts/copy-ort.mjs && vite",
+    "build": "node scripts/copy-ort.mjs && tsc --noEmit -p tsconfig.json && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
-    "test:e2e": "node e2e/pwa.e2e.mjs"
+    "test:e2e": "node e2e/pwa.e2e.mjs",
+    "test:e2e:ocr": "node e2e/ocr-load.e2e.mjs",
+    "copy:ort": "node scripts/copy-ort.mjs"
   },
   "dependencies": {
     "@huggingface/transformers": "4.3.2",

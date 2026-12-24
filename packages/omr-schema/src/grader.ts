@@ -54,16 +54,31 @@ export function measureFill(win: BubbleWindow): MeasuredFill {
 /** A bubble counts as marked above this fill (empty ring ≈ 0.00–0.05). */
 export const FILL_MARKED_THRESHOLD = 0.4;
 
+/**
+ * A bubble at or above this fill but below FILL_MARKED_THRESHOLD is
+ * "faint or partly erased" (provisional threshold — see
+ * docs/HB-CALIBRATION-PROTOCOL.md; pencil marks are much lighter than the
+ * pen ink the original ROC assumed, and an erasure leaves graphite residue).
+ * A faint bubble never counts as marked (no guessing) but flags its row for
+ * review instead of silently recording a confident blank.
+ */
+export const FILL_FAINT_THRESHOLD = 0.15;
+
 export interface GradedBubble {
   index: number;
   fill: number;
   marked: boolean;
+  /** Faint or partly erased mark: below the marked threshold, above the
+   * faint threshold. Sends the row to review (never auto-scored). */
+  faint: boolean;
 }
 
 export function gradeBubbles(windows: BubbleWindow[]): GradedBubble[] {
   return windows.map((w, index) => {
     const m = measureFill(w);
-    return { index, fill: m.fill, marked: m.ok && m.fill >= FILL_MARKED_THRESHOLD };
+    const marked = m.ok && m.fill >= FILL_MARKED_THRESHOLD;
+    const faint = m.ok && !marked && m.fill >= FILL_FAINT_THRESHOLD;
+    return { index, fill: m.fill, marked, faint };
   });
 }
 
@@ -77,12 +92,15 @@ export interface QuestionOutcome {
 /**
  * Question rule: 0 marks = a confident blank (AUTO_CONFIRMED), exactly one
  * mark = AUTO_CONFIRMED with that answer; ≥ 2 marks ⇒ uncertain ⇒ REVIEW,
- * never guessed. (The stricter 0-marks ⇒ review rule applies to IDENTIFIER
+ * never guessed. A faint or partly erased bubble also sends the row to
+ * REVIEW (a light pencil mark must never be recorded as a confident blank).
+ * (The stricter 0-marks ⇒ review rule applies to IDENTIFIER
  * digit grids only, D-21 — a blank identifier cannot be resolved.)
  */
 export function decideQuestion(q: number, letters: string[], bubbles: GradedBubble[]): QuestionOutcome {
   const marked = bubbles.filter((b) => b.marked);
-  const zone: Zone = marked.length <= 1 ? "AUTO_CONFIRMED" : "REVIEW";
+  const faint = bubbles.some((b) => b.faint);
+  const zone: Zone = marked.length > 1 || faint ? "REVIEW" : "AUTO_CONFIRMED";
   return {
     q,
     markedOptions: marked.map((b) => letters[b.index]),
@@ -98,10 +116,11 @@ export interface DigitOutcome {
   fills: number[];
 }
 
-/** Digit-grid rule (D-21): 0 or ≥ 2 shaded digits ⇒ uncertain ⇒ review. */
+/** Digit-grid rule (D-21): 0 or ≥ 2 shaded digits ⇒ uncertain ⇒ review;
+ * a faint or partly erased bubble also forces review. */
 export function decideDigit(col: number, bubbles: GradedBubble[]): DigitOutcome {
   const marked = bubbles.filter((b) => b.marked);
-  const uncertain = marked.length !== 1;
+  const uncertain = marked.length !== 1 || bubbles.some((b) => b.faint);
   return {
     col,
     digit: marked.length === 1 ? marked[0].index : null,

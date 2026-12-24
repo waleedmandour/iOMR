@@ -42,3 +42,4 @@ calib-preview-*.png
 
 # sandbox delivery folder (canonical copies live in docs/ and eval/)
 download/
+apps/pwa/public/ort/

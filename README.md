@@ -64,6 +64,13 @@ policy ([docs/HANDWRITING-POLICY.md](docs/HANDWRITING-POLICY.md)). No
 server, no telemetry, no image or text ever leaves the device; photos
 shared for debugging must pass an EXIF/GPS strip check first.
 
+> **Heads-up for the next release (layout v6):** the sheet now says
+> "Use an HB pencil only … To change an answer, erase it completely" and
+> the grader sends *faint or partly erased* pencil marks to review instead
+> of silently counting them as blanks. Because the sheet geometry changed,
+> **reprint any sheets made with an older version** — the scanner checks
+> the layout hash and will not mix layouts.
+
 ## Verified results (Phase 0 gates, measured — see [SPIKE-REPORT](docs/SPIKE-REPORT.md))
 
 | Gate | Result |

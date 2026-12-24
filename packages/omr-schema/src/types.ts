@@ -95,10 +95,11 @@ export type AssessmentSpec = z.infer<typeof assessmentSpecSchema>;
 export const optionLetters = ["A", "B", "C", "D", "E"] as const;
 export type OptionLetter = (typeof optionLetters)[number];
 
-/** Sheet manifest, layout version 5 (integer µm; IELTS-inspired compact
- * header with a separator rule and right-stacked personal boxes). */
+/** Sheet manifest, layout version 6 (integer µm; IELTS-inspired compact
+ * header with a separator rule and right-stacked personal boxes; v6 adds the
+ * erase instruction — sheets printed with v5 or older must be reprinted). */
 export const manifestSchema = z.object({
-  layoutVersion: z.literal(5),
+  layoutVersion: z.literal(6),
   app: z.literal("iOMR"),
   spec: assessmentSpecSchema,
   page: z.object({

@@ -330,6 +330,25 @@ by D-21's header block).
   replacing the black/dark-blue pen convention; goldens regenerated, layout
   contract §4 updated to match.
 
+- **D-39 HB pencil only + erase instruction (Claude brief, owner adopted
+  2026-12).** The sheet now reads "Use an HB pencil only. Write your name
+  and college in BLOCK CAPITALS. To change an answer, erase it completely."
+  (one instruction line, layout v6; supersedes the D-25 black/dark-blue pen
+  convention). The extra sentence changes the layout hash, so **sheets
+  printed with layout v5 or older must be reprinted** - the scanner compares
+  the layout hash and will not mix layouts. Docs updated: STANDARDS §1/§5,
+  LAYOUT-CONTRACT §4.
+- **D-40 Faint or partly erased marks go to review (provisional; Claude
+  brief, owner adopted 2026-12).** The grader was calibrated on pen ink:
+  a pixel counts as ink below 0.6 × local paper brightness and a bubble
+  counts as marked at fill ≥ 0.4, so a light HB pencil mark (or a leftover
+  erasure shadow) could be recorded as a **confident blank**. New provisional
+  band FILL_FAINT_THRESHOLD = 0.15 ≤ fill < 0.4: never counted as marked
+  (no guessing) but the row is sent to REVIEW, and the student's review
+  screen shows a "faint or partly erased" chip. Thresholds are provisional
+  until the HB calibration protocol (docs/HB-CALIBRATION-PROTOCOL.md) has
+  been run on real pencil sheets with at least three phones.
+
 ## Open items for STOP GATE 1
 
 See `docs/SPIKE-REPORT.md` (measured numbers vs bars, owner actions: three
