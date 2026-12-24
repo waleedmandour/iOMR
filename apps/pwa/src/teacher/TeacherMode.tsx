@@ -25,12 +25,15 @@ import {
   getAttemptState,
   getGateRecord,
   getOrCreateDeviceKeypair,
+  getSendConsent,
   getTeacherPairing,
   listOutbox,
   putAttemptState,
   putGateRecord,
   putTeacherPairing,
+  relayHost,
   setDeviceToken,
+  setSendConsent,
   type TeacherPairing,
 } from "./store.js";
 import {
@@ -48,6 +51,8 @@ import { beep, ScanSession, SHARPNESS_GATE, sharpness, StabilityTracker, vibrate
 import { useT } from "../i18n.js";
 
 type Phase = "loading" | "locked" | "setup" | "pair" | "ready";
+/** One-time send consent: loading → needed (card shown) → given, or dismissed for this visit. */
+type ConsentState = "loading" | "needed" | "given" | "dismissed";
 
 export default function TeacherMode(): React.ReactElement {
   const t = useT();
@@ -415,8 +420,25 @@ function BatchScan({ pairing, onUnpair }: { pairing: TeacherPairing; onUnpair: (
   const [rows, setRows] = useState<CapturedRow[]>([]);
   const [outboxCounts, setOutboxCounts] = useState({ waiting: 0, sent: 0 });
   const [online, setOnline] = useState(typeof navigator !== "undefined" ? navigator.onLine : true);
+  const [consent, setConsent] = useState<ConsentState>("loading");
   const spec = pairing.spec as AssessmentSpec | null;
   const specOk = Boolean(spec && spec.templateId && spec.mcqCount);
+  const host = relayHost(pairing.relayUrl) ?? pairing.relayUrl;
+
+  // One-time send consent, remembered per relay host: a new destination
+  // (re-pairing to a different relay) asks again, the same host never
+  // re-prompts while sending completes.
+  useEffect(() => {
+    void getSendConsent().then((c) => {
+      setConsent(c && c.host === host ? "given" : "needed");
+    });
+  }, [host]);
+
+  const agreeSend = async (): Promise<void> => {
+    await setSendConsent(host);
+    setConsent("given");
+    void flushOutbox().then(refreshOutbox); // send what is already queued
+  };
 
   const refreshOutbox = useCallback(async () => {
     const items = await listOutbox();
@@ -662,6 +684,22 @@ function BatchScan({ pairing, onUnpair }: { pairing: TeacherPairing; onUnpair: (
       <p className="muted">
         {t.teacherPairedAs(pairing.deviceName)} · {specOk ? `${spec!.title} (${spec!.templateId})` : t.teacherPairNoSpec}
       </p>
+      {consent === "needed" && (
+        <div className="consent-box" role="group" aria-label={t.teacherConsentTitle}>
+          <h3>{t.teacherConsentTitle}</h3>
+          <ol>
+            <li>{t.teacherConsentStep1}</li>
+            <li>{t.teacherConsentStep2(host)}</li>
+            <li>{t.teacherConsentStep3}</li>
+          </ol>
+          <p>{t.teacherConsentWhy}</p>
+          <div className="row">
+            <button className="primary" onClick={() => void agreeSend()}>{t.teacherConsentOk}</button>
+            <button className="ghost" onClick={() => setConsent("dismissed")}>{t.teacherConsentDecline}</button>
+          </div>
+        </div>
+      )}
+      {consent !== "given" && consent !== "loading" && <p className="warn" role="status">{t.teacherConsentPaused}</p>}
       <div className="row">
         {!running ? (
           <button className="primary" onClick={() => void startCamera()}>
@@ -673,7 +711,12 @@ function BatchScan({ pairing, onUnpair }: { pairing: TeacherPairing; onUnpair: (
         <button className="secondary" onClick={() => void captureCurrentFrame()}>
           {t.teacherCaptureNow}
         </button>
-        <button className="ghost" onClick={() => void flushOutbox().then(refreshOutbox)}>
+        <button
+          className="ghost"
+          disabled={consent !== "given"}
+          title={consent === "given" ? undefined : t.teacherConsentPaused}
+          onClick={() => void flushOutbox().then(refreshOutbox)}
+        >
           {t.teacherSendWaiting}
         </button>
         <button className="ghost" onClick={onUnpair}>

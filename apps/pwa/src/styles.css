@@ -264,3 +264,16 @@ a { color: inherit; }
 }
 .qchip.ok { background: #e8f7ee; border-color: #bfe6cf; color: #0a7d43; }
 .qchip.bad { background: #fdeceb; border-color: #f2c1be; color: #b3261e; }
+
+/* --- Teacher Mode one-time send-consent card -------------------------------- */
+.consent-box {
+  border: 1px solid var(--accent);
+  border-left-width: 4px;
+  border-radius: 10px;
+  background: #eef6f9;
+  padding: 0.8rem 1rem;
+  margin: 0.4rem 0 0.6rem;
+}
+.consent-box h3 { margin: 0 0 0.4rem; font-size: 1rem; }
+.consent-box ol, .consent-box p { margin: 0.3rem 0; font-size: 0.92rem; }
+.consent-box .row { margin-top: 0.6rem; }

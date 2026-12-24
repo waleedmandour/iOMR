@@ -41,6 +41,34 @@ export interface TeacherPairing {
 const GATE_KEY = "teacher.gate";
 const ATTEMPTS_KEY = "teacher.attempts";
 const PAIRING_KEY = "teacher.pairing";
+const CONSENT_KEY = "teacher.sendConsent";
+
+/**
+ * One-time send consent (plain-language card shown before anything is
+ * transmitted): recorded per RELAY HOST so a new destination asks again.
+ * Until a consent record matches the current pairing's relay host, the
+ * flusher refuses to send — scans stay in the on-device outbox only.
+ */
+export interface SendConsent {
+  host: string;
+  at: string;
+}
+
+export async function getSendConsent(): Promise<SendConsent | undefined> {
+  return (await settingsGet(CONSENT_KEY)) as SendConsent | undefined;
+}
+
+export async function setSendConsent(host: string): Promise<void> {
+  await settingsPut(CONSENT_KEY, { host, at: new Date().toISOString() });
+}
+
+export function relayHost(url: string): string | null {
+  try {
+    return new URL(url).host;
+  } catch {
+    return null;
+  }
+}
 
 export async function getTeacherPairing(): Promise<TeacherPairing | undefined> {
   return (await settingsGet(PAIRING_KEY)) as TeacherPairing | undefined;
@@ -108,13 +136,21 @@ export { listOutbox, pendingOutbox };
  * Flusher: sends every pending submission to the relay. Returns the
  * numbers for the UI. Failures keep the item queued with its last error;
  * the flusher backs off after the first failure until the next call.
+ *
+ * SEND CONSENT GATE: nothing leaves this device until the one-time
+ * consent card has been accepted for the current relay host. Scans made
+ * before that stay queued here (fully offline) — the consent card stays
+ * on screen and the flush starts automatically the moment they agree.
  */
 export async function flushOutbox(): Promise<{ sent: number; waiting: number; lastError: string | null }> {
   const pairing = await getTeacherPairing();
   const pending = await pendingOutbox();
   let sent = 0;
   let lastError: string | null = null;
-  if (pairing) {
+  const host = pairing ? relayHost(pairing.relayUrl) : null;
+  const consent = await getSendConsent();
+  const consented = Boolean(consent && host && consent.host === host);
+  if (pairing && consented) {
     const token = (await settingsGet("teacher.deviceToken")) as string | null;
     for (const item of pending) {
       try {

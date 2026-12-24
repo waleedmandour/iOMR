@@ -86,6 +86,13 @@ official score. Official IELTS scoring is unaffected by this project.
       locks after 5 minutes of inactivity. The desktop lists paired
       devices and can revoke any of them; revocation is immediate at the
       relay.
+    - **One-time send consent on the phone (v0.3):** nothing is transmitted
+      until the phone's Teacher Mode shows its send-consent message — what
+      is sent, to which relay host, encrypted to the desktop key, deleted
+      on receipt — and the operator agrees. The consent is remembered per
+      relay destination (a new destination asks again); scans made before
+      agreeing stay in the on-device outbox only, and sending then runs
+      automatically until the queue is empty.
     - **Provider and residency are owner decisions, deliberately open:**
       the shipped default stores nothing durable (production pair-starts
       are refused until a durable adapter is configured), so nothing can
