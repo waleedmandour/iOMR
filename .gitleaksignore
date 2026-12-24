@@ -1,0 +1,4 @@
+# False positive: RESULTS_KEY (aefdaaa) was the localStorage bucket NAME
+# "iomr.results.v1" (D-36), not a secret. Renamed to RESULTS_STORAGE_ID in
+# the next commit; the fingerprint suppresses the historical finding.
+aefdaaae4f3604a8996910384c672186b09c2d10:apps/desktop/src/lib/results-store.ts:generic-api-key:15
