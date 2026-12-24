@@ -6,7 +6,12 @@
  * time. Keys stay local (localStorage, same trust level as the draft).
  */
 
-const LS_TEACHER_KEYS = "iomr.teacher.keys.v1";
+/** Named ..._STORE, not ..._KEYS: gitleaks' generic-api-key rule flags
+ * variable names containing "key" even when the string is just a storage
+ * bucket name, not a secret (same false-positive family as the owner's
+ * RESULTS_STORAGE_ID rename, 2026-12). The bucket string itself is
+ * unchanged, so archived keys keep loading. */
+const LS_TEACHER_STORE = "iomr.teacher.keys.v1";
 
 export interface TeacherKeys {
   templateId: number;
@@ -30,7 +35,7 @@ function store(): KeyStore | null {
 
 function readAll(s: KeyStore): Record<string, TeacherKeys> {
   try {
-    const raw = s.getItem(LS_TEACHER_KEYS);
+    const raw = s.getItem(LS_TEACHER_STORE);
     if (!raw) return {};
     const parsed = JSON.parse(raw) as Record<string, TeacherKeys>;
     return parsed && typeof parsed === "object" ? parsed : {};
@@ -40,7 +45,7 @@ function readAll(s: KeyStore): Record<string, TeacherKeys> {
 }
 
 function writeAll(s: KeyStore, all: Record<string, TeacherKeys>): void {
-  s.setItem(LS_TEACHER_KEYS, JSON.stringify(all));
+  s.setItem(LS_TEACHER_STORE, JSON.stringify(all));
 }
 
 export function saveTeacherKeys(
