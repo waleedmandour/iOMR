@@ -1,21 +1,29 @@
 # PRIVACY
 
-Commitments that hold for both apps (v1 scope), stated so teachers and
-students can rely on them:
+Commitments that hold for both apps, stated so teachers and students can
+rely on them. Two modes exist since v0.3 — the STUDENT mode commitments
+are unchanged; TEACHER Mode adds a controlled, encrypted path described
+in §12:
 
-1. **No network exfiltration.** Photographs of answer sheets, handwritten
-   text, crops, model outputs and marks never leave the device. The student
-   PWA has no backend; the desktop app exports files the teacher chooses to
-   share.
+1. **No network exfiltration in student mode.** Photographs of answer
+   sheets, handwritten text, crops, model outputs and marks never leave
+   the device when a student scans their own paper. The student PWA has
+   no backend for this flow; the desktop app exports files the teacher
+   chooses to share.
 2. **No telemetry, no analytics, no crash reporting, no remote config**
    anywhere in either app. No secrets or API keys exist in the codebase.
+   The Teacher Mode relay is the one deliberate exception to "no network"
+   and it carries CIPHERTEXT ONLY (§12) — it receives no telemetry and
+   sends nothing back to the phone.
 3. **Recognition is on-device.** The TrOCR-small ONNX model is downloaded once
    (size and progress shown before the first download) and cached; afterwards
    scanning works fully offline. A self-hosted model URL may be configured by
    the operator — that download is still a one-way fetch of model weights.
 4. **Local storage is minimal.** Preferences, the model cache, imported key
-   bundles and nothing else, unless the user exports results. Both apps ship a
-   **“Clear all local data”** action.
+   bundles, Teacher Mode pairing data (device key, token, relay URL) and
+   the offline submission outbox, and nothing else, unless the user
+   exports results. Both apps ship a **“Clear all local data”** action
+   (clearing also removes pairing + outbox).
 5. **Handwritten free-text is never machine-read.** The candidate **name**
    and **college** boxes are cropped for the teacher’s eyes only; the
    recogniser never sees them.
@@ -59,3 +67,31 @@ students can rely on them:
 
 Student-side marking is **formative practice** — not tamper-proof and not an
 official score. Official IELTS scoring is unaffected by this project.
+
+12. **Teacher Mode (v0.3, opt-in, D-42).** When the teacher chooses to
+    scan a class stack with a paired phone:
+    - **What is sent:** ENCRYPTED readings of each sheet (bubble
+      selections, shaded digits, crops of handwritten answer boxes) and no
+      answer key, no verdicts and no scores. The ciphertext is addressed to
+      the teacher's own desktop key; the phone cannot read it back, and no
+      one else can read it at all.
+    - **The relay stores ciphertext only** and deletes each submission when
+      the desktop confirms receipt (ack) or after 24 h, whichever comes
+      first. It cannot decrypt, forge or replay submissions (device
+      signatures are verified by the desktop; identity mismatches are
+      rejected by both).
+    - **Entry is device-bound** (D-43): a one-time, 2-minute, single-use
+      pairing QR signed by the teacher's identity key; the phone then
+      unlocks Teacher Mode with a passkey or a limited-attempt PIN, and
+      locks after 5 minutes of inactivity. The desktop lists paired
+      devices and can revoke any of them; revocation is immediate at the
+      relay.
+    - **Provider and residency are owner decisions, deliberately open:**
+      the shipped default stores nothing durable (production pair-starts
+      are refused until a durable adapter is configured), so nothing can
+      leak by accident. Before enabling production, the owner must confirm
+      the provider (cost) and that storing encrypted submissions in the
+      chosen region meets institutional consent requirements (Oman).
+    - **Duplicates are kept, not overwritten:** if a student AND the
+      teacher submit for the same Student ID, both results are stored and
+      the teacher's scan is marked primary.

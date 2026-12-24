@@ -149,6 +149,14 @@ jobs:
       - name: "Desktop e2e: no horizontal overflow before/after export (real Chromium)"
         run: pnpm --filter @iomr/desktop test:e2e
 
+      # v0.3 Teacher Mode: pair a phone, scan a simulated sheet, see it
+      # graded on the desktop, export CSV (relay runs locally, same handler
+      # as the deployed function)
+      - name: "Teacher Mode relay e2e (pair → encrypted scan → desktop grading → CSV)"
+        run: |
+          pnpm --filter @iomr/desktop exec playwright install chromium --with-deps
+          pnpm --filter @iomr/desktop run test:e2e:teacher
+
       # supply chain on the workspace lockfile
       - name: npm audit (workspace)
         run: pnpm audit --prod || true

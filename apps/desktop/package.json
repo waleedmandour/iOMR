@@ -4,7 +4,7 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "description": "iOMR teacher desktop app — sheet generator, encrypted answer keys, unlock QR pages, results import (Tauri 2)",
+  "description": "iOMR teacher desktop app \u2014 sheet generator, encrypted answer keys, unlock QR pages, results import (Tauri 2)",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit -p tsconfig.json && vite build",
@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "test:e2e": "node e2e/overflow.e2e.mjs",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "test:e2e:teacher": "node e2e/teacher-mode.e2e.mjs"
   },
   "dependencies": {
     "@iomr/render": "workspace:*",
@@ -32,6 +33,7 @@
     "playwright": "1.66.1",
     "typescript": "7.1.2",
     "vite": "8.4.4",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "pngjs": "7.0.0"
   }
 }

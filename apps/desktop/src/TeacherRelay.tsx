@@ -239,6 +239,7 @@ export default function TeacherRelay({
       onResultsChanged(entries);
       await api(s.desktopToken, "ack", { ids: fresh.map((x) => x.id) }); // delete from the relay
       setReceived((n) => n + resultsToStore.length);
+      void refreshDevices(s); // a phone may have claimed since the last look
     }
     setLive((prev) => [...rows, ...prev].slice(0, 12));
   };

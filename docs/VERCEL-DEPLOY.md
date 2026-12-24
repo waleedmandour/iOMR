@@ -56,3 +56,40 @@ runtime-cached by the service worker after first download (D-9).
 
 Vercel → Project → Domains. The CSP is origin-agnostic (`self`), so no
 config change is needed.
+
+## Teacher Mode relay (v0.3)
+
+The relay ships WITH the PWA deployment: `api/relay.ts` is a Vercel
+serverless function that the desktop and the phone reach at
+`https://<your-pwa-host>/api/relay`. It is op-routed (pair-start,
+pair-claim, submit, poll, ack, devices, revoke) and holds **ciphertext
+only** — submissions are encrypted to the teacher's desktop key and the
+relay cannot read them (see docs/DECISIONS.md D-42/D-43).
+
+**Storage adapter — an explicit owner decision (do not skip).** The
+shipped default `IOMR_RELAY_STORAGE=memory` is per-lambda and local-only:
+production pair-starts are REFUSED (HTTP 503) so a misconfigured deploy
+cannot silently lose submissions. Before enabling Teacher Mode in
+production, implement the small `RelayStore` interface
+(`api/lib/relay-store.js`) for the chosen managed store and register it in
+`api/relay.ts`. Candidate free-tier-compatible options (all fit the
+interface; choice + region pending owner approval):
+
+| Option | Notes |
+| --- | --- |
+| Supabase (Postgres) | rows for pairings/devices/submissions; TTL sweep via cron or on-request purge |
+| Upstash Redis | keys with native TTL; simplest expiry story |
+| Vercel KV / Blob | same-hosint stack, regional pinning to verify |
+| Neon (Postgres) | serverless Postgres, regional endpoints |
+
+Requirements for ANY adapter: ciphertext only; delete on ack or 24 h;
+durable desktop-token → pairId mapping; device registry with revocation;
+region chosen to satisfy the institutional consent decision (Oman) — see
+docs/PRIVACY.md §12.
+
+**Post-deploy relay checks:**
+1. `POST /api/relay {"op":"none"}` → 400 unknown-op (handler alive).
+2. With the default adapter and a non-localhost Host, `pair-start` → 503
+   storage-unconfigured (expected until the adapter is configured).
+3. Desktop → Teacher Mode → set the relay URL to the deployment → pairing
+   QR → phone pairs → a scan lands on the dashboard.
