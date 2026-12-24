@@ -269,22 +269,31 @@ function pendingReviewCount(sessions: StoredSession[]): number {
 function Home({ onGo, unlockedCount }: { onGo: (tb: Tab) => void; unlockedCount: number }): React.ReactElement {
   const t = useT();
   return (
-    <section className="card">
-      <h2>{t.homeTitle}</h2>
-      <ol>
-        <li>{t.homeStep1}</li>
-        <li>{t.homeStep2}</li>
-        <li>{t.homeStep3}</li>
-        <li>{t.homeStep4}</li>
-      </ol>
-      <p className="muted">
-        {unlockedCount > 0 ? t.homeUnlocked(unlockedCount) : t.homeNoneUnlocked}
-      </p>
-      <div className="row">
-        <button className="primary" onClick={() => onGo("unlock")}>{t.homeStart}</button>
-        <button onClick={() => onGo("scan")}>{t.homeScan}</button>
-      </div>
-    </section>
+    <>
+      <section className="card">
+        <h2>{t.homeTitle}</h2>
+        <ol>
+          <li>{t.homeStep1}</li>
+          <li>{t.homeStep2}</li>
+          <li>{t.homeStep3}</li>
+          <li>{t.homeStep4}</li>
+        </ol>
+        <p className="muted">
+          {unlockedCount > 0 ? t.homeUnlocked(unlockedCount) : t.homeNoneUnlocked}
+        </p>
+        <div className="row">
+          <button className="primary" onClick={() => onGo("unlock")}>{t.homeStart}</button>
+          <button onClick={() => onGo("scan")}>{t.homeScan}</button>
+        </div>
+      </section>
+      <section className="card">
+        <h2>{t.homeTeacherTitle}</h2>
+        <p>{t.homeTeacherBody}</p>
+        <div className="row">
+          <button className="primary" onClick={() => onGo("teacher")}>{t.homeTeacherBtn}</button>
+        </div>
+      </section>
+    </>
   );
 }
 
