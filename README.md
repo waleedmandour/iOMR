@@ -178,6 +178,10 @@ check to pass before a merge lands.
 - [docs/iOMR-Teacher-Guide.pdf](docs/iOMR-Teacher-Guide.pdf) — two-page quick
   guide for teachers (create, print, scan, mark), also attached to the
   [desktop-v0.1.0 release](https://github.com/waleedmandour/iOMR/releases/tag/desktop-v0.1.0)
+- [docs/iOMR-Teacher-Guide-v0.3.pdf](docs/iOMR-Teacher-Guide-v0.3.pdf) — one-page
+  v0.3 guide: two-up sheets, Teacher Mode, marks-release and key protection
+- [docs/V0.3-REPORT.md](docs/V0.3-REPORT.md) — v0.3 report: what was tested
+  vs what still needs real phones and printed sheets
 - [docs/DECISIONS.md](docs/DECISIONS.md) — verified dependency versions/licences, decisions
 - [docs/STATUS.md](docs/STATUS.md) — done / in progress / blocked / next
 - [docs/SPIKE-REPORT.md](docs/SPIKE-REPORT.md) — Phase 0 numbers vs pass bars (audit-corrected)

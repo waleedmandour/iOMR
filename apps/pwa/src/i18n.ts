@@ -8,6 +8,17 @@ import { createContext, useContext } from "react";
 
 export type Lang = "en" | "ar";
 
+/**
+ * Arabic plural categories (Intl.PluralRules "ar"): zero, one, two, few
+ * (3-10), many (11-99), other (100+). One selector, used by every Arabic
+ * string that embeds a count — no more "one form for every number".
+ */
+const arPluralRules = new Intl.PluralRules("ar");
+export type ArCategory = ReturnType<typeof arPluralRules.select>;
+function arCategory(n: number): ArCategory {
+  return arPluralRules.select(n);
+}
+
 const en = {
   appTitle: "iOMR",
   appTag: "student marking · offline · on-device",
@@ -131,7 +142,7 @@ const en = {
   reviewNothingTitle: "Nothing to review",
   reviewNothingBody: "Scan a sheet first. Every reading is shown here before it is recorded.",
   reviewTitle: "Review: nothing is recorded until you confirm",
-  reviewZoneRules: "Zone rules: bubbles with exactly one (or zero) marks are auto-confirmed; double marks are flagged. Handwritten answers are ALWAYS review-first (D-26).",
+  reviewZoneRules: "How readings are graded: bubbles with exactly one (or zero) marks are auto-confirmed; double marks are flagged. Handwritten answers are ALWAYS review-first.",
   studentId: "Student ID",
   section: "Section",
   uncertainChip: "uncertain: tap digits",
@@ -174,7 +185,7 @@ const en = {
   scoreDismiss: "Hide this summary",
 
   settingsModelTitle: "Handwriting recogniser (offline model)",
-  settingsModelDesc: "TrOCR-small q8, ~64 MB, self-hosted with this app (no third-party server). Downloaded once, cached by the service worker, then fully offline (D-9).",
+  settingsModelDesc: "TrOCR-small q8, about 64 MB, self-hosted with this app (no third-party server). Downloaded once, cached by the app, then fully offline.",
   downloadModel: "Download model (~64 MB)",
   modelCached: "Model cached",
   clearTitle: "Clear all local data",
@@ -182,7 +193,7 @@ const en = {
   clearBtn: "Clear everything",
   allCleared: "All local data cleared.",
   aboutHeading: "About",
-  aboutText: "iOMR: privacy-first offline paper-assessment marking. Review-first marking (D-26); literal handwriting reading without spell correction (D-10). Not affiliated with or endorsed by IELTS, the British Council, IDP or Cambridge. Created by Dr. Waleed Mandour, 2026.",
+  aboutText: "iOMR: privacy-first offline paper-assessment marking. Review-first marking; literal handwriting reading without spell correction. Not affiliated with or endorsed by IELTS, the British Council, IDP or Cambridge. Created by Dr. Waleed Mandour, 2026.",
 
   footer: "No photo, text or report ever leaves this device. No server, no telemetry. Created by Dr. Waleed Mandour, 2026.",
 };
@@ -191,21 +202,21 @@ export type Dict = typeof en;
 
 const ar: Dict = {
   appTitle: "iOMR",
-  appTag: "تصحيح الطالب · دون اتصال · على الجهاز",
+  appTag: "تصحيح أوراق الإجابة · دون اتصال · على الجهاز",
   langName: "العربية",
   otherLangName: "English",
   langHeading: "اللغة",
 
   tabHome: "الرئيسية",
   tabUnlock: "فتح التصحيح",
-  tabScan: "المسح",
+  tabScan: "المسح الضوئي",
   tabReview: "المراجعة",
   tabResults: "النتائج",
-  tabSettings: "الإعدادات",
   tabTeacher: "وضع المعلم",
+  tabSettings: "الإعدادات",
 
   teacherTitle: "وضع المعلم: مسح صف كامل",
-  teacherSubtitle: "اربط هذا الهاتف بتطبيق المعلم على الحاسوب مرة واحدة، ثم امسح رزمة أوراق الإجابة. الهاتف لا يحمل مفتاح الإجابات إطلاقاً - التصحيح يجري على الحاسوب. تُرسَل القراءات مشفّرة بمفتاح حاسوبك، ويحتفظ الوسيط بالنص المشفر فقط ويحذفه عند تأكيد الاستلام.",
+  teacherSubtitle: "اربط هذا الهاتف بتطبيق المعلم على الحاسوب مرة واحدة، ثم امسح رزمة أوراق الإجابة ضوئياً. الهاتف لا يحمل مفتاح الإجابات إطلاقاً - التصحيح يجري على الحاسوب. تُرسَل القراءات مشفّرة بمفتاح حاسوبك، ويحتفظ الوسيط بالنص المشفر فقط ويحذفه عند تأكيد الاستلام.",
   teacherLockedInactivity: "أُقفل وضع المعلم بعد 5 دقائق من عدم النشاط. افتحه للمتابعة.",
   teacherGateIntro: "احمِ وضع المعلم على هذا الجهاز. استخدم مفتاح المرور (بصمة أو وجه) عند توفره، أو رقمًا سريًا من 6 أرقام. تؤدي المحاولات الخاطئة إلى قفل مؤقت.",
   teacherUsePasskey: "استخدام مفتاح المرور (بصمة / وجه)",
@@ -225,7 +236,7 @@ const ar: Dict = {
   teacherPairFailed: (m: string): string => `فشل الارتباط: ${m}`,
   teacherPairNoSpec: "لا يحمل هذا الارتباط تخطيط الورقة. أنشئ رمز ارتباط جديد على الحاسوب.",
   teacherPairedAs: (name: string): string => `مرتبط: ${name}`,
-  teacherStartCamera: "بدء المسح",
+  teacherStartCamera: "بدء مسح الأوراق",
   teacherStopCamera: "إيقاف",
   teacherCaptureNow: "التقاط الآن",
   teacherSendWaiting: "إرسال المعلّق الآن",
@@ -233,38 +244,67 @@ const ar: Dict = {
   teacherLive: (pxmm: string): string => `جارٍ القراءة (${pxmm} بكسل/مم)`,
   teacherBlurry: "ثبّت اليد - الوضوح منخفض",
   teacherShowAllCorners: "أظهر مربعات الزوايا الأربعة",
-  teacherTooFar: "اقترب أكثر - الدوائر صغيرة جدًا لقراءتها موثوقة.",
-  teacherDuplicate: (id: string): string => `رقم الطالب ${id} مُسَح سابقاً - تم تجاهل الورقة.`,
+  teacherTooFar: "اقترب أكثر - الدوائر صغيرة جدًا لقراءتها قراءةً موثوقة.",
+  teacherDuplicate: (id: string): string => `رقم الطالب ${id} أُمسح مسبقاً - تم تجاهل الورقة.`,
   teacherCameraFailed: (m: string): string => `تعذر تشغيل الكاميرا: ${m}. اسمح بالوصول إلى الكاميرا وحاول مجدداً.`,
   teacherPhotoInput: "مسح صورة بدلاً من الكاميرا (يعمل مع الصور المطبوعة أيضاً)",
   teacherPhotoFailed: (m: string): string => `تعذرت قراءة الصورة: ${m}`,
-  teacherCaptured: (n: number): string => `تم التقاط ${n}`,
+  teacherCaptured: (n: number): string => {
+    const c = arCategory(n);
+    if (c === "one") return "أُمسحت ورقة واحدة";
+    if (c === "two") return "أُمسحت ورقتان";
+    return `عدد الأوراق الممسوحة: ${n}`;
+  },
   teacherLastId: (id: string): string => `آخر رقم طالب: ${id}`,
-  teacherSessionCount: (n: number): string => `المُلتقط في هذه الجلسة: ${n}`,
+  teacherSessionCount: (n: number): string => {
+    const c = arCategory(n);
+    if (c === "zero") return "لم تُمسح أي ورقة في هذه الجلسة";
+    if (c === "one") return "أُمسحت ورقة واحدة في هذه الجلسة";
+    if (c === "two") return "أُمسحت ورقتان في هذه الجلسة";
+    return `عدد الأوراق الممسوحة في هذه الجلسة: ${n}`;
+  },
   teacherOnline: "متصل",
-  teacherOffline: "غير متصل - تُحفَظ عمليات الالتقاط على هذا الجهاز وتُرسل تلقائياً",
-  teacherWaiting: (n: number): string => `بانتظار الإرسال: ${n}`,
-  teacherSent: (n: number): string => `أُرسلت: ${n}`,
+  teacherOffline: "غير متصل - تُحفَظ عمليات المسح الضوئي على هذا الجهاز وتُرسل تلقائياً",
+  teacherWaiting: (n: number): string => {
+    const c = arCategory(n);
+    if (c === "zero") return "لا شيء بانتظار الإرسال";
+    if (c === "one") return "ورقة واحدة بانتظار الإرسال";
+    if (c === "two") return "ورقتان بانتظار الإرسال";
+    return `${n} أوراق بانتظار الإرسال`;
+  },
+  teacherSent: (n: number): string => {
+    const c = arCategory(n);
+    if (c === "zero") return "لم تُرسل أي ورقة بعد";
+    if (c === "one") return "أُرسلت ورقة واحدة";
+    if (c === "two") return "أُرسلت ورقتان";
+    return `عدد الأوراق المرسلة: ${n}`;
+  },
   teacherRowQueued: "في قائمة الإرسال",
   teacherRowDuplicate: "مكرر - تم التجاهل",
   teacherRowUncertain: "رقم غير مؤكد - مُعلَّم للمراجعة",
   teacherPrivacyNote: "ما يُرسَل: قراءات مشفّرة للورقة (الدوائر، الأرقام المظللة، صور الإجابات المكتوبة) إلى حاسوبك المرتبط، عبر وسيط يحتفظ بالنص المشفر فقط ويحذفه عند تأكيد الاستلام. لا يوجد مفتاح إجابات على هذا الهاتف، ولا تعود أي درجات إلى هنا.",
 
-  homeTitle: "صحّح ورقة الإجابة الورقية الخاصة بك",
+  homeTitle: "صحّح ورقة إجابتك الورقية",
   homeStep1: "اطلب من معلمك ملف مفتاح الإجابات (.omrkey) وصفحة رمز QR لفتح التصحيح.",
-  homeStep2: "افتح صفحة «فتح التصحيح»، واستورد الملف، ثم امسح رمز QR مرة واحدة. يُحفظ مفتاح التصحيح على هذا الجهاز فقط.",
-  homeStep3: "بعد الاختبار، صوّر ورقة الإجابة وافتح صفحة «المسح». تُقرأ الدوائر وشبكات الأرقام على الجهاز نفسه، وتُقرأ الإجابات المكتوبة بخط اليد حرفياً وتُعرض عليك للتأكيد.",
+  homeStep2: "افتح صفحة «فتح التصحيح»، واستورد الملف، ثم امسح رمز QR ضوئياً مرة واحدة. يُحفظ مفتاح التصحيح على هذا الجهاز فقط.",
+  homeStep3: "بعد الاختبار، صوّر ورقة الإجابة وافتح صفحة «المسح الضوئي». تُقرأ الدوائر وشبكات الأرقام على الجهاز نفسه، وتُقرأ الإجابات المكتوبة بخط اليد حرفياً وتُعرض عليك للتأكيد.",
   homeStep4: "راجع كل شيء في صفحة «المراجعة» ثم صدّر النتيجة لمعلمك. لا يُسجَّل شيء دون أن تراه بنفسك.",
-  homeUnlocked: (n: number): string => `يوجد ${n} اختبار مفتوح على هذا الجهاز.`,
+  homeUnlocked: (n: number): string => {
+    const c = arCategory(n);
+    if (c === "one") return "يوجد اختبار واحد مفتوح على هذا الجهاز.";
+    if (c === "two") return "يوجد اختباران مفتوحان على هذا الجهاز.";
+    if (c === "few") return `توجد ${n} اختبارات مفتوحة على هذا الجهاز.`;
+    return `يوجد ${n} اختباراً مفتوحاً على هذا الجهاز.`;
+  },
   homeNoneUnlocked: "لا يوجد اختبار مفتوح بعد. ابدأ من صفحة «فتح التصحيح».",
   homeStart: "ابدأ: فتح التصحيح",
-  homeScan: "امسح ورقة ضوئياً",
+  homeScan: "مسح ورقة ضوئياً",
 
   importTitle: "1 · استورد ملف مفتاح الإجابات (.omrkey)",
   importHint: "الملف مشفّر، ولا يمكن قراءة أي شيء فيه حتى يحمل هذا الجهاز مفتاح الفتح.",
-  qrTitle: "2 · امسح رمز QR لفتح التصحيح (صورة واحدة للصفحة المطبوعة)",
+  qrTitle: "2 · امسح رمز QR ضوئياً لفتح التصحيح (صورة واحدة للصفحة المطبوعة)",
   qrHint: "يحمل الرمز مفتاح الفتح، ويبقى المفتاح على هذا الجهاز.",
-  pendingBundles: (names: string): string => `ملفات بانتظار الرمز: ${names}`,
+  pendingBundles: (names: string): string => `ملفات بانتظار رمز QR: ${names}`,
   listTitle: "الاختبارات المفتوحة",
   thAssessment: "الاختبار",
   thTemplate: "القالب",
@@ -281,89 +321,89 @@ const ar: Dict = {
   noBundleYet: (n: number): string => `لا يوجد ملف مستورد للقالب ${n} بعد. استورد ملف .omrkey أولاً.`,
   unlockFailed: (msg: string): string => `فشل الفتح: ${msg}`,
   importedUnlocked: (n: number): string => `تم استيراد القالب ${n} وفتحه.`,
-  importedPending: (n: number): string => `تم استيراد ملف القالب ${n}. امسح الآن رمز QR لفتح التصحيح من صفحة «فتح التصحيح».`,
+  importedPending: (n: number): string => `تم استيراد ملف القالب ${n}. امسح رمز QR ضوئياً لفتح التصحيح من صفحة «فتح التصحيح».`,
   importFailed: (msg: string): string => `فشل الاستيراد: ${msg}`,
   noUnlockQrInPhoto: "لم يُعثر على رمز الفتح في تلك الصورة. صوّر صفحة الرمز كاملة من الأعلى مباشرة وأعد المحاولة.",
-  templateNoBundle: (n: number): string => `القالب ${n} ليس له ملف مستورد بعد. استورد ملف .omrkey أولاً ثم امسح مجدداً.`,
-  qrScanFailed: (msg: string): string => `فشل مسح الرمز: ${msg}`,
+  templateNoBundle: (n: number): string => `القالب ${n} ليس له ملف مستورد بعد. استورد ملف .omrkey أولاً ثم امسح ضوئياً مجدداً.`,
+  qrScanFailed: (msg: string): string => `فشل المسح الضوئي للرمز: ${msg}`,
   sigWarning: " (تحذير: التوقيع غير صالح)",
 
-  scanTitle: "امسح ورقة الإجابة الممتلئة",
+  scanTitle: "امسح ورقة الإجابة الممتلئة ضوئياً",
   scanStep1: "اختر الاختبار (المفتوح على هذا الجهاز):",
   chooseAssessment: "اختر اختباراً",
   scanStep2: "صوّر الورقة من الأعلى مباشرة: تظهر المربعات الداكنة الأربع في الزوايا، بإضاءة متساوية ودون ظلال.",
   pickAssessmentFirst: "اختر اختباراً أولاً (افتح واحداً من صفحة «فتح التصحيح»).",
   notUnlockedYet: "هذا القالب غير مفتوح بعد.",
-  manifestMissing: "ملف التخطيط مفقود. أعد استيراد ملف .omrkey (الملف يتضمن التخطيط).",
+  manifestMissing: "بيانات تخطيط الورقة مفقودة. أعد استيراد ملف .omrkey (الملف يتضمن التخطيط).",
   stageReadingPhoto: "جارٍ قراءة الصورة…",
   stageFindingMarkers: "جارٍ إيجاد علامات الزوايا…",
-  stageReadingHandwriting: "جارٍ قراءة الخط اليدوي…",
-  ocrNotReady: "مُعرّف الخط اليدوي غير منزّل بعد. أكمل الدوائر الآن، ونزّل النموذج من «الإعدادات»، ثم أعد المسح أو اكتب الإجابات في «المراجعة».",
-  scanFailed: (msg: string): string => `فشل المسح: ${msg}`,
+  stageReadingHandwriting: "جارٍ قراءة خط اليد…",
+  ocrNotReady: "أداة التعرّف على خط اليد غير منزّلة بعد. أكمل تعبئة الدوائر الآن، ونزّل النموذج من «الإعدادات»، ثم أعد المسح الضوئي أو اكتب الإجابات في «المراجعة».",
+  scanFailed: (msg: string): string => `فشل المسح الضوئي: ${msg}`,
   measured: (px: number): string => `الدقة ${px.toFixed(1)} بكسل/مم`,
-  bubbleGatePass: (n: number): string => `الدوائر: ناجحة (≥ ${n})`,
+  bubbleGatePass: (n: number): string => `الدوائر: مطابِقة (≥ ${n})`,
   bubbleGateFail: (n: number): string => `أقل من حد الدوائر (${n})`,
-  handwritingGatePass: (n: number): string => `الخط اليدوي: ناجح (≥ ${n})`,
-  handwritingGateFail: (n: number): string => `الخط اليدوي: غير كافٍ (≤ ${n})، تم تخطي المقاطع`,
-  ocrCardTitle: "مُعرّف الخط اليدوي",
-  ocrReady: "النموذج محفوظ على هذا الجهاز. قراءة الخط اليدوي تعمل دون اتصال.",
-  ocrHint: "تنزيل لمرة واحدة (~64 ميجابايت) من «الإعدادات». تصحيح الدوائر يعمل بدونه، وتُكتب الإجابات اليدوية في «المراجعة».",
+  handwritingGatePass: (n: number): string => `دقة خط اليد: مطابِقة (≥ ${n})`,
+  handwritingGateFail: (n: number): string => `دقة خط اليد: غير كافية (≤ ${n})، تم تخطي المقاطع`,
+  ocrCardTitle: "أداة التعرّف على خط اليد",
+  ocrReady: "النموذج محفوظ على هذا الجهاز. تعمل قراءة خط اليد دون اتصال.",
+  ocrHint: "تنزيل لمرة واحدة (~64 ميجابايت) من «الإعدادات». يعمل تصحيح الدوائر بدونه، وتُكتب الإجابات اليدوية في «المراجعة».",
 
-  reviewNothingTitle: "لا يوجد ما تتم مراجعته",
-  reviewNothingBody: "امسح ورقة أولاً. تُعرض كل قراءة هنا قبل تسجيلها.",
+  reviewNothingTitle: "لا شيء لمراجعته",
+  reviewNothingBody: "امسح ورقة ضوئياً أولاً. تُعرض كل قراءة هنا قبل تسجيلها.",
   reviewTitle: "مراجعة: لا يُسجَّل شيء حتى تؤكد",
-  reviewZoneRules: "قواعد المناطق: الدوائر ذات علامة واحدة (أو صفر) تُعتمد تلقائياً، والعلامتان تُبلَّغان للمراجعة. الإجابات المكتوبة بخط اليد تمر بالمراجعة دائماً (D-26).",
+  reviewZoneRules: "قواعد تصنيف القراءات: الدوائر ذات علامة واحدة (أو بلا علامة) تُعتمد تلقائياً، والعلامتان تُرفعان للمراجعة. الإجابات المكتوبة بخط اليد تمر بالمراجعة دائماً.",
   studentId: "رقم الطالب",
   section: "الشعبة",
   uncertainChip: "غير مؤكد: انقر الأرقام",
-  mcqTitle: (n: number): string => `أسئلة متعددة الخيارات (${n})`,
+  mcqTitle: (n: number): string => `أسئلة الاختيار من متعدد (${n})`,
   chipAuto: "تلقائي",
   chipReview: "مراجعة",
-  chipFaint: "خفيف أو ممحو جزئياً — راجعه مع المعلم",
+  chipFaint: "علامة خفيفة أو ممحوّة جزئياً - تحقق منها مع المعلم",
   handwrittenTitle: "الإجابات المكتوبة بخط اليد: أكّد القراءة الحرفية",
-  handwrittenHint: "لا تصحيح إملائي. ما تؤكده هو ما يُصحَّح (الإملاء الناقص يُحتسب خطأً، كما في الاختبار).",
+  handwrittenHint: "لا تصحيح إملائي. ما تؤكده هو ما يُصحَّح (يُحتسب الخطأ الإملائي إجابةً خاطئة، كما في الاختبار).",
   blankInk: (pct: string): string => `فارغة (حبر ${pct}%)`,
   matchesKey: "تطابق المفتاح",
   notMatchesKey: "لا يطابق المفتاح",
   typeAnswerPlaceholder: "اكتب الإجابة كما كُتبت",
   lowResPlaceholder: "الدقة منخفضة: اكتب ما كتبه الطالب",
   confirmAndSave: "تأكيد وتسجيل النتيجة",
-  savedHint: "تُحفظ على هذا الجهاز فقط؛ الصدّار من صفحة «النتائج».",
+  savedHint: "تُحفظ على هذا الجهاز فقط؛ ويمكن تصديرها من صفحة «النتائج».",
 
   resultsTitle: (n: number): string => `النتائج المسجّلة (${n})`,
-  resultsEmpty: "لا نتائج بعد. امسح ورقة وأكّدها أولاً.",
+  resultsEmpty: "لا توجد نتائج بعد. امسح ورقة ضوئياً وأكّدها أولاً.",
   thStudentId: "رقم الطالب",
   thSection: "الشعبة",
   thScore: "الدرجة",
   thReviewItems: "عناصر المراجعة",
   exportJson: "JSON",
   exportCsv: "تصدير CSV للمعلم",
-  exportNote: "ملفات JSON و CSV تتضمن دائماً الدرجات والإجابات كاملة - وهي الملفات التي يستوردها معلمك.",
+  exportNote: "ملفا JSON و CSV يتضمنان دائماً الدرجات والإجابات كاملة - وهما الملفان الذي يستوردهما معلمك.",
   exportNoteWithheld: "الاختبارات التي يحتجب معلمك درجاتها تُصدَّر بقراءاتك فقط (الإجابات وعلامات المراجعة، دون درجات)، ويعيد تطبيق المعلم تصحيحها بمفتاحه الخاص على جهازه.",
   scoreWithheld: "مُحتجَبة",
 
-  scanLinkUnlocked: (n: number): string => `الاختبار ${n} جاهز - انتقل إلى «المسح» وصوّر ورقة إجابتك.`,
+  scanLinkUnlocked: (n: number): string => `الاختبار ${n} جاهز - انتقل إلى «المسح الضوئي» وصوّر ورقة إجابتك.`,
   scanLinkInvalid: "رمز المسح غير صالح. اطلب من معلمك صفحة رمز مسح جديدة.",
-  withheldNotice: "تم تسجيل الإجابات. سيراجع معلمك نتائج الصف ويشاركك درجاتك.",
+  withheldNotice: "تم تسجيل الإجابات. سيراجع معلمك نتائج الشعبة ويشاركك درجاتك.",
   scoreTitle: "نتيجتك",
   scoreOf: (total: number, max: number): string => `${total} / ${max}`,
   correctLabel: "صحيحة",
-  wrongLabel: "خطأ",
+  wrongLabel: "خاطئة",
   unansweredLabel: "بلا إجابة",
-  reviewPendingNote: "قراءة مُبلَّغة للمراجعة لدى معلمك",
+  reviewPendingNote: "قراءات مُعلَّمة لمراجعة معلمك",
   scoreSavedNote: "محفوظة على هذا الجهاز فقط. صدّر ملف JSON أو CSV ليتسنى لمعلمك أرشفة بياناتك.",
   scoreDismiss: "إخفاء هذا الملخص",
 
-  settingsModelTitle: "مُعرّف الخط اليدوي (نموذج دون اتصال)",
-  settingsModelDesc: "TrOCR-small q8، بحجم ~64 ميجابايت، مستضاف مع هذا التطبيق (لا خادم خارجي). يُنزَّل مرة واحدة، ويخزّنه عامل الخدمة، ثم يعمل دون اتصال بالكامل (D-9).",
+  settingsModelTitle: "أداة التعرّف على خط اليد (نموذج دون اتصال)",
+  settingsModelDesc: "نموذج TrOCR-small q8، بحجم 64 ميجابايت تقريباً، مستضاف مع هذا التطبيق (لا خادم خارجي). يُنزَّل مرة واحدة، ويحفظه التطبيق محلياً، ثم يعمل دون اتصال بالكامل.",
   downloadModel: "تنزيل النموذج (~64 ميجابايت)",
   modelCached: "النموذج محفوظ",
-  clearTitle: "مسح كل البيانات المحلية",
-  clearDesc: "يزيل النتائج المسجّلة، والملفات والمفاتيح المفتوحة، والإعدادات، وملفات النموذج المخزّنة، وذاكرة عامل الخدمة. لا يُرسل أي شيء أبداً، لذا هذا يمسح كل شيء.",
-  clearBtn: "مسح كل شيء",
-  allCleared: "تم مسح جميع البيانات المحلية.",
+  clearTitle: "حذف كل البيانات المحلية",
+  clearDesc: "يحذف النتائج المسجّلة، والملفات والمفاتيح المفتوحة، والإعدادات، وملفات النموذج المحفوظة، وذاكرة التطبيق المؤقتة. لا يُرسَل أي شيء أبداً، لذا يحذف هذا كل شيء.",
+  clearBtn: "حذف كل شيء",
+  allCleared: "تم حذف جميع البيانات المحلية.",
   aboutHeading: "حول التطبيق",
-  aboutText: "iOMR: تصحيح أوراق الاختبار دون اتصال وبخصوصية أولاً. المراجعة قبل التسجيل (D-26)، وقراءة حرفية للخط اليدوي دون تصحيح إملائي (D-10). غير منتسب إلى أو معتمد من IELTS أو British Council أو IDP أو Cambridge. أنشأه د. وليد منصور، 2026.",
+  aboutText: "iOMR: تصحيح أوراق الاختبار دون اتصال مع إعطاء الأولوية للخصوصية. المراجعة قبل التسجيل، وقراءة حرفية لخط اليد دون تصحيح إملائي. غير منتسب إلى أو معتمد من IELTS أو British Council أو IDP أو Cambridge. أنشأه د. وليد منصور، 2026.",
 
   footer: "لا تغادر أي صورة أو نص أو تقرير هذا الجهاز أبداً. لا خادم ولا تتبّع. أنشأه د. وليد منصور، 2026.",
 };
