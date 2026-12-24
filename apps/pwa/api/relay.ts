@@ -1,55 +1,40 @@
 /**
- * Vercel serverless entrypoint for the Teacher Mode relay.
+ * Vercel serverless entrypoint for the Teacher Mode relay (student-PWA
+ * workspace). The REPO ROOT carries an identical wrapper at api/relay.ts
+ * so Mode-A deployments (Root Directory = repository root) pick the
+ * function up too — Vercel only scans <rootDir>/api. Both entries share
+ * ALL transport logic (CORS, size limits, error masking, storage
+ * selection) via api/lib/relay-http.js; the root vercel.json also
+ * excludes /api/* from the SPA rewrites.
  *
  * POST /api/relay  with JSON body { op, ... } — one endpoint, op-routed
  * (pair-start, pair-claim, submit, poll, ack, devices, revoke), see
  * api/lib/relay-core.js for the security rules.
  *
- * Storage: IOMR_RELAY_STORAGE selects the adapter.
- *  - unset/"memory" → in-memory, LOCAL DEVELOPMENT ONLY: pair-starts are
- *    refused outside localhost (a per-lambda memory store cannot hold
- *    state across invocations and would silently lose submissions).
- *  - production adapters (Supabase / Upstash / Neon / Vercel KV) are an
- *    explicit owner decision — implement the RelayStore interface and
- *    register it below. See docs/DECISIONS.md (relay decision) for the
- *    requirements: ciphertext only, delete on ack/expiry, token→pairId
- *    mapping, device registry with revocation.
+ * Storage (fail closed, docs/VERCEL-DEPLOY.md):
+ *  - IOMR_RELAY_STORAGE=upstash + UPSTASH_REDIS_REST_URL/TOKEN → durable
+ *    Upstash Redis adapter (production; database region ap-south-1
+ *    Mumbai, function pinned to bom1).
+ *  - anything else on Vercel → 503 for every op. "memory" is refused on
+ *    the platform (a per-lambda memory store loses submissions) and
+ *    unknown values are refused everywhere.
+ *  - IOMR_RELAY_ENROLMENT_CODE (server-side secret, entered once in the
+ *    desktop settings) is required by pair-start on server deployments.
  */
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { handleRelay } from "./lib/relay-core.js";
-import { MemoryRelayStore } from "./lib/relay-store.js";
-
-// One memory store per lambda instance: correct for local dev, explicitly
-// refused for production pair-starts via ctx.durable below.
-const memory = new MemoryRelayStore();
-
-function makeContext(req: VercelRequest) {
-  const storage = String(process.env.IOMR_RELAY_STORAGE ?? "memory");
-  const isLocal = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(String(req.headers.host ?? ""));
-  return {
-    store: memory,
-    now: () => Date.now(),
-    durable: storage !== "memory" || isLocal,
-  };
-}
+import { serveRelayRequest } from "./lib/relay-http.js";
 
 export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
-  if (req.method !== "POST") {
-    res.status(405).json({ error: "method-not-allowed", detail: "POST only" });
-    return;
-  }
-  let body: Record<string, unknown>;
-  try {
-    body = typeof req.body === "string" ? (JSON.parse(req.body) as Record<string, unknown>) : (req.body as Record<string, unknown>);
-  } catch {
-    res.status(400).json({ error: "bad-json" });
-    return;
-  }
-  try {
-    const out = await handleRelay(makeContext(req), req.headers.authorization, body as { op: string });
-    res.status(out.status).json(out.body);
-  } catch (e) {
-    // never leak internals to the caller; the relay holds ciphertext only
-    res.status(500).json({ error: "internal", detail: String((e as Error).message ?? "").slice(0, 120) });
-  }
+  const rawBody = typeof req.body === "string" ? req.body : req.body == null ? "" : JSON.stringify(req.body);
+  const out = await serveRelayRequest({
+    method: req.method ?? "POST",
+    origin: typeof req.headers.origin === "string" ? req.headers.origin : undefined,
+    rawBody,
+    authorization: typeof req.headers.authorization === "string" ? req.headers.authorization : undefined,
+    env: process.env as Record<string, string | undefined>,
+    clientKey: String(req.headers["x-real-ip"] ?? req.headers["x-forwarded-for"] ?? "unknown").split(",")[0].trim(),
+  });
+  for (const [k, v] of Object.entries(out.headers)) res.setHeader(k, String(v));
+  if (out.body === null) res.status(out.status).end();
+  else res.status(out.status).json(out.body);
 }

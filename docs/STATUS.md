@@ -1,7 +1,56 @@
 # STATUS
 
-Updated: 2026-12-24 (seventh owner session — v0.3 docs + website refresh,
-one-time send-consent messaging, desktop-v0.3.0-rc.1 pre-release tag)
+Updated: 2026-12-24 (eighth owner session — relay hardening for a real
+deployment + consent wording finalised; stacked on PR #16)
+
+## Done (eighth owner session, 2026-12-24 — relay hardening + consent wording)
+
+- **Relay deploys and is reachable (A3/A4):** root `api/relay.ts` wrapper
+  (Mode-A deployments never picked the workspace function up — verified
+  live: `POST https://iomr.vercel.app/api/relay` answered the SPA's 405
+  with `content-disposition: index.html`); `/api/*` excluded from the SPA
+  rewrites in both `vercel.json` files; function pinned to `bom1` in
+  vercel.json; ONE shared transport (`api/lib/relay-http.js`) for the
+  Vercel entries and the dev server — CORS allows only the three real
+  Tauri origins + localhost (no wildcard), 2 MB body cap, error masking,
+  OPTIONS handled.
+- **Production storage adapter (A1):** Upstash Redis (free tier,
+  ap-south-1 Mumbai) implementing the same `RelayStore` contract as the
+  memory store — contract tests run against BOTH adapters (Upstash over a
+  fake REST pipeline; live DB validated by the owner on preview, see
+  docs/VALIDATION-v0.3.0.md). Native TTLs: pairings 2 min, submissions
+  24 h, desktop tokens + device records 30 days (D-45). Storage selection
+  FAILS CLOSED (`relay-entry.js`): unknown value or missing credentials →
+  503 on every op; `memory` refused on Vercel (platform env, not Host).
+- **No lost submissions (A2):** poll redelivers every unacknowledged
+  submission until ack or expiry (the old delivered-marking lost
+  anything not stored after the first poll — reproduced by test first);
+  ack is scoped to the caller's pairing and only covers decrypted AND
+  stored ids; the desktop adds an id to its processed set only AFTER
+  storing (extraction: `apps/desktop/src/lib/relay-poll.ts` with unit
+  tests), failed decrypts are shown once and skipped, overlapping polls
+  are refused, storing is idempotent (gradedAt comes from the scan).
+- **Access control (A5):** `pair-start` requires the owner-issued
+  enrolment code (constant-time; server deployments without one fail
+  closed with 503 `enrolment-unconfigured`); rate limits pair-start 10 /
+  pair-claim 20 / submit 120 per 10 min (atomic INCR + EXPIRE NX in
+  Upstash, in-process limiter locally); bodies > 2 MB → 413; internal
+  errors return `{error:"internal"}` only. Desktop gained the enrolment
+  code field + actionable error wording (D-46).
+- **Release workflow (A6):** tag/name/version derived from the pushed
+  tag; build fails when the tag disagrees with `tauri.conf.json`;
+  `-rc`/pre-release tags publish as GitHub pre-releases; manual
+  workflow_dispatch runs are refused.
+- **Consent wording (owner's exact strings, EN + MSA) + glossary:** the
+  send-consent card now states the three steps, the relay host, the
+  encryption and the delete-on-receipt/24 h promise in the owner's
+  wording; «خادم الترحيل» replaces «الوسيط» and «المسح الضوئي» is used
+  for scanning everywhere (incl. the PR #15 website strings); GLOSSARY +
+  i18n-AR-REVIEW §7 updated — all new strings are marked PENDING OWNER
+  APPROVAL. `docs/STUDENT-CONSENT.md` adds the bilingual student
+  notice/consent form (DRAFT for SQU data-protection review);
+  PRIVACY.md §12 matches the implementation; VALIDATION-v0.3.0.md is the
+  owner's physical checklist with blank result columns.
 
 ## Done (seventh owner session, 2026-12-24 — v0.3 release round)
 

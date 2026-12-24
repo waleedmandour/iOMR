@@ -3,10 +3,14 @@
  * expiry, unauthenticated/revoked devices, identity mismatch, single-use
  * QRs, desktop-token auth. Run against the in-memory adapter — the exact
  * same handler the Vercel function and the dev server mount.
+ *
+ * A2/A5 findings (report v0.3.0): no-lost-submission semantics, cross-
+ * pairing ack protection, atomic single-use claim, enrolment code gate,
+ * rate limiting. Each finding reproduces as a failing test first.
  */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { handleRelay } from "../api/lib/relay-core.js";
-import { MemoryRelayStore } from "../api/lib/relay-store.js";
+import { handleRelay, RELAY_LIMITS } from "../api/lib/relay-core.js";
+import { MemoryRelayStore, MemoryRateLimiter } from "../api/lib/relay-store.js";
 
 const T0 = 1_700_000_000_000;
 
@@ -17,7 +21,7 @@ beforeEach(() => {
 
 let pairingCounter = 0;
 
-async function startPairing(now = T0) {
+async function startPairing(now = T0, extra = {}) {
   const pairId = `pair-test-${String(++pairingCounter).padStart(4, "0")}`;
   const res = await handleRelay(ctx, undefined, {
     op: "pair-start",
@@ -26,6 +30,7 @@ async function startPairing(now = T0) {
     pub: "A".repeat(43) + "=",
     sigPub: "B".repeat(43) + "=",
     exp: now + 120_000,
+    ...extra,
   });
   expect(res.status).toBe(200);
   return { pairId, desktopToken: res.body.desktopToken };
@@ -86,6 +91,75 @@ describe("pair-start", () => {
     expect(res.status).toBe(503);
     expect(res.body.error).toBe("storage-unconfigured");
   });
+
+  it("pair-start is rate-limited per client", async () => {
+    const limiter = new MemoryRateLimiter(() => T0);
+    const rlCtx = { ...ctx, limiter, clientKey: "203.0.113.9" };
+    let last;
+    for (let i = 0; i < RELAY_LIMITS.pairStart.limit; i++) {
+      last = await handleRelay(rlCtx, undefined, {
+        op: "pair-start",
+        pairId: `pair-rl-${i}`,
+        nonce: "nonce-1234567890abcdef",
+        pub: "A".repeat(43) + "=",
+        sigPub: "B".repeat(43) + "=",
+        exp: T0 + 120_000,
+      });
+      expect(last.status).toBe(200);
+    }
+    const blocked = await handleRelay(rlCtx, undefined, {
+      op: "pair-start",
+      pairId: "pair-rl-over",
+      nonce: "nonce-1234567890abcdef",
+      pub: "A".repeat(43) + "=",
+      sigPub: "B".repeat(43) + "=",
+      exp: T0 + 120_000,
+    });
+    expect(blocked.status).toBe(429);
+    expect(blocked.body.error).toBe("rate-limited");
+    // another client is not affected by this bucket
+    const other = await handleRelay({ ...ctx, limiter, clientKey: "198.51.100.2" }, undefined, {
+      op: "pair-start",
+      pairId: "pair-rl-other",
+      nonce: "nonce-1234567890abcdef",
+      pub: "A".repeat(43) + "=",
+      sigPub: "B".repeat(43) + "=",
+      exp: T0 + 120_000,
+    });
+    expect(other.status).toBe(200);
+  });
+
+  it("requires a matching enrolment code when the relay has one configured", async () => {
+    const ctxE = { ...ctx, enrolment: "iomr-enrol-2026", clientKey: "203.0.113.9" };
+    const base = {
+      nonce: "nonce-1234567890abcdef",
+      pub: "A".repeat(43) + "=",
+      sigPub: "B".repeat(43) + "=",
+      exp: T0 + 120_000,
+    };
+    const missing = await handleRelay(ctxE, undefined, { op: "pair-start", pairId: "p1", ...base });
+    expect(missing.status).toBe(403);
+    expect(missing.body.error).toBe("enrolment-required");
+    const wrong = await handleRelay(ctxE, undefined, { op: "pair-start", pairId: "p2", ...base, enrolment: "wrong-code" });
+    expect(wrong.status).toBe(403);
+    expect(wrong.body.error).toBe("enrolment-required");
+    const ok = await handleRelay(ctxE, undefined, { op: "pair-start", pairId: "p3", ...base, enrolment: "iomr-enrol-2026" });
+    expect(ok.status).toBe(200);
+  });
+
+  it("fails closed on a server deployment with no enrolment code configured", async () => {
+    const ctxS = { ...ctx, platform: "server" };
+    const res = await handleRelay(ctxS, undefined, {
+      op: "pair-start",
+      pairId: "p",
+      nonce: "nonce-1234567890abcdef",
+      pub: "A".repeat(43) + "=",
+      sigPub: "B".repeat(43) + "=",
+      exp: T0 + 120_000,
+    });
+    expect(res.status).toBe(503);
+    expect(res.body.error).toBe("enrolment-unconfigured");
+  });
 });
 
 describe("pair-claim", () => {
@@ -110,6 +184,32 @@ describe("pair-claim", () => {
     // store without an eager sweep reports 410; both reject the claim
     expect([404, 410]).toContain(expired.status);
     expect(["unknown-pairing", "pairing-expired"]).toContain(expired.body.error);
+  });
+
+  it("is single-use under concurrent claims: exactly one wins (A2/A5)", async () => {
+    const { pairId, desktopToken } = await startPairing();
+    const results = await Promise.all([
+      handleRelay(ctx, undefined, { op: "pair-claim", pairId, nonce: "nonce-1234567890abcdef", devicePub: "C".repeat(43) + "=", deviceName: "phone-a" }),
+      handleRelay(ctx, undefined, { op: "pair-claim", pairId, nonce: "nonce-1234567890abcdef", devicePub: "D".repeat(43) + "=", deviceName: "phone-b" }),
+    ]);
+    const winners = results.filter((r) => r.status === 200);
+    expect(winners.length).toBe(1);
+    // exactly ONE device may exist for the pairing afterwards
+    const devices = await handleRelay(ctx, `Bearer ${desktopToken}`, { op: "devices" });
+    expect(devices.body.devices.length).toBe(1);
+  });
+
+  it("pair-claim is rate-limited per client", async () => {
+    const limiter = new MemoryRateLimiter(() => T0);
+    const rlCtx = { ...ctx, limiter, clientKey: "203.0.113.9" };
+    const { pairId, desktopToken } = await startPairing();
+    // consume the pair-claim budget
+    for (let i = 0; i < RELAY_LIMITS.pairClaim.limit; i++) {
+      await handleRelay(rlCtx, undefined, { op: "pair-claim", pairId: `missing-${i}`, nonce: "n", devicePub: "x" });
+    }
+    const blocked = await handleRelay(rlCtx, undefined, { op: "pair-claim", pairId, nonce: "nonce-1234567890abcdef", devicePub: "C".repeat(43) + "=" });
+    expect(blocked.status).toBe(429);
+    expect(blocked.body.error).toBe("rate-limited");
   });
 });
 
@@ -157,6 +257,76 @@ describe("submit", () => {
     expect(res.status).toBe(400);
     expect(res.body.error).toBe("bad-envelope");
   });
+
+  it("submit is rate-limited per device token", async () => {
+    const limiter = new MemoryRateLimiter(() => T0);
+    const rlCtx = { ...ctx, limiter, clientKey: "203.0.113.9" };
+    const { pairId } = await startPairing();
+    const { token } = await claim(pairId);
+    let last;
+    for (let i = 0; i < RELAY_LIMITS.submit.limit; i++) {
+      last = await handleRelay(rlCtx, `Bearer ${token}`, { op: "submit", envelope: envelope() });
+      expect(last.status).toBe(200);
+    }
+    const blocked = await handleRelay(rlCtx, `Bearer ${token}`, { op: "submit", envelope: envelope() });
+    expect(blocked.status).toBe(429);
+    expect(blocked.body.error).toBe("rate-limited");
+  });
+});
+
+describe("A2: no lost submissions (redelivery until ack)", () => {
+  it("returns every unacknowledged submission on every poll, not only once", async () => {
+    const { pairId, desktopToken } = await startPairing();
+    const { token } = await claim(pairId);
+    await handleRelay(ctx, `Bearer ${token}`, { op: "submit", envelope: envelope() });
+
+    const poll1 = await handleRelay(ctx, `Bearer ${desktopToken}`, { op: "poll" });
+    expect(poll1.status).toBe(200);
+    expect(poll1.body.submissions.length).toBe(1);
+
+    // FINDING: the desktop crashed before storing/acking. The next poll
+    // must deliver the SAME submission again — today it is marked
+    // delivered on poll and hidden forever.
+    const poll2 = await handleRelay(ctx, `Bearer ${desktopToken}`, { op: "poll" });
+    expect(poll2.status).toBe(200);
+    expect(poll2.body.submissions.length).toBe(1);
+    expect(poll2.body.submissions[0].id).toBe(poll1.body.submissions[0].id);
+
+    // only ack removes it
+    const ack = await handleRelay(ctx, `Bearer ${desktopToken}`, { op: "ack", ids: poll2.body.submissions.map((s) => s.id) });
+    expect(ack.body.deleted).toBe(1);
+    const poll3 = await handleRelay(ctx, `Bearer ${desktopToken}`, { op: "poll" });
+    expect(poll3.body.submissions.length).toBe(0);
+  });
+
+  it("expired undelivered ciphertext is swept", async () => {
+    const { pairId, desktopToken } = await startPairing();
+    const { token } = await claim(pairId);
+    await handleRelay(ctx, `Bearer ${token}`, { op: "submit", envelope: envelope() });
+    const later = { store: ctx.store, now: () => T0 + 25 * 60 * 60 * 1000, durable: true };
+    const poll = await handleRelay(later, `Bearer ${desktopToken}`, { op: "poll" });
+    expect(poll.body.submissions.length).toBe(0);
+  });
+
+  it("ack deletes only submissions that belong to the caller's pairing", async () => {
+    const mine = await startPairing();
+    const other = await startPairing(T0 + 1000);
+    const { token } = await claim(mine.pairId);
+    await handleRelay(ctx, `Bearer ${token}`, { op: "submit", envelope: envelope() });
+
+    const poll = await handleRelay(ctx, `Bearer ${mine.desktopToken}`, { op: "poll" });
+    const ids = poll.body.submissions.map((s) => s.id);
+    expect(ids.length).toBe(1);
+
+    // FINDING: a different desktop's token must not be able to delete
+    // another pairing's submissions. Today deleteSubmissions ignores the
+    // pairing entirely.
+    const crossAck = await handleRelay(ctx, `Bearer ${other.desktopToken}`, { op: "ack", ids });
+    expect(crossAck.body.deleted).toBe(0);
+
+    const stillThere = await handleRelay(ctx, `Bearer ${mine.desktopToken}`, { op: "poll" });
+    expect(stillThere.body.submissions.length).toBe(1);
+  });
 });
 
 describe("poll / ack", () => {
@@ -181,15 +351,6 @@ describe("poll / ack", () => {
     expect(ack.body.deleted).toBe(2);
     const poll2 = await handleRelay(ctx, `Bearer ${desktopToken}`, { op: "poll" });
     expect(poll2.body.submissions.length).toBe(0);
-  });
-
-  it("expired undelivered ciphertext is swept", async () => {
-    const { pairId, desktopToken } = await startPairing();
-    const { token } = await claim(pairId);
-    await handleRelay(ctx, `Bearer ${token}`, { op: "submit", envelope: envelope() });
-    const later = { store: ctx.store, now: () => T0 + 25 * 60 * 60 * 1000, durable: true };
-    const poll = await handleRelay(later, `Bearer ${desktopToken}`, { op: "poll" });
-    expect(poll.body.submissions.length).toBe(0);
   });
 });
 

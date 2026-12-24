@@ -413,6 +413,45 @@ by D-21's header block).
   SAME layout hash, so every previously printed sheet and existing bundle
   remains verifiable (nothing becomes unreadable).
 
+- **D-45 Relay production storage = Upstash Redis, ap-south-1 Mumbai; desktop tokens 30 days (relay hardening, v0.3 brief).**
+  The brief chose the provider: a free-tier Upstash Redis database in
+  ap-south-1 (Mumbai), with the Vercel function pinned to `bom1` so the
+  ciphertext never leaves that path. The adapter
+  (`api/lib/relay-store-upstash.js`) implements the same contract as the
+  memory store (contract tests run against BOTH) and uses native TTLs:
+  pairings 2 minutes, submissions 24 h, **desktop tokens and device
+  records 30 days** (a full term; the desktop re-pairs with a fresh QR
+  after that). Storage selection is FAIL CLOSED (`relay-entry.js`): an
+  unknown `IOMR_RELAY_STORAGE` value or missing credentials returns 503
+  for every op, and `memory` is refused on Vercel (platform detected
+  from the environment, never the Host header). The single-use pairing
+  claim is an atomic GETDEL; poll now REDELIVERS every unacknowledged
+  submission until it is acked or expires (no lost submissions), and
+  ack deletes only ids belonging to the caller's pairing. The function
+  is reachable in both deployment modes via the root `api/relay.ts`
+  wrapper (the workspace copy was never deployed under Mode A —
+  verified live: `POST /api/relay` returned the SPA's 405). The relay
+  was NOT deployed to production with these changes yet; the owner
+  configures Upstash + env vars and validates on a preview deployment
+  first (docs/VERCEL-DEPLOY.md, docs/VALIDATION-v0.3.0.md).
+- **D-46 Relay access control: enrolment code + rate limits + Tauri-only CORS (relay hardening, v0.3 brief).**
+  `pair-start` on a public relay requires an owner-issued enrolment code
+  (`IOMR_RELAY_ENROLMENT_CODE`, server-side secret; constant-time
+  compare). A server deployment (Vercel) WITHOUT a configured code fails
+  closed (503 `enrolment-unconfigured`) — an open pairing endpoint can
+  no longer ship by accident. Rate limits (fixed windows, atomic in
+  Upstash): pair-start 10, pair-claim 20, submit 120 per 10 minutes per
+  client/device. Request bodies are capped at 2 MB (413), and internal
+  errors never reach callers (`{error:"internal"}`, detail only in
+  server logs). CORS allows exactly the three real Tauri 2 webview
+  origins — `tauri://localhost` (macOS/Linux WebKit),
+  `http(s)://tauri.localhost` (Windows WebView2) — plus
+  `http(s)://localhost|127.0.0.1|[::1]` for development; no wildcard.
+  The desktop stores the code in localStorage beside its other pairing
+  secrets (same trust boundary as the archived X25519 private key); an
+  OS-keychain plugin is the documented follow-up if the institution
+  requires hardware-backed secret storage.
+
 ## Open items for STOP GATE 1
 
 See `docs/SPIKE-REPORT.md` (measured numbers vs bars, owner actions: three

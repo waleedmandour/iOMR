@@ -1,7 +1,9 @@
 name: release-desktop
 # Builds the Tauri 2 teacher desktop app for every platform and publishes
-# the installers on a GitHub pre-release tagged `desktop-v<version>`.
-# The version comes from apps/desktop/src-tauri/tauri.conf.json.
+# the installers on a GitHub release tagged from the pushed git tag.
+# The version MUST match apps/desktop/src-tauri/tauri.conf.json — the
+# validate step fails the build otherwise. Tags containing a pre-release
+# identifier (e.g. -rc.1) are published as GitHub pre-releases.
 
 on:
   push:
@@ -12,7 +14,46 @@ permissions:
   contents: write
 
 jobs:
+  validate:
+    # Derive tag/name/prerelease from the PUSHED TAG (A6) — nothing is
+    # hardcoded. workflow_dispatch (no tag) is refused: a manual run must
+    # not create or mutate a release.
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      version: ${{ steps.meta.outputs.version }}
+      prerelease: ${{ steps.meta.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Derive release metadata from the pushed tag
+        id: meta
+        run: |
+          if [[ "${GITHUB_REF}" != refs/tags/desktop-v* ]]; then
+            echo "::error::release-desktop must run from a pushed desktop-v* tag — manual runs are not allowed to create releases"
+            exit 1
+          fi
+          TAG="${GITHUB_REF_NAME}"
+          VERSION="${TAG#desktop-v}"
+          CONF_VERSION="$(python3 -c "import json;print(json.load(open('apps/desktop/src-tauri/tauri.conf.json'))['version'])")"
+          if [[ "${VERSION}" != "${CONF_VERSION}" ]]; then
+            echo "::error::tag ${TAG} disagrees with tauri.conf.json version ${CONF_VERSION} — fix one of them and re-tag"
+            exit 1
+          fi
+          if [[ "${VERSION}" == *-* ]]; then
+            PRERELEASE=true
+          else
+            PRERELEASE=false
+          fi
+          {
+            echo "tag=${TAG}"
+            echo "version=${VERSION}"
+            echo "prerelease=${PRERELEASE}"
+          } >> "${GITHUB_OUTPUT}"
+          echo "release: tag=${TAG} version=${VERSION} prerelease=${PRERELEASE}"
+
   build:
+    needs: validate
     strategy:
       fail-fast: false
       matrix:
@@ -89,52 +130,60 @@ jobs:
           projectPath: apps/desktop
           tauriScript: pnpm tauri
           args: ${{ matrix.args }}
-          # Literal tag: MSI/NSIS require numeric-only pre-release identifiers,
-          # so the app version stays plain semver. Bump this line (and the
-          # releaseName / releaseBody) for the next release.
-          tagName: desktop-v0.3.0-rc.1
-          releaseName: "iOMR Teacher desktop v0.3.0-rc.1"
+          # Derived from the pushed tag (validate job): tag name, release
+          # title and pre-release flag all follow the tag. MSI/NSIS require
+          # numeric-only pre-release identifiers, so the app version stays
+          # plain semver and the TAG carries the suffix (desktop-v0.3.0-rc.1).
+          tagName: ${{ needs.validate.outputs.tag }}
+          releaseName: "iOMR Teacher desktop ${{ needs.validate.outputs.version }}"
           releaseBody: |
-            iOMR v0.3.0 pre-release (rc.1): Teacher Mode, two-up sheets, formal
-            Arabic — plus the offline student PWA at https://iomr.vercel.app
+            iOMR ${{ needs.validate.outputs.version }}: Teacher Mode, two-up
+            sheets, formal Arabic — plus the offline student PWA at
+            https://iomr.vercel.app
 
-            New in v0.3.0-rc.1 (vs v0.2.0-rc.1 / v0.1.0):
-            - Teacher Mode: scan a whole class with one phone. One-time pairing
-              QR (signed, 2-minute expiry, carries the public sheet layout —
-              never the answer key), device gate (passkey or 6-digit PIN with
-              limited attempts and a 5-minute inactivity lock), batch scanning
-              with auto-capture when sharp and steady, duplicate suppression
-              and an offline queue. Submissions are encrypted to the desktop's
-              key; the relay stores ciphertext only and deletes on receipt
-              (24 h at the latest). The desktop grades with its archived key,
-              lists/revokes paired devices, imports a class-list CSV and shows
-              the results in the dashboard.
-            - One-time send consent: the phone shows a brief plain-language
-              consent card (three steps, encryption, deletion on receipt)
-              before anything is transmitted; scans made before agreeing stay
-              on the phone only, and sending then runs until the queue is
-              empty. The desktop shows a plain-language sending panel and
-              explains exactly what the relay does and does not store.
-            - Two-up sheets (layout v7): two complete half-page answer sheets
-              on one page (up to 20 questions, dashed cut line, marker ids
-              0–3 top / 4–7 bottom). An uncut page scans as two sheets, a cut
-              half scans on its own. Full-page sheets printed by v0.1.0/v0.2
-              remain readable — the layout hash prevents mixing.
+            Teacher Mode (v0.3):
+            - Scan a whole class with one phone. One-time pairing QR (signed,
+              2-minute expiry, carries the public sheet layout — never the
+              answer key), device gate (passkey or 6-digit PIN with limited
+              attempts and a 5-minute inactivity lock), batch scanning with
+              auto-capture when sharp and steady, duplicate suppression and
+              an offline queue.
+            - Submissions are encrypted to the desktop's key; the relay
+              stores ciphertext only and deletes on receipt (24 h at the
+              latest). Redelivery is at-least-once: an unacknowledged
+              submission is sent again until the desktop confirms it stored
+              the result, so a restart or a network drop cannot lose scans.
+            - Pairing with a deployed relay needs the owner-issued enrolment
+              code (entered once in the desktop's Teacher Mode settings) and
+              is rate-limited server-side.
+            - One-time send consent on the phone: a brief plain-language
+              card (three steps, encryption, deletion on receipt) before
+              anything is transmitted; scans made before agreeing stay on
+              the phone only, and sending then runs until the queue is
+              empty.
+            - The desktop grades with its archived key, lists/revokes paired
+              devices, imports a class-list CSV and shows the results in
+              the dashboard.
+            - Two-up sheets (layout v7): two complete half-page answer
+              sheets on one page (up to 20 questions, dashed cut line,
+              marker ids 0–3 top / 4–7 bottom). An uncut page scans as two
+              sheets, a cut half scans on its own. Full-page sheets printed
+              by v0.1.0/v0.2 remain readable — the layout hash prevents
+              mixing.
             - Release-grades control: with "release grades: off" the phone
               shows no verdicts or scores and exports readings only; the
               desktop re-grades them with its archived key.
-            - Formal Modern Standard Arabic across both apps: Arabic plural
-              rules, one glossary term per concept, RTL mixed-content review.
+            - Formal Modern Standard Arabic across both apps.
 
-            Known limits for this pre-release:
-            - The relay ships with an in-memory store for local use; a
-              production deployment needs durable storage configured by the
-              owner (docs/VERCEL-DEPLOY.md). Until a relay is configured,
-              nothing leaves your devices.
-            - Teacher Mode has been tested end-to-end in real Chromium against
-              a local relay and simulated sheets; a real-phone run over a
-              deployed relay is the recommended follow-up before a final
-              v0.3.0 release.
+            Known limits for a pre-release:
+            - The relay needs durable storage configured by the owner
+              (Upstash Redis, docs/VERCEL-DEPLOY.md). Until it is
+              configured, production pair-starts are refused and nothing
+              leaves your devices.
+            - Physical-device validation (iPhone + Android, 30-sheet
+              stacks, offline reconnect, revocation) is tracked in
+              docs/VALIDATION-v0.3.0.md and must pass before a final
+              v0.3.0.
 
             Install notes:
             - Windows: SmartScreen may warn, the build is unsigned. Choose
@@ -145,4 +194,4 @@ jobs:
             - Two-up sheets require a fresh print from this version; full-page
               sheets from v0.1.0/v0.2 stay scannable without reprinting.
           releaseDraft: false
-          prerelease: true
+          prerelease: ${{ needs.validate.outputs.prerelease == 'true' }}

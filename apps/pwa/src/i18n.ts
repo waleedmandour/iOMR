@@ -81,13 +81,13 @@ const en = {
   teacherPrivacyNote: "What is sent: encrypted readings of the sheet (bubbles, shaded digits, written-answer crops) to your paired desktop, via a relay that stores ciphertext only and deletes it when the desktop confirms receipt. No answer key is on this phone; no scores come back here.",
 
   teacherConsentTitle: "Send answer readings to your desktop?",
-  teacherConsentStep1: "Scan the stack. Each sheet is captured when sharp and steady and is kept on this phone first.",
-  teacherConsentStep2: (host: string): string => `When you agree, each reading is encrypted to your desktop's key and sent through the relay at ${host}. No answer key is on this phone.`,
-  teacherConsentStep3: "Your desktop decrypts, grades and archives. The relay deletes each submission the moment the desktop confirms receipt, and after 24 hours at the latest even if it never connects. Nothing is kept.",
-  teacherConsentWhy: "Agree now and the marks appear on your desktop within seconds, so feedback reaches your students sooner.",
+  teacherConsentStep1: "Scan the stack. Each sheet is captured when sharp and steady, and is saved on this phone first.",
+  teacherConsentStep2: (host: string): string => `When you agree, each reading is encrypted to your desktop's key and sent through the relay server at ${host}. No answer key is on this phone.`,
+  teacherConsentStep3: "Your desktop decrypts, grades and saves the results. The relay deletes its copy of each sheet once the desktop confirms receipt, or after 24 hours at the latest.",
+  teacherConsentWhy: "Results appear on your desktop while it is online.",
   teacherConsentOk: "Agree and send encrypted",
   teacherConsentDecline: "Not now",
-  teacherConsentPaused: "Sending is paused: scans are kept on this phone until you agree above. Nothing leaves this device before that.",
+  teacherConsentPaused: "Sending is paused: scanned sheets are kept on this phone until you agree above. Nothing leaves this device before that.",
 
   homeTitle: "Mark your paper answer sheet",
   homeStep1: "Ask your teacher for the .omrkey answer-key file and the Unlock QR page.",
@@ -228,8 +228,8 @@ const ar: Dict = {
   tabTeacher: "وضع المعلم",
   tabSettings: "الإعدادات",
 
-  teacherTitle: "وضع المعلم: مسح صف كامل",
-  teacherSubtitle: "اربط هذا الهاتف بتطبيق المعلم على الحاسوب مرة واحدة، ثم امسح رزمة أوراق الإجابة ضوئياً. الهاتف لا يحمل مفتاح الإجابات إطلاقاً - التصحيح يجري على الحاسوب. تُرسَل القراءات مشفّرة بمفتاح حاسوبك، ويحتفظ الوسيط بالنص المشفر فقط ويحذفه عند تأكيد الاستلام.",
+  teacherTitle: "وضع المعلم: المسح الضوئي لصف كامل",
+  teacherSubtitle: "اربط هذا الهاتف بتطبيق المعلم على الحاسوب مرة واحدة، ثم امسح رزمة أوراق الإجابة ضوئياً. الهاتف لا يحمل مفتاح الإجابات إطلاقاً - التصحيح يجري على الحاسوب. تُرسَل القراءات مشفّرة بمفتاح حاسوبك، ويحتفظ خادم الترحيل بالنص المشفر فقط ويحذفه عند تأكيد الاستلام.",
   teacherLockedInactivity: "أُقفل وضع المعلم بعد 5 دقائق من عدم النشاط. افتحه للمتابعة.",
   teacherGateIntro: "احمِ وضع المعلم على هذا الجهاز. استخدم مفتاح المرور (بصمة أو وجه) عند توفره، أو رقمًا سريًا من 6 أرقام. تؤدي المحاولات الخاطئة إلى قفل مؤقت.",
   teacherUsePasskey: "استخدام مفتاح المرور (بصمة / وجه)",
@@ -249,7 +249,7 @@ const ar: Dict = {
   teacherPairFailed: (m: string): string => `فشل الارتباط: ${m}`,
   teacherPairNoSpec: "لا يحمل هذا الارتباط تخطيط الورقة. أنشئ رمز ارتباط جديد على الحاسوب.",
   teacherPairedAs: (name: string): string => `مرتبط: ${name}`,
-  teacherStartCamera: "بدء مسح الأوراق",
+  teacherStartCamera: "بدء المسح الضوئي للأوراق",
   teacherStopCamera: "إيقاف",
   teacherCaptureNow: "التقاط الآن",
   teacherSendWaiting: "إرسال المعلّق الآن",
@@ -260,7 +260,7 @@ const ar: Dict = {
   teacherTooFar: "اقترب أكثر - الدوائر صغيرة جدًا لقراءتها قراءةً موثوقة.",
   teacherDuplicate: (id: string): string => `رقم الطالب ${id} أُمسح مسبقاً - تم تجاهل الورقة.`,
   teacherCameraFailed: (m: string): string => `تعذر تشغيل الكاميرا: ${m}. اسمح بالوصول إلى الكاميرا وحاول مجدداً.`,
-  teacherPhotoInput: "مسح صورة بدلاً من الكاميرا (يعمل مع الصور المطبوعة أيضاً)",
+  teacherPhotoInput: "المسح الضوئي لصورة بدلاً من الكاميرا (يعمل مع الصور المطبوعة أيضاً)",
   teacherPhotoFailed: (m: string): string => `تعذرت قراءة الصورة: ${m}`,
   teacherCaptured: (n: number): string => {
     const c = arCategory(n);
@@ -295,16 +295,16 @@ const ar: Dict = {
   teacherRowQueued: "في قائمة الإرسال",
   teacherRowDuplicate: "مكرر - تم التجاهل",
   teacherRowUncertain: "رقم غير مؤكد - مُعلَّم للمراجعة",
-  teacherPrivacyNote: "ما يُرسَل: قراءات مشفّرة للورقة (الدوائر، الأرقام المظللة، صور الإجابات المكتوبة) إلى حاسوبك المرتبط، عبر وسيط يحتفظ بالنص المشفر فقط ويحذفه عند تأكيد الاستلام. لا يوجد مفتاح إجابات على هذا الهاتف، ولا تعود أي درجات إلى هنا.",
+  teacherPrivacyNote: "ما يُرسَل: قراءات مشفّرة للورقة (الدوائر، الأرقام المظللة، صور الإجابات المكتوبة) إلى حاسوبك المرتبط، عبر خادم الترحيل الذي يحتفظ بالنص المشفر فقط ويحذفه عند تأكيد الاستلام. لا يوجد مفتاح إجابات على هذا الهاتف، ولا تعود أي درجات إلى هنا.",
 
   teacherConsentTitle: "إرسال قراءات الإجابات إلى حاسوبك؟",
-  teacherConsentStep1: "امسح رزمة الأوراق. تُلتقط كل ورقة تلقائياً عند ثبات الصورة ووضوحها، وتُحفَظ على هذا الهاتف أولاً.",
-  teacherConsentStep2: (host: string): string => `عند موافقتك، تُشفَّر كل قراءة بمفتاح حاسوبك وتُرسَل عبر الوسيط على ${host}. لا يوجد مفتاح إجابات على هذا الهاتف.`,
-  teacherConsentStep3: "يفكّ الحاسوب التشفير ويصحّح ويؤرشف. يحذف الوسيط كل إرسال فور تأكيد الحاسوب استلامه، وبعد 24 ساعة كحد أقصى حتى لو لم يتصل الحاسوب. لا يُحفظ أي شيء.",
-  teacherConsentWhy: "وافق الآن لتظهر الدرجات على حاسوبك خلال ثوانٍ، فتصل التغذية الراجعة إلى طلابك أبكر.",
+  teacherConsentStep1: "امسح رزمة الأوراق ضوئياً. تُلتقط كل ورقة تلقائياً عند ثبات الصورة ووضوحها، وتُحفَظ أولاً على هذا الهاتف.",
+  teacherConsentStep2: (host: string): string => `عند موافقتك، تُشفَّر كل قراءة بمفتاح حاسوبك وتُرسَل عبر خادم الترحيل على ${host}. لا يوجد مفتاح إجابات على هذا الهاتف.`,
+  teacherConsentStep3: "يفكّ حاسوبك التشفير ويصحّح الإجابات ويحفظ النتائج. يحذف خادم الترحيل نسخته من كل ورقة فور تأكيد الحاسوب استلامها، أو بعد 24 ساعة كحدّ أقصى.",
+  teacherConsentWhy: "تظهر النتائج على حاسوبك عند اتصاله بالإنترنت.",
   teacherConsentOk: "أوافق على الإرسال المشفّر",
   teacherConsentDecline: "ليس الآن",
-  teacherConsentPaused: "الإرسال متوقف: تُحفَظ عمليات المسح على هذا الهاتف حتى توافق أعلاه. لا يغادر أي شيء هذا الجهاز قبل ذلك.",
+  teacherConsentPaused: "الإرسال متوقف: تُحفَظ الأوراق الممسوحة ضوئياً على هذا الهاتف إلى أن توافق أعلاه، ولا يغادر أي شيء هذا الجهاز قبل ذلك.",
 
   homeTitle: "صحّح ورقة إجابتك الورقية",
   homeStep1: "اطلب من معلمك ملف مفتاح الإجابات (.omrkey) وصفحة رمز QR لفتح التصحيح.",
@@ -322,8 +322,8 @@ const ar: Dict = {
   homeStart: "ابدأ: فتح التصحيح",
   homeScan: "مسح ورقة ضوئياً",
 
-  homeTeacherTitle: "هل أنت معلم؟ امسح أوراق الصف كاملاً من هاتف واحد.",
-  homeTeacherBody: "اربط هذا الهاتف بتطبيق المعلم على الحاسوب مرة واحدة عبر رمز ارتباط موقّع تنتهي صلاحيته بعد دقيقتين، ثم امسح رزمة أوراق الإجابة ضوئياً: تُلتقط كل ورقة تلقائياً عند ثبات الصورة ووضوحها، وتُرسَل القراءات مشفّرة إلى الحاسوب حيث يجري التصحيح. الهاتف لا يحمل مفتاح الإجابات، والوسيط يحتفظ بالنص المشفر فقط.",
+  homeTeacherTitle: "هل أنت معلم؟ امسح أوراق الصف كاملاً ضوئياً من هاتف واحد.",
+  homeTeacherBody: "اربط هذا الهاتف بتطبيق المعلم على الحاسوب مرة واحدة عبر رمز ارتباط موقّع تنتهي صلاحيته بعد دقيقتين، ثم امسح رزمة أوراق الإجابة ضوئياً: تُلتقط كل ورقة تلقائياً عند ثبات الصورة ووضوحها، وتُرسَل القراءات مشفّرة إلى الحاسوب حيث يجري التصحيح. الهاتف لا يحمل مفتاح الإجابات، وخادم الترحيل يحتفظ بالنص المشفر فقط.",
   homeTeacherBtn: "افتح وضع المعلم",
 
   importTitle: "1 · استورد ملف مفتاح الإجابات (.omrkey)",
@@ -409,7 +409,7 @@ const ar: Dict = {
   scoreWithheld: "مُحتجَبة",
 
   scanLinkUnlocked: (n: number): string => `الاختبار ${n} جاهز - انتقل إلى «المسح الضوئي» وصوّر ورقة إجابتك.`,
-  scanLinkInvalid: "رمز المسح غير صالح. اطلب من معلمك صفحة رمز مسح جديدة.",
+  scanLinkInvalid: "رمز المسح الضوئي غير صالح. اطلب من معلمك صفحة رمز مسح ضوئي جديدة.",
   withheldNotice: "تم تسجيل الإجابات. سيراجع معلمك نتائج الشعبة ويشاركك درجاتك.",
   scoreTitle: "نتيجتك",
   scoreOf: (total: number, max: number): string => `${total} / ${max}`,
@@ -429,7 +429,7 @@ const ar: Dict = {
   clearBtn: "حذف كل شيء",
   allCleared: "تم حذف جميع البيانات المحلية.",
   aboutHeading: "حول التطبيق",
-  aboutText: "iOMR: تصحيح أوراق الاختبار دون اتصال مع إعطاء الأولوية للخصوصية، مع «وضع المعلم» الاختياري لمسح أوراق الصف كاملاً إلى حاسوب المعلم. المراجعة قبل التسجيل، وقراءة حرفية لخط اليد دون تصحيح إملائي. غير منتسب إلى أو معتمد من IELTS أو British Council أو IDP أو Cambridge. أنشأه د. وليد منصور، 2026.",
+  aboutText: "iOMR: تصحيح أوراق الاختبار دون اتصال مع إعطاء الأولوية للخصوصية، مع «وضع المعلم» الاختياري للمسح الضوئي لأوراق الصف كاملاً إلى حاسوب المعلم. المراجعة قبل التسجيل، وقراءة حرفية لخط اليد دون تصحيح إملائي. غير منتسب إلى أو معتمد من IELTS أو British Council أو IDP أو Cambridge. أنشأه د. وليد منصور، 2026.",
 
   footer: "تصحيح الطالب لا يتصل بشيء: لا تغادر أي صورة أو نص أو تقرير هذا الجهاز. «وضع المعلم» (اختياري) يرسل القراءات مشفّرة فقط إلى حاسوبك المرتبط، عبر وسيط يحتفظ بالنص المشفر. لا تتبّع. أنشأه د. وليد منصور، 2026.",
 };

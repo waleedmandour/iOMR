@@ -1,52 +1,41 @@
 #!/usr/bin/env node
 /**
- * Local relay dev server — mounts the SAME op handler as the Vercel
- * function over plain node:http. Used by `pnpm dev:relay` and by the
- * Teacher Mode e2e so the full pairing → submission → live-view flow runs
- * without any cloud dependency. Binds 127.0.0.1 only.
+ * Local relay dev server — the SAME shared transport and op handler as
+ * the Vercel entries (api/lib/relay-http.js → relay-core.js): identical
+ * CORS policy (Tauri origins + localhost only), the same 2 MB body
+ * limit, the same fail-closed storage selection and the same error
+ * masking, so tests cannot hide a difference between dev and production.
+ *
+ * Storage is ALWAYS in-memory here (this server is for local development
+ * and the Teacher Mode e2e) — it binds 127.0.0.1 only. An enrolment code
+ * can be exercised locally by exporting IOMR_RELAY_ENROLMENT_CODE.
  *
  * Usage: node scripts/relay-dev.mjs [port]   (default 8787)
  */
 import { createServer } from "node:http";
-import { MemoryRelayStore } from "../api/lib/relay-store.js";
-import { handleRelay } from "../api/lib/relay-core.js";
+import { serveRelayRequest } from "../api/lib/relay-http.js";
 
 const port = Number(process.argv[2] ?? 8787);
-const store = new MemoryRelayStore();
-const ctx = { store, now: () => Date.now(), durable: true };
 
 createServer(async (req, res) => {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
-  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
-  if (req.method === "OPTIONS") {
-    res.writeHead(204);
-    res.end();
-    return;
+  let rawBody = "";
+  if (req.method === "POST") {
+    for await (const chunk of req) rawBody += chunk;
   }
-  if (req.method !== "POST" || !req.url?.startsWith("/api/relay")) {
-    res.writeHead(404, { "Content-Type": "application/json" });
-    res.end(JSON.stringify({ error: "not-found" }));
-    return;
-  }
-  let body = "";
-  for await (const chunk of req) body += chunk;
-  let parsed;
-  try {
-    parsed = JSON.parse(body || "{}");
-  } catch {
-    res.writeHead(400, { "Content-Type": "application/json" });
-    res.end(JSON.stringify({ error: "bad-json" }));
-    return;
-  }
-  try {
-    const out = await handleRelay(ctx, req.headers.authorization, parsed);
-    res.writeHead(out.status, { "Content-Type": "application/json" });
-    res.end(JSON.stringify(out.body));
-  } catch (e) {
-    res.writeHead(500, { "Content-Type": "application/json" });
-    res.end(JSON.stringify({ error: "internal", detail: String(e?.message ?? "").slice(0, 120) }));
-  }
+  const out = await serveRelayRequest({
+    method: req.method ?? "GET",
+    origin: typeof req.headers.origin === "string" ? req.headers.origin : undefined,
+    rawBody,
+    authorization: typeof req.headers.authorization === "string" ? req.headers.authorization : undefined,
+    // dev server: memory storage, optional local enrolment code — the
+    // platform flags are deliberately NOT forwarded so this server can
+    // never behave like a Vercel deployment
+    env: { IOMR_RELAY_ENROLMENT_CODE: process.env.IOMR_RELAY_ENROLMENT_CODE },
+    clientKey: req.socket.remoteAddress ?? "unknown",
+  });
+  for (const [k, v] of Object.entries(out.headers)) res.setHeader(k, String(v));
+  res.writeHead(out.status);
+  res.end(out.body === null ? "" : JSON.stringify(out.body));
 }).listen(port, "127.0.0.1", () => {
   console.log(`relay dev server: http://127.0.0.1:${port}/api/relay (in-memory, local only)`);
 });
