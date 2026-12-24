@@ -67,6 +67,11 @@ export const assessmentSpecSchema = z
     sections: z.array(sectionSpecSchema).max(6).optional(),
     /** Grade-release policy (see releaseGradesSchema). */
     releaseGrades: releaseGradesSchema,
+    /** Sheets per printed page: 1 (default, layout v6) or 2 (two half-page
+     * sheets stacked on one portrait page, layout v7 — v7 requires
+     * mcqCount ≤ 20 and rejects named parts; see computeLayout). Absent
+     * and 1 produce the SAME layout hash so older bundles stay verifiable. */
+    sheetsPerPage: z.union([z.literal(1), z.literal(2)]).optional(),
   })
   .superRefine((spec, ctx) => {
     if (!spec.sections?.length) return;
@@ -99,7 +104,7 @@ export type OptionLetter = (typeof optionLetters)[number];
  * header with a separator rule and right-stacked personal boxes; v6 adds the
  * erase instruction — sheets printed with v5 or older must be reprinted). */
 export const manifestSchema = z.object({
-  layoutVersion: z.literal(6),
+  layoutVersion: z.union([z.literal(6), z.literal(7)]),
   app: z.literal("iOMR"),
   spec: assessmentSpecSchema,
   page: z.object({
@@ -177,6 +182,22 @@ export const manifestSchema = z.object({
     }),
   ),
   qr: z.object({ rect: rectUm }),
+  /** Two-up (v7) only: one template QR per half-sheet, full-page rects. */
+  qrs: z
+    .array(z.object({ rect: rectUm, sheetIndex: z.number().int() }))
+    .optional(),
+  /** Two-up (v7) only: the dashed cut line across the page middle. */
+  cutLine: z.object({ y: z.number().int() }).optional(),
+  /** Two-up (v7) only: the two half-sheets with their marker ids and
+   * full-page origins — the scanner reads each half independently. */
+  sheets: z
+    .array(
+      z.object({
+        markerIds: z.array(z.number().int()).length(4),
+        origin: z.tuple([z.number().int(), z.number().int()]),
+      }),
+    )
+    .optional(),
   /** Shaded header bands behind each section title (present only when the
    * spec defines sections — omitted entirely otherwise, so the canonical
    * layout of section-less sheets stays byte-identical to layout v4). */

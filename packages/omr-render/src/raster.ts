@@ -140,15 +140,27 @@ export function renderSheet(manifest: SheetManifest, opts: RenderOptions): GrayI
     }
   }
 
-  // template QR
-  const qr = qrMatrixFor(packTemplateQr(manifest.spec.templateId, manifest.layoutHash));
-  const [qx, qy, qs] = manifest.qr.rect;
-  const qmod = qs / qr.n;
-  for (let r = 0; r < qr.n; r++) {
-    for (let c = 0; c < qr.n; c++) {
-      if (qr.modules[r * qr.n + c] === 1) {
-        square(qx + c * qmod, qy + r * qmod, qmod, 0);
+  // template QR(s): two-up pages carry one per half-sheet
+  const qrRects = manifest.qrs?.length ? manifest.qrs.map((q) => q.rect) : [manifest.qr.rect];
+  for (const [qx, qy, qs] of qrRects) {
+    const qr = qrMatrixFor(packTemplateQr(manifest.spec.templateId, manifest.layoutHash));
+    const qmod = qs / qr.n;
+    for (let r = 0; r < qr.n; r++) {
+      for (let c = 0; c < qr.n; c++) {
+        if (qr.modules[r * qr.n + c] === 1) {
+          square(qx + c * qmod, qy + r * qmod, qmod, 0);
+        }
       }
+    }
+  }
+
+  // dashed cut line between two-up halves (kept clear of every marker)
+  if (manifest.cutLine) {
+    const cy = mm2px(manifest.cutLine.y);
+    const step = 6;
+    const seg = 3.5;
+    for (let x = 14; x < manifest.page.w / 1000 - 14; x += step) {
+      hline(x * 1000, Math.min(x + seg, manifest.page.w / 1000 - 14) * 1000, manifest.cutLine.y, 500, 0);
     }
   }
 

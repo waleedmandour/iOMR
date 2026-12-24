@@ -392,6 +392,26 @@ by D-21's header block).
   them immediately. Envelope identity is enforced end-to-end: the relay
   rejects envelopes whose devicePub does not match the paired device, and
   the desktop verifies the device signature on decrypt.
+- **D-44 Two-up sheets, layout v7 (v0.3 brief, owner adopted 2026-12).**
+  "Sheets per page: 1 or 2" — 2 prints TWO COMPLETE half-page sheets on one
+  portrait page (A5-landscape halves on A4, half-Letter on US Letter) with
+  a dashed cut line, per the brief's arrangement: identity grids on the
+  left, questions in two columns of 10 on the right, name and college
+  across the top, HB-pencil instruction, template QR (12 mm) and
+  attribution line per half. Bubble diameter (4.2 mm) and every pitch are
+  unchanged. **Marker ids 0-3 belong to the top half and 4-7 to the bottom
+  half**, so an uncut page is read as two independent sheets and a cut
+  half is still scannable on its own; `pipeline.ts` no longer hardcodes
+  the 20 mm marker centres or the id ≤ 3 ceiling — BOTH come from the
+  manifest (`sheets[]`, `markers[].center`), and `detectSheetGroups` fits
+  one homography per complete group. Offering two-up is gated to
+  mcqCount ≤ 20 (two columns of 10 per half; the UI disables the option
+  with the reason); named parts (section bands) and more than 2 written
+  answers per half do not fit and are blocked with a teacher-readable
+  message. **layoutVersion 7 binds two-up geometry; v6 sheets are
+  untouched byte-for-byte** — `sheetsPerPage: 1` and absent produce the
+  SAME layout hash, so every previously printed sheet and existing bundle
+  remains verifiable (nothing becomes unreadable).
 
 ## Open items for STOP GATE 1
 

@@ -93,10 +93,31 @@ export async function renderSheetPdf(manifest: SheetManifest, fonts: RenderFonts
     drawMarker(page, hPt, m, b);
   }
 
-  // template QR (24-byte binary payload, D-7 revised)
+  // template QR (24-byte binary payload, D-7 revised) — one per half-sheet
+  // on two-up pages, one on the page for full sheets
   const qrPayload = packTemplateQr(manifest.spec.templateId, manifest.layoutHash);
   const qr = qrMatrixFor(qrPayload);
-  drawQr(page, hPt, manifest.qr.rect as [number, number, number, number], qr.modules, qr.n);
+  const qrRects = manifest.qrs?.length ? manifest.qrs.map((q) => q.rect) : [manifest.qr.rect];
+  for (const rect of qrRects) {
+    drawQr(page, hPt, rect as [number, number, number, number], qr.modules, qr.n);
+  }
+
+  // dashed cut line between two-up halves (kept clear of every marker)
+  if (manifest.cutLine) {
+    const cy = um2ptY(manifest.cutLine.y, hPt);
+    const x0 = um2pt(14000);
+    const x1 = um2pt(manifest.page.w - 14000);
+    const step = um2pt(6000);
+    const seg = um2pt(3500);
+    for (let x = x0; x < x1; x += step) {
+      page.drawLine({
+        start: { x, y: cy },
+        end: { x: Math.min(x + seg, x1), y: cy },
+        thickness: 0.5,
+        color: INK,
+      });
+    }
+  }
 
   // header write-in boxes (name/college — never machine-read, D-21)
   for (const key of ["nameBox", "collegeBox"] as const) {

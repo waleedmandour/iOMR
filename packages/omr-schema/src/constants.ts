@@ -127,4 +127,45 @@ export const SECTION_BAND_X_UM: ReadonlyArray<readonly [number, number]> = [
  * (relative to qY0; the digit-grid window bottom is ≥ 6.6 mm above qY0). */
 export const SECTION_BAND_TOP_ABOVE_QY0_UM = mm(5.2);
 
+// ---------------------------------------------------------------------------
+// Two-up layout (v7): two half-page sheets stacked on one portrait page
+// (A5-landscape halves on A4; half-Letter on US Letter), separated by a
+// dashed cut line. Each half is a COMPLETE sheet: title + HB instruction,
+// name/college across the top, identity grids on the left, questions in
+// two columns of 10 on the right, template QR and attribution line.
+// Marker ids 0-3 belong to the TOP half, 4-7 to the BOTTOM half, so an
+// uncut page is read as two independent sheets and a cut half is still
+// scannable. Written answers: up to 2 rows fit below the question block
+// (checked by the layout linter — anything that does not fit is blocked
+// with a teacher-readable message). Named parts (sections) do not fit a
+// half and are rejected with a clear error.
+// ---------------------------------------------------------------------------
+export const TWO_UP_MARKER_IDS: ReadonlyArray<ReadonlyArray<number>> = [
+  [0, 1, 2, 3],
+  [4, 5, 6, 7],
+];
+/** Half-local geometry (y measured from the half's top edge). */
+export const TU_TITLE_Y_UM = mm(8.0);
+export const TU_INSTR1_Y_UM = mm(13.6);
+export const TU_INSTR2_Y_UM = mm(17.2);
+export const TU_NAME_LABEL_Y_UM = mm(19.2);
+export const TU_NAME_BOX_UM: ReadonlyArray<number> = [mm(106.0), mm(21.6), mm(48.0), mm(10.0)];
+export const TU_COLLEGE_LABEL_Y_UM = mm(32.6);
+export const TU_COLLEGE_BOX_UM: ReadonlyArray<number> = [mm(106.0), mm(35.0), mm(48.0), mm(10.0)];
+export const TU_ID_LABEL_Y_UM = PERSONAL_LABEL_Y_UM; // 44 mm
+export const TU_GRID_Y0_UM = mm(56.5); // same as the full-page grid: write boxes (47.5-52.5) clear the row-0 window
+export const TU_GRID_PITCH_UM = mm(5.0);
+export const TU_Q_COL_X_UM: ReadonlyArray<number> = [mm(106.0), mm(152.0)];
+export const TU_Q_Y0_UM = mm(52.0);
+export const TU_Q_PITCH_A4_UM = mm(6.0);
+export const TU_Q_PITCH_LETTER_UM = mm(5.8);
+export const TU_QR_RECT_UM: ReadonlyArray<number> = [mm(158.0), mm(20.0), mm(12.0), mm(12.0)];
+/** Attribution line sits centred between the bottom markers' quiet zones.
+ * Letter's half is 12 mm shorter — the bottom half's attribution must end
+ * ≥ 6 mm above the PAGE bottom edge. */
+export const TU_ATTRIBUTION_Y_UM = mm(133.0);
+export const TU_ATTRIBUTION_Y_LETTER_UM = mm(130.8);
+/** Written-answer boxes start below the question block (both papers). */
+export const TU_TEXT_BOX_Y0_UM = mm(113.0);
+
 export const PT_UM = 352.777; // 1 pt in µm (25.4 mm / 72 in * 1000)

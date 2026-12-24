@@ -251,10 +251,25 @@ export default function App(): React.ReactElement {
               onChange={(e) => updateSpec({ shortAnswerCount: Math.max(0, Math.min(4, Number(e.target.value) || 0)) })}
             />
           </label>
+          <label className="field">
+            Sheets per page
+            <select
+              value={draft.spec.sheetsPerPage ?? 1}
+              disabled={draft.spec.mcqCount > 20}
+              aria-disabled={draft.spec.mcqCount > 20}
+              onChange={(e) => updateSpec({ sheetsPerPage: Number(e.target.value) === 2 ? 2 : undefined })}
+            >
+              <option value={1}>1 (full page)</option>
+              <option value={2}>2 (two-up, cut apart)</option>
+            </select>
+          </label>
         </div>
         <p className="muted">
           Written answers are optional. Keep 0 for a purely multiple-choice paper; add up to 4
           handwritten answer boxes (numbered after the MCQs) if the assessment needs them.
+          {draft.spec.mcqCount > 20
+            ? " Two-up sheets (two half-page sheets per page) need 20 questions or fewer — two columns of 10 per half — so the option is disabled."
+            : " Two-up prints two complete half-page sheets on one page (marker ids 0-3 top, 4-7 bottom) with a dashed cut line; each half scans on its own."}
         </p>
 
         <div className="row">

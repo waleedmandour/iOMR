@@ -17,7 +17,7 @@ import {
   type SheetManifest,
   type TeacherScan,
 } from "@iomr/schema";
-import { BUBBLE_GATE_PXMM, detectSheet, gradeSheet, rectifyBox, toGray } from "../lib/pipeline.js";
+import { BUBBLE_GATE_PXMM, detectSheetGroups, gradeSheet, rectifyBox, sheetGroups, toGray } from "../lib/pipeline.js";
 import {
   clearTeacherPairing,
   enqueueSubmission,
@@ -500,9 +500,9 @@ function BatchScan({ pairing, onUnpair }: { pairing: TeacherPairing; onUnpair: (
       ctx.drawImage(video, 0, 0, work.width, work.height);
       const img = ctx.getImageData(0, 0, work.width, work.height);
       const gray = toGray(img.data, work.width, work.height);
-      const det = detectSheet(img.data, work.width, work.height, manifestRef.current!.page.w / 1000, manifestRef.current!.page.h / 1000);
+      const det = detectSheetGroups(img.data, work.width, work.height, manifestRef.current!);
       const sharp = sharpness(gray.data, gray.w, gray.h) >= SHARPNESS_GATE;
-      const pxmm = det.ok ? det.markers.pxPerMm : 0;
+      const pxmm = det.ok ? det.found.groups[0].pxPerMm : 0;
       setStatus(
         det.ok
           ? `${t.teacherLive(pxmm.toFixed(1))}${sharp ? "" : ` · ${t.teacherBlurry}`}`
@@ -510,7 +510,7 @@ function BatchScan({ pairing, onUnpair }: { pairing: TeacherPairing; onUnpair: (
       );
       const fired = trackerRef.current.update({
         found: det.ok,
-        centers: det.ok ? det.markers.centers : [],
+        centers: det.ok ? det.found.groups[0].centers : [],
         shortEdgePx: Math.min(work.width, work.height),
         sharp,
       });
@@ -560,79 +560,91 @@ function BatchScan({ pairing, onUnpair }: { pairing: TeacherPairing; onUnpair: (
   };
 
   const processFrame = async (rgba: Uint8ClampedArray, w: number, h: number, manifest: SheetManifest): Promise<void> => {
-    const det = detectSheet(rgba, w, h, manifest.page.w / 1000, manifest.page.h / 1000);
+    const det = detectSheetGroups(rgba, w, h, manifest);
     if (!det.ok) {
       trackerRef.current.reset();
       setStatus(t.teacherShowAllCorners);
       return;
     }
-    if (det.markers.pxPerMm < BUBBLE_GATE_PXMM) {
-      setStatus(t.teacherTooFar);
-      trackerRef.current.reset();
-      return;
-    }
     const gray = toGray(rgba, w, h);
-    const graded = gradeSheet(manifest, gray, det.markers.H);
-    const idDigits = graded.idDigits;
-    const verdict = sessionRef.current.considerId(
-      idDigits.map((d) => d.digit),
-      idDigits.some((d) => d.uncertain),
-    );
-    const idText = idDigits.map((d) => (d.digit === null ? "?" : String(d.digit))).join("");
-    if (verdict === "duplicate") {
-      beepDone(false);
-      setRows((r) => [{ n: sessionRef.current.captured + 1, studentId: idText, duplicate: true, uncertain: false }, ...r].slice(0, 12));
-      setStatus(t.teacherDuplicate(idText));
-      return;
-    }
-    // written-answer crops (handwriting is NOT read on the teacher's phone;
-    // the desktop review shows the crops — D-37/D-42)
-    const short = manifest.textBoxes.map((tx) => {
-      const crop = rectifyBox(gray, det.markers.H, tx.rect, det.markers.pxPerMm);
-      const blank = crop.inkFraction <= 0.015;
-      return {
-        q: tx.q,
-        blank,
-        crop: blank ? undefined : { w: crop.w, h: crop.h, png: grayToPngB64(crop.gray, crop.w, crop.h) },
+    const ranges = sheetGroups(manifest);
+    let captured = 0;
+    let lastIdText = "";
+    for (const group of det.found.groups) {
+      const range = ranges[group.index].yRange;
+      if (group.pxPerMm < BUBBLE_GATE_PXMM) {
+        setStatus(t.teacherTooFar);
+        trackerRef.current.reset();
+        continue;
+      }
+      const graded = gradeSheet(manifest, gray, group.H, range);
+      const idDigits = graded.idDigits;
+      const verdict = sessionRef.current.considerId(
+        idDigits.map((d) => d.digit),
+        idDigits.some((d) => d.uncertain),
+      );
+      const idText = idDigits.map((d) => (d.digit === null ? "?" : String(d.digit))).join("");
+      lastIdText = idText;
+      if (verdict === "duplicate") {
+        beepDone(false);
+        setRows((r) => [{ n: sessionRef.current.captured + 1, studentId: idText, duplicate: true, uncertain: false }, ...r].slice(0, 12));
+        setStatus(t.teacherDuplicate(idText));
+        continue;
+      }
+      // written-answer crops (handwriting is NOT read on the teacher's phone;
+      // the desktop review shows the crops — D-37/D-42)
+      const short = manifest.textBoxes
+        .filter((tx) => tx.rect[1] >= range[0] && tx.rect[1] < range[1])
+        .map((tx) => {
+          const crop = rectifyBox(gray, group.H, tx.rect, group.pxPerMm);
+          const blank = crop.inkFraction <= 0.015;
+          return {
+            q: tx.q,
+            blank,
+            crop: blank ? undefined : { w: crop.w, h: crop.h, png: grayToPngB64(crop.gray, crop.w, crop.h) },
+          };
+        });
+      const scan: TeacherScan = {
+        format: "iOMR teacher scan",
+        v: 1,
+        templateId: manifest.spec.templateId,
+        title: manifest.spec.title,
+        scannedAt: new Date().toISOString(),
+        source: "teacher",
+        layoutHash: manifest.layoutHash,
+        studentId: { digits: idDigits.map((d) => d.digit), uncertain: idDigits.some((d) => d.uncertain) },
+        section: {
+          digits: graded.sectionDigits.map((d) => d.digit),
+          uncertain: graded.sectionDigits.some((d) => d.uncertain),
+        },
+        questions: graded.questions.map((q) => ({ q: q.q, marked: q.markedOptions as Array<"A" | "B" | "C" | "D" | "E">, fills: q.fills, zone: q.zone })),
+        short,
+        deviceName: "Phone",
       };
-    });
-    const scan: TeacherScan = {
-      format: "iOMR teacher scan",
-      v: 1,
-      templateId: manifest.spec.templateId,
-      title: manifest.spec.title,
-      scannedAt: new Date().toISOString(),
-      source: "teacher",
-      layoutHash: manifest.layoutHash,
-      studentId: { digits: idDigits.map((d) => d.digit), uncertain: idDigits.some((d) => d.uncertain) },
-      section: {
-        digits: graded.sectionDigits.map((d) => d.digit),
-        uncertain: graded.sectionDigits.some((d) => d.uncertain),
-      },
-      questions: graded.questions.map((q) => ({ q: q.q, marked: q.markedOptions as Array<"A" | "B" | "C" | "D" | "E">, fills: q.fills, zone: q.zone })),
-      short,
-      deviceName: "Phone",
-    };
-    const qr = pairing.pairingQr as PairingQr;
-    const devicePriv = b64ToBytes(pairing.devicePrivB64);
-    const devicePub = b64ToBytes(pairing.devicePub);
-    const envelope = await sealEnvelope(scan, qr, { privateKey: devicePriv, publicKey: devicePub });
-    await enqueueSubmission(envelope, { templateId: scan.templateId, studentIdDigits: scan.studentId.digits });
+      const qr = pairing.pairingQr as PairingQr;
+      const devicePriv = b64ToBytes(pairing.devicePrivB64);
+      const devicePub = b64ToBytes(pairing.devicePub);
+      const envelope = await sealEnvelope(scan, qr, { privateKey: devicePriv, publicKey: devicePub });
+      await enqueueSubmission(envelope, { templateId: scan.templateId, studentIdDigits: scan.studentId.digits });
+      captured++;
+      setRows((r) =>
+        [
+          {
+            n: sessionRef.current.captured,
+            studentId: idText,
+            duplicate: false,
+            uncertain: scan.studentId.uncertain,
+          },
+          ...r,
+        ].slice(0, 12),
+      );
+    }
     await flushOutbox();
     await refreshOutbox();
-    beepDone(true);
-    setRows((r) =>
-      [
-        {
-          n: sessionRef.current.captured,
-          studentId: idText,
-          duplicate: false,
-          uncertain: scan.studentId.uncertain,
-        },
-        ...r,
-      ].slice(0, 12),
-    );
-    setStatus(`${t.teacherCaptured(sessionRef.current.captured)} · ${t.teacherLastId(idText)}`);
+    if (captured > 0) {
+      beepDone(true);
+      setStatus(`${t.teacherCaptured(sessionRef.current.captured)} · ${t.teacherLastId(lastIdText)}`);
+    }
   };
 
   const beepDone = (ok: boolean): void => {
