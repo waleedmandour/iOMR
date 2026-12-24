@@ -14,10 +14,10 @@ export default defineConfig({
         "models/manifest.json",
       ],
       manifest: {
-        name: "iOMR: student marking",
+        name: "iOMR: offline sheet marking & Teacher Mode",
         short_name: "iOMR",
         description:
-          "Privacy-first offline paper-assessment marking. Everything runs on this device.",
+          "Privacy-first offline paper-assessment marking for students, plus an opt-in Teacher Mode that batch-scans a whole class — encrypted to the teacher's desktop. English and Arabic.",
         theme_color: "#14202e",
         background_color: "#f7f9fb",
         display: "standalone",

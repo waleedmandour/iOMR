@@ -2,75 +2,116 @@
 
 [![CI](https://github.com/waleedmandour/iOMR/actions/workflows/ci.yml/badge.svg)](https://github.com/waleedmandour/iOMR/actions/workflows/ci.yml)
 
-**Status: Phase 1 apps are in review — the teacher desktop app and the
-student PWA described below now exist in `apps/` on a shared TypeScript
-core (`packages/omr-schema` + `packages/omr-render`). Phase 0 (measurement
-spikes) and the 2026-12-20 external audit are closed; CI is green and
-`main` is a protected branch (the `test` check is required for merges).**
+**Status (v0.3):** the v0.3 scope — marks withholding, **Teacher Mode**,
+**two-up sheets** and the **formal-Modern-Standard-Arabic rewrite** — is
+implemented and delivered as FOUR stacked pull requests on protected
+branches (#11 `phase0-off-mode-privacy` → #12 `phase1-teacher-mode` →
+#13 `phase2-two-up` → #14 `phase3-arabic`), each with typecheck, unit
+tests, production builds and real-Chromium e2e green. **Nothing is merged
+by the agent**; Phase 3 additionally awaits the owner's Arabic sign-off
+([docs/i18n-AR-REVIEW.md](docs/i18n-AR-REVIEW.md)). Details of what was
+tested vs what still needs real phones and printed sheets:
+[docs/V0.3-REPORT.md](docs/V0.3-REPORT.md). Earlier phases — the Phase 0
+measurement spikes, the 2026-12-20 external audit and the v0.1.0 quality
+round — are closed, CI is green and `main` is protected (the `test` check
+is required for merges).
 
 An open-source, privacy-first **offline paper-assessment and practice
 generator**: teachers print machine-readable OMR sheets, students fill
-them on paper in HB pencil, and marking runs entirely on-device.
+them on paper in HB pencil, and marking runs entirely on-device. Two apps
+share one TypeScript core (`packages/omr-schema` + `packages/omr-render`):
 
-- **Track 1 — teacher desktop app** (Windows/macOS/Linux): pick a sheet
-  template, enter question groups + answer key, export a print-ready
-  A4 (or US Letter) PDF, an encrypted answer-key bundle, an Unlock QR
-  page **and a Scan QR page** — one phone-camera scan that opens the
-  marking app fully unlocked, so non-technical teachers and students
-  themselves can scan their answer sheets. Long exams can be split into
-  named **test sections** (Reading, Listening, Vocabulary…) — each part
-  prints a header band on the sheet and the design enforces its limits
-  (≤ 40 MCQ, ≤ 6 parts) with a clear warning when a plan would not fit.
-  **Two-up sheets** (v0.3): print two complete half-page answer sheets on
-  one page (≤ 20 questions, marker ids 0-3 top / 4-7 bottom, dashed cut
-  line) — an uncut page scans as two sheets, a cut half scans on its own;
-  layout v7 keeps full-page (v6) sheets verifiable. A **release-grades setting** decides who sees marks: *auto* shows each
-  student their score the moment they confirm the review screen; *off*
-  keeps marks teacher-only — the phone shows no verdicts ("matches key"
-  included) and its exports carry readings only, which the desktop
-  re-grades with its archived answer key. Either way **every student detail
-  is saved to the desktop app**, where a results **dashboard** (per-assessment
-  statistics, score-distribution chart, question difficulty, per-student
-  table) lets the teacher review performance and download Excel-safe CSV
-  files. After generating the test and answer files the layout expands
-  horizontally to make room for the results view.
-- **Track 2 — student phone PWA** (static, offline-first): photograph the
-  sheet after the test; bubbles and shaded digit grids are read on-device
-  by the bubble grader, handwritten short answers are read literally by an
-  on-device recogniser and confirmed in a review-first UI before marks are
-  recorded. With `releaseGrades: auto` the score screen appears right
-  after confirming; with the teacher-release setting no verdict or score
-  appears on the phone and the exports carry readings only — the teacher's
-  desktop re-grades them with its own archived key.
-- **Teacher Mode (v0.3) — scan a whole class with one phone.** The desktop
-  shows a one-time pairing QR (signed, expires in 2 minutes, carries the
-  public sheet layout — never the answer key); the phone claims it,
-  protects itself with a passkey or 6-digit PIN, then batch-scans a stack
-  of sheets — auto-capture when sharp and steady, beep + vibration,
-  running count and duplicate suppression, offline queue that sends later.
-  Submissions are ENCRYPTED to the teacher's desktop key; a small relay
-  (serverless functions deployed with the PWA) stores ciphertext only and
-  deletes it on receipt or after 24 h. The desktop decrypts, grades with
-  its archived key, flags uncertain IDs and marks, lists/revokes paired
-  devices, imports an optional class list (Student ID, name CSV) and keeps
-  results in a local database with the written-answer crops. Teacher and
-  student scans for the same Student ID are both kept, teacher scan
-  primary. See docs/PRIVACY.md §12 and docs/DECISIONS.md (D-42, D-43).
+---
 
-### Why "general paper assessments", with IELTS-style as one template
+## The suite at a glance
 
-IELTS officially announced on 5 March 2026 that *"from mid-2026, we will no
-longer offer IELTS as a paper-based test"* — Listening and Reading move to
-computer delivery (market-by-market), with only a "Writing on Paper"
-handwriting option in selected markets
+| | Teacher desktop app | Student phone PWA | Teacher Mode |
+| --- | --- | --- | --- |
+| Runs on | Windows / macOS / Linux (Tauri 2) | Any modern phone browser, offline-first | One phone + the desktop app |
+| Holds the answer key | Yes — encrypted bundle + archived key for re-grading | Only the student's own unlocked key | **Never** on the phone |
+| Grades | Where results are archived and exported | Student's own sheet, review-first | On the desktop, from encrypted readings |
+| Network | None required | None required (relays only in Teacher Mode) | Optional relay, ciphertext-only |
+
+### Track 1 — teacher desktop app
+
+Pick a sheet template, enter question groups + answer key, and export a
+print-ready A4 (or US Letter) PDF, an encrypted answer-key bundle, an
+Unlock QR page **and a Scan QR page** — one phone-camera scan that opens
+the marking app fully unlocked, so non-technical teachers and students
+themselves can scan their answer sheets. Long exams can be split into
+named **test sections** (Reading, Listening, Vocabulary…) — each part
+prints a header band on the sheet and the design enforces its limits
+(≤ 40 MCQ, ≤ 6 parts) with a clear warning when a plan would not fit.
+**Two-up sheets** (v0.3): print two complete half-page answer sheets on
+one page (≤ 20 questions, marker ids 0–3 top / 4–7 bottom, dashed cut
+line) — an uncut page scans as two sheets, a cut half scans on its own;
+layout v7 keeps full-page (v6) sheets verifiable.
+
+A **release-grades setting** decides who sees marks: *auto* shows each
+student their score the moment they confirm the review screen; *off*
+keeps marks teacher-only — the phone shows no verdicts ("matches key"
+included) and its exports carry readings only, which the desktop
+re-grades with its archived answer key (D-41). Either way **every student
+detail is saved to the desktop app**, where a results **dashboard**
+(per-assessment statistics, score-distribution chart, question
+difficulty, per-student table) lets the teacher review performance and
+download Excel-safe CSV files. After generating the test and answer
+files the layout expands horizontally to make room for the results view.
+
+### Track 2 — student phone PWA
+
+Photograph the sheet after the test; bubbles and shaded digit grids are
+read on-device by the bubble grader, handwritten short answers are read
+literally by an on-device recogniser and confirmed in a review-first UI
+before marks are recorded. With `releaseGrades: auto` the score screen
+appears right after confirming; with the teacher-release setting no
+verdict or score appears on the phone and the exports carry readings
+only — the teacher's desktop re-grades them with its own archived key.
+
+### Teacher Mode (v0.3) — scan a whole class with one phone
+
+The desktop shows a one-time pairing QR (signed, expires in 2 minutes,
+carries the public sheet layout — never the answer key); the phone
+claims it, protects itself with a passkey or 6-digit PIN, then
+batch-scans a stack of sheets — auto-capture when sharp and steady, beep
++ vibration, running count and duplicate suppression, offline queue that
+sends later. Submissions are ENCRYPTED to the teacher's desktop key; a
+small relay (serverless functions deployed with the PWA) stores
+ciphertext only and deletes it on receipt or after 24 h. The desktop
+decrypts, grades with its archived key, flags uncertain IDs and marks,
+lists/revokes paired devices, imports an optional class list (Student
+ID, name CSV) and keeps results in a local database with the
+written-answer crops. Teacher and student scans for the same Student ID
+are both kept, teacher scan primary. See [docs/PRIVACY.md](docs/PRIVACY.md)
+§12 and [docs/DECISIONS.md](docs/DECISIONS.md) (D-42, D-43).
+
+### Formal Arabic (v0.3)
+
+The whole UI is bilingual English/Arabic with formal Modern Standard
+Arabic: Arabic plural categories via `Intl.PluralRules`, one glossary
+term per concept, no internal D-codes or service-worker jargon in either
+language, and RTL/LTR mixed-content review (Student IDs, px/mm, file
+names stay LTR inside RTL sentences). The full wording-approval table the
+owner signs off before merge is in
+[docs/i18n-AR-REVIEW.md](docs/i18n-AR-REVIEW.md); the term glossary is
+[docs/GLOSSARY.md](docs/GLOSSARY.md).
+
+---
+
+## Why "general paper assessments", with IELTS-style as one template
+
+IELTS officially announced on 5 March 2026 that *"from mid-2026, we will
+no longer offer IELTS as a paper-based test"* — Listening and Reading
+move to computer delivery (market-by-market), with only a "Writing on
+Paper" handwriting option in selected markets
 ([ielts.org](https://ielts.org/news-and-insights/updates-to-ielts-test-delivery)).
-Practising paper bubble-transfer for Listening/Reading therefore shrinks as
-a premise. iOMR's engine — A–D bubble grids, shaded digit identifiers,
-handwritten short-answer boxes — is a general classroom OMR tool: quizzes,
-mock exams, exit tickets, any paper assessment. **IELTS-style spelling and
-short-answer practice remains one template** (spelling still counts when
-typing into computer-delivered exams), and future typed-answer practice
-mode covers computer-delivered familiarity.
+Practising paper bubble-transfer for Listening/Reading therefore shrinks
+as a premise. iOMR's engine — A–D bubble grids, shaded digit
+identifiers, handwritten short-answer boxes — is a general classroom OMR
+tool: quizzes, mock exams, exit tickets, any paper assessment.
+**IELTS-style spelling and short-answer practice remains one template**
+(spelling still counts when typing into computer-delivered exams), and
+future typed-answer practice mode covers computer-delivered familiarity.
 
 Every sheet carries the student header block in the official convention:
 name and college **hand-written** (never machine-read), Student ID
@@ -87,12 +128,13 @@ first. **Teacher Mode** (opt-in, above) is the single controlled
 exception: encrypted readings travel to the teacher's own desktop via a
 ciphertext-only relay, with no answer key and no scores on the phone.
 
-> **Heads-up for the next release (layout v6):** the sheet now says
-> "Use an HB pencil only … To change an answer, erase it completely" and
-> the grader sends *faint or partly erased* pencil marks to review instead
-> of silently counting them as blanks. Because the sheet geometry changed,
-> **reprint any sheets made with an older version** — the scanner checks
-> the layout hash and will not mix layouts.
+> **Heads-up (layout v6/v7):** the sheet says "Use an HB pencil only …
+> To change an answer, erase it completely" and the grader sends *faint
+> or partly erased* pencil marks to review instead of silently counting
+> them as blanks. v0.3 adds layout v7 for **two-up sheets**; full-page
+> (v6) sheets are unchanged and still verifiable. Because the geometry
+> changed for two-up, **reprint any sheets made with an older version**
+> — the scanner checks the layout hash and will not mix layouts.
 
 ## Verified results (Phase 0 gates, measured — see [SPIKE-REPORT](docs/SPIKE-REPORT.md))
 
@@ -105,34 +147,48 @@ ciphertext-only relay, with no answer key and no scores on the phone.
 | Supply chain | npm + pip installs from lockfiles; `npm audit` reported in CI; gitleaks: **0 findings** over full git history |
 | Browser gate | capture page exercised in real Chromium (Playwright): zero pageerrors, 4/4 markers, both px/mm gates green |
 
-## Repository layout (Phase 1)
+## v0.3 verification (per PR — see [V0.3-REPORT](docs/V0.3-REPORT.md))
+
+- `pnpm -r typecheck` clean; **183 workspace unit tests** (schema 107 ·
+  render 15 · pwa 33 · desktop 28); production builds of both apps.
+- **Four real-Chromium e2e suites, all green:** student flow (+ OCR model
+  load + reload-cache), desktop overflow, Teacher Mode end-to-end (pair →
+  encrypted scan → desktop grading → CSV → revoke, zero page errors),
+  two-up student flow (uncut page → two results).
+- Two-up geometry matrix: A4 + Letter × {1, 10, 11, 20} × A–D/A–E,
+  cut and uncut, against exact layout-contract values.
+
+## Repository layout
 
 ```
 packages/omr-schema/   shared core: micrometre layout + linter, RFC 8785
                        canonical hash, pure grader, AES-GCM+Ed25519 answer-key
-                       bundles, Unlock/Template QR payloads, CSV hygiene
+                       bundles, Unlock/Template QR payloads, pairing QR +
+                       sealed Teacher Mode submissions, CSV hygiene
 packages/omr-render/   vector print renderer (deterministic PDFs), ArUco bit
-                       matrices, QR matrices, pure-JS test rasterizer
+                       matrices, QR matrices, two-up cut line, pure-JS
+                       test rasterizer
 apps/desktop/          teacher app — Tauri 2 shell + React UI: assessments,
-                       answer keys, sheet PDF + Scan QR + Unlock QR + .omrkey
-                       exports, persistent results dashboard (stats, charts,
-                       CSV) (docs/BUILD-DESKTOP.md)
+                       answer keys, sheet PDF (one-up or two-up) + Scan QR +
+                       Unlock QR + .omrkey exports, persistent results
+                       dashboard (stats, charts, CSV, answer-image crops),
+                       Teacher Mode receiving (docs/BUILD-DESKTOP.md)
 apps/pwa/              student app — offline-first Vite PWA: scan-link or
                        bundle+unlock onboarding → scan → markers → homography
                        → bubbles/digit grids → TrOCR handwriting →
                        review-first confirm → score screen (auto release) or
                        withheld marks → JSON/CSV; includes Teacher Mode
-                       (pairing, batch scan, offline outbox) and the relay
-                       API (api/ — ciphertext-only serverless functions,
-                       docs/VERCEL-DEPLOY.md)
+                       (gate, pairing, batch scan, offline outbox) and the
+                       relay API (api/ — ciphertext-only serverless
+                       functions, docs/VERCEL-DEPLOY.md)
 docs/                  decision log, status, licences, standards, layout
-                       contract, handwriting policy, spike report, gap
-                       analysis, build/deploy guides, privacy
+                       contract, handwriting policy, spike report, v0.3
+                       report + Arabic review, build/deploy guides, privacy
 eval/                  measurement spikes (0.1-0.5), research payloads
 assets/fonts/          vendored OFL fonts (deterministic PDF bytes)
 scripts/               template + consent generators, EXIF gate, CI helpers, e2e
 .github/               CI workflow: spike gates + workspace build/tests/app
-                       builds (Phase 1 job)
+                       builds + Teacher Mode e2e gate
 ```
 
 ## Getting started
@@ -149,6 +205,25 @@ Student PWA (Vercel):
 
 ```bash
 pnpm dev:pwa          # local dev server; deploy per docs/VERCEL-DEPLOY.md
+```
+
+Teacher Mode locally (phone on the same network as this machine):
+
+```bash
+pnpm --filter @iomr/pwa dev:relay   # local relay on http://127.0.0.1:8787
+# then set the relay URL to http://<this-machine>:8787 in both apps
+```
+
+Tests and checks:
+
+```bash
+pnpm -r typecheck                                  # every package
+pnpm test                                          # 183 workspace unit tests
+pnpm build                                         # production builds, both apps
+pnpm --filter @iomr/pwa test:e2e                   # student flow (real Chromium)
+pnpm --filter @iomr/pwa test:e2e:ocr               # OCR model load + cache
+pnpm --filter @iomr/desktop test:e2e               # desktop overflow
+pnpm --filter @iomr/desktop test:e2e:teacher       # Teacher Mode end-to-end
 ```
 
 Print-ready spike templates are still generated deterministically:
@@ -175,13 +250,20 @@ check to pass before a merge lands.
 
 ## Key documents
 
+- [docs/iOMR-Teacher-Guide-v0.3.pdf](docs/iOMR-Teacher-Guide-v0.3.pdf) — one-page
+  v0.3 guide: two-up sheets, Teacher Mode, marks-release and key protection
 - [docs/iOMR-Teacher-Guide.pdf](docs/iOMR-Teacher-Guide.pdf) — two-page quick
   guide for teachers (create, print, scan, mark), also attached to the
   [desktop-v0.1.0 release](https://github.com/waleedmandour/iOMR/releases/tag/desktop-v0.1.0)
-- [docs/iOMR-Teacher-Guide-v0.3.pdf](docs/iOMR-Teacher-Guide-v0.3.pdf) — one-page
-  v0.3 guide: two-up sheets, Teacher Mode, marks-release and key protection
 - [docs/V0.3-REPORT.md](docs/V0.3-REPORT.md) — v0.3 report: what was tested
   vs what still needs real phones and printed sheets
+- [docs/i18n-AR-REVIEW.md](docs/i18n-AR-REVIEW.md) — formal-Arabic approval
+  table (key / English / old / new / reason) the owner signs before merge
+- [docs/GLOSSARY.md](docs/GLOSSARY.md) — the one term per concept used in
+  both languages
+- [docs/PRIVACY.md](docs/PRIVACY.md) — privacy commitments (§7 marks
+  withholding, §12 Teacher Mode)
+- [docs/VERCEL-DEPLOY.md](docs/VERCEL-DEPLOY.md) — deploying the PWA + relay
 - [docs/DECISIONS.md](docs/DECISIONS.md) — verified dependency versions/licences, decisions
 - [docs/STATUS.md](docs/STATUS.md) — done / in progress / blocked / next
 - [docs/SPIKE-REPORT.md](docs/SPIKE-REPORT.md) — Phase 0 numbers vs pass bars (audit-corrected)
@@ -190,7 +272,6 @@ check to pass before a merge lands.
 - [docs/HANDWRITING-POLICY.md](docs/HANDWRITING-POLICY.md) — literal reading, zones, review-first
 - [docs/DATA-COLLECTION.md](docs/DATA-COLLECTION.md) — handwriting collection protocol + consent + EXIF gate
 - [docs/LICENSES.md](docs/LICENSES.md) — licence audit incl. TrOCR/IAM provenance
-- [docs/PRIVACY.md](docs/PRIVACY.md) — privacy commitments
 
 ## Authorship and AI assistance
 

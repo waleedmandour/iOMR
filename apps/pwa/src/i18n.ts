@@ -21,7 +21,7 @@ function arCategory(n: number): ArCategory {
 
 const en = {
   appTitle: "iOMR",
-  appTag: "student marking · offline · on-device",
+  appTag: "offline sheet marking · on-device · Teacher Mode",
   langName: "English",
   otherLangName: "العربية",
   langHeading: "Language",
@@ -89,6 +89,10 @@ const en = {
   homeNoneUnlocked: "No assessment unlocked yet. Start at Unlock.",
   homeStart: "Start: Unlock",
   homeScan: "Scan a sheet",
+
+  homeTeacherTitle: "Are you a teacher? Scan a whole class from one phone.",
+  homeTeacherBody: "Pair this phone with your desktop app once (a signed pairing QR that expires after 2 minutes), then batch-scan a stack of answer sheets: each page is captured automatically when sharp and steady, and the readings travel encrypted to your desktop, where the grading happens. The phone never holds an answer key, and the relay stores ciphertext only.",
+  homeTeacherBtn: "Open Teacher Mode",
 
   importTitle: "1 · Import the answer-key bundle (.omrkey)",
   importHint: "The file is encrypted; nothing in it is readable until this device holds the unlock key.",
@@ -189,20 +193,20 @@ const en = {
   downloadModel: "Download model (~64 MB)",
   modelCached: "Model cached",
   clearTitle: "Clear all local data",
-  clearDesc: "Removes recorded results, unlocked bundles and keys, settings, cached model files and the service worker caches. Nothing is ever uploaded, so this erases everything.",
+  clearDesc: "Removes recorded results, unlocked bundles and keys, settings, cached model files and the app's offline caches. Nothing is ever uploaded, so this erases everything.",
   clearBtn: "Clear everything",
   allCleared: "All local data cleared.",
   aboutHeading: "About",
-  aboutText: "iOMR: privacy-first offline paper-assessment marking. Review-first marking; literal handwriting reading without spell correction. Not affiliated with or endorsed by IELTS, the British Council, IDP or Cambridge. Created by Dr. Waleed Mandour, 2026.",
+  aboutText: "iOMR: privacy-first offline paper-assessment marking, plus an opt-in Teacher Mode that batch-scans a whole class for the teacher's desktop. Review-first marking; literal handwriting reading without spell correction. Not affiliated with or endorsed by IELTS, the British Council, IDP or Cambridge. Created by Dr. Waleed Mandour, 2026.",
 
-  footer: "No photo, text or report ever leaves this device. No server, no telemetry. Created by Dr. Waleed Mandour, 2026.",
+  footer: "Student marking never connects: no photo, text or report leaves this device. Teacher Mode (opt-in) sends encrypted readings only, to your paired desktop, via a relay that stores ciphertext. No telemetry. Created by Dr. Waleed Mandour, 2026.",
 };
 
 export type Dict = typeof en;
 
 const ar: Dict = {
   appTitle: "iOMR",
-  appTag: "تصحيح أوراق الإجابة · دون اتصال · على الجهاز",
+  appTag: "تصحيح أوراق الإجابة دون اتصال · على الجهاز · وضع المعلم",
   langName: "العربية",
   otherLangName: "English",
   langHeading: "اللغة",
@@ -299,6 +303,10 @@ const ar: Dict = {
   homeNoneUnlocked: "لا يوجد اختبار مفتوح بعد. ابدأ من صفحة «فتح التصحيح».",
   homeStart: "ابدأ: فتح التصحيح",
   homeScan: "مسح ورقة ضوئياً",
+
+  homeTeacherTitle: "هل أنت معلم؟ امسح أوراق الصف كاملاً من هاتف واحد.",
+  homeTeacherBody: "اربط هذا الهاتف بتطبيق المعلم على الحاسوب مرة واحدة عبر رمز ارتباط موقّع تنتهي صلاحيته بعد دقيقتين، ثم امسح رزمة أوراق الإجابة ضوئياً: تُلتقط كل ورقة تلقائياً عند ثبات الصورة ووضوحها، وتُرسَل القراءات مشفّرة إلى الحاسوب حيث يجري التصحيح. الهاتف لا يحمل مفتاح الإجابات، والوسيط يحتفظ بالنص المشفر فقط.",
+  homeTeacherBtn: "افتح وضع المعلم",
 
   importTitle: "1 · استورد ملف مفتاح الإجابات (.omrkey)",
   importHint: "الملف مشفّر، ولا يمكن قراءة أي شيء فيه حتى يحمل هذا الجهاز مفتاح الفتح.",
@@ -403,9 +411,9 @@ const ar: Dict = {
   clearBtn: "حذف كل شيء",
   allCleared: "تم حذف جميع البيانات المحلية.",
   aboutHeading: "حول التطبيق",
-  aboutText: "iOMR: تصحيح أوراق الاختبار دون اتصال مع إعطاء الأولوية للخصوصية. المراجعة قبل التسجيل، وقراءة حرفية لخط اليد دون تصحيح إملائي. غير منتسب إلى أو معتمد من IELTS أو British Council أو IDP أو Cambridge. أنشأه د. وليد منصور، 2026.",
+  aboutText: "iOMR: تصحيح أوراق الاختبار دون اتصال مع إعطاء الأولوية للخصوصية، مع «وضع المعلم» الاختياري لمسح أوراق الصف كاملاً إلى حاسوب المعلم. المراجعة قبل التسجيل، وقراءة حرفية لخط اليد دون تصحيح إملائي. غير منتسب إلى أو معتمد من IELTS أو British Council أو IDP أو Cambridge. أنشأه د. وليد منصور، 2026.",
 
-  footer: "لا تغادر أي صورة أو نص أو تقرير هذا الجهاز أبداً. لا خادم ولا تتبّع. أنشأه د. وليد منصور، 2026.",
+  footer: "تصحيح الطالب لا يتصل بشيء: لا تغادر أي صورة أو نص أو تقرير هذا الجهاز. «وضع المعلم» (اختياري) يرسل القراءات مشفّرة فقط إلى حاسوبك المرتبط، عبر وسيط يحتفظ بالنص المشفر. لا تتبّع. أنشأه د. وليد منصور، 2026.",
 };
 
 export const dictionaries: Record<Lang, Dict> = { en, ar };
