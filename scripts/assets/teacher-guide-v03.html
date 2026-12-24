@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>iOMR v0.3 Teacher Guide</title>
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: "Liberation Sans", Arial, sans-serif; color: #101b2d; margin: 0; }
+  .page { width: 210mm; height: 297mm; padding: 11mm 12mm 9mm; display: flex; flex-direction: column; }
+  header { display: flex; align-items: baseline; justify-content: space-between; border-bottom: 2px solid #14202e; padding-bottom: 3mm; margin-bottom: 4mm; }
+  h1 { font-size: 20pt; margin: 0; letter-spacing: 0.2px; }
+  h1 .brand { color: #14202e; }
+  .ver { font-size: 9pt; color: #5b6b7d; }
+  h2 { font-size: 11.5pt; margin: 0 0 1.6mm; color: #14202e; }
+  .step { display: inline-block; width: 5.4mm; height: 5.4mm; line-height: 5.4mm; text-align: center; background: #14202e; color: #fff; border-radius: 50%; font-size: 9.5pt; margin-right: 2mm; }
+  section { margin-bottom: 3.6mm; }
+  ul { margin: 0 0 0 4.5mm; padding: 0; }
+  li { font-size: 8.6pt; line-height: 1.42; margin-bottom: 0.9mm; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+  .note { background: #eef4fb; border-left: 3px solid #2563eb; padding: 2mm 3mm; font-size: 8.4pt; line-height: 1.4; border-radius: 0 2mm 2mm 0; }
+  .warn { background: #fdf3f2; border-left: 3px solid #b3261e; }
+  footer { margin-top: auto; border-top: 1px solid #dbe4ee; padding-top: 2mm; font-size: 7.5pt; color: #5b6b7d; display: flex; justify-content: space-between; }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1><span class="brand">iOMR</span> Teacher Guide — v0.3</h1>
+    <span class="ver">Teacher desktop + student phone app · Created by Dr. Waleed Mandour, 2026</span>
+  </header>
+
+  <section>
+    <h2><span class="step">1</span>Create and print the assessment</h2>
+    <ul>
+      <li>Pick the paper (A4 / US Letter), question count, options (A–D or A–E), optional written answers (0–4).</li>
+      <li><strong>Sheets per page — new in v0.3:</strong> choose <strong>2 (two-up)</strong> for ≤ 20 questions: two complete half-page sheets with a dashed cut line. Top half carries marker ids 0–3, bottom half 4–7, so an uncut page scans as two sheets and a cut half scans on its own. Longer tests, named parts (Reading/Listening bands) and more than 2 written answers per half stay on one sheet per page — the app explains and blocks anything that will not fit.</li>
+      <li><strong>Release grades:</strong> <em>Off</em> (default) hides every verdict and score from students — no "matches key" on the review screen, and their JSON/CSV exports carry readings only, which this desktop re-grades with your archived key. <em>Auto</em> shows each student their score right after they confirm.</li>
+      <li>Generate → print the sheet at <strong>100 % scale</strong> (no fit-to-page). Full-page sheets printed with an older version keep working; only two-up sheets are new (layout v7).</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="step">2</span>The student path (offline, unchanged)</h2>
+    <ul>
+      <li>Print or project the <strong>Scan QR page</strong>: one camera scan unlocks marking on any phone.</li>
+      <li>Students fill sheets with an <strong>HB pencil only</strong>; to change an answer, erase completely. Faint or partly erased marks are flagged, never guessed.</li>
+      <li>Scanning is review-first: every reading is confirmed before it is recorded, handwritten answers are read literally (spelling errors count wrong), nothing leaves the phone.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="step">3</span>Teacher Mode — scan a whole class with one phone (new)</h2>
+    <ul>
+      <li>On the desktop: Results &amp; dashboard → Teacher Mode → set the relay URL → <strong>New pairing QR (2 minutes)</strong> → <strong>Start receiving</strong>.</li>
+      <li>On your phone: Teacher Mode tab → protect it with a <strong>passkey</strong> (fingerprint/face) or a <strong>6-digit PIN</strong> (wrong attempts lock temporarily) → photograph the pairing QR once. It expires in 2 minutes and works once.</li>
+      <li>Start scanning: capture is automatic when the sheet is sharp and steady — beep + vibration, running count, last Student ID. The same Student ID is never captured twice; uncertain IDs are flagged. Offline? Captures queue on the phone and send automatically.</li>
+      <li><strong>What travels:</strong> encrypted readings only, addressed to YOUR desktop — the relay stores ciphertext and deletes it when your desktop confirms receipt (or after 24 h). The phone never holds an answer key; grading happens on your desktop, where uncertain IDs and written-answer crops appear for you to review. A student scan and your scan for the same ID are both kept — yours is primary. Revoke a paired phone at any time.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="step">4</span>Results, dashboard, CSV</h2>
+    <ul>
+      <li>Every result — student JSON imports, re-graded withheld exports, live Teacher Mode scans — is saved in the desktop database with written-answer images.</li>
+      <li>Optional <strong>class list CSV</strong> (Student ID, name) shows names next to scanned IDs; handwritten names are never machine-read.</li>
+      <li>Review per-assessment statistics, score distribution and question difficulty, then download Excel-safe CSVs.</li>
+    </ul>
+  </section>
+
+  <div class="cols">
+    <section>
+      <div class="note"><strong>Teacher Mode privacy.</strong> Submissions are encrypted to your desktop's key end-to-end; the relay cannot read them. No student data is stored anywhere outside your machine unless you enable a storage provider — choosing one is your decision (see the deployment guide) and needs your institution's consent for the storage region.</div>
+    </section>
+    <section>
+      <div class="note warn"><strong>Keep the Scan QR page safe.</strong> The offline fallback (Scan QR / Unlock QR / .omrkey) cannot fully protect the answer key: the printed Scan QR page carries the key inside its link. Hand it out for the test, keep it with the papers, and destroy it after marking. Teacher Mode avoids this entirely — the phone never gets a key.</div>
+    </section>
+  </div>
+
+  <footer>
+    <span>iOMR — the Smart OMR Assessment Suite for Teachers and Students · docs/GLOSSARY.md defines one term per concept</span>
+    <span>Not affiliated with or endorsed by IELTS, the British Council, IDP or Cambridge.</span>
+  </footer>
+</div>
+</body>
+</html>
