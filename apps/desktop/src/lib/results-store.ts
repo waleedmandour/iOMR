@@ -11,6 +11,7 @@
  * visual representations).
  */
 import type { ScanResult } from "@iomr/schema";
+import { needsTeacherKey } from "./regrade.js";
 
 /** localStorage bucket for saved results. (Named ...STORAGE_ID, not
  * ..._KEY: gitleaks' generic-api-key rule flags *_KEY = "string" lines even
@@ -117,7 +118,10 @@ function percentile(sorted: number[], q: number): number | null {
 
 export function statsForTemplate(entries: StoredResultEntry[]): AssessmentStats | null {
   if (entries.length === 0) return null;
-  const results = entries.map((e) => e.result);
+  // marks-withheld readings that this machine could not re-grade (D-41)
+  // carry no honest score — keep them out of the statistics entirely
+  const results = entries.map((e) => e.result).filter((r) => !needsTeacherKey(r));
+  if (results.length === 0) return null;
   const percentages: number[] = [];
   for (const r of results) {
     if (r.score.max > 0) percentages.push((r.score.total / r.score.max) * 100);
@@ -140,7 +144,7 @@ export function statsForTemplate(entries: StoredResultEntry[]): AssessmentStats 
 }
 
 /** Group the store by assessment, newest result first inside each group. */
-export function groupByTemplate(entries: StoredResultEntry[]): Array<{ templateId: number; title: string; entries: StoredResultEntry[]; stats: AssessmentStats }> {
+export function groupByTemplate(entries: StoredResultEntry[]): Array<{ templateId: number; title: string; entries: StoredResultEntry[]; stats: AssessmentStats | null }> {
   const groups = new Map<number, StoredResultEntry[]>();
   for (const e of entries) {
     const list = groups.get(e.result.templateId) ?? [];
@@ -153,14 +157,15 @@ export function groupByTemplate(entries: StoredResultEntry[]): Array<{ templateI
       templateId,
       title: sorted[0].result.title,
       entries: sorted,
-      stats: statsForTemplate(sorted)!,
+      // null when every entry is an ungraded (key-missing) reading (D-41)
+      stats: statsForTemplate(sorted),
     };
   }).sort((a, b) => b.entries[0].result.gradedAt.localeCompare(a.entries[0].result.gradedAt));
 }
 
 /** Question-level difficulty: share of students answering each MCQ wrong. */
 export function questionDifficulty(entries: StoredResultEntry[]): Array<{ q: number; wrongPct: number; answered: number }> {
-  const results = entries.map((e) => e.result);
+  const results = entries.map((e) => e.result).filter((r) => !needsTeacherKey(r));
   if (results.length === 0) return [];
   const mcqCount = Math.max(...results.map((r) => r.mcq.length));
   const out: Array<{ q: number; wrongPct: number; answered: number }> = [];

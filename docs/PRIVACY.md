@@ -30,6 +30,12 @@ students can rely on them:
    the encrypted bundle in one URL so a phone camera can onboard the marking
    app in one scan — treat the printed page exactly like the Unlock QR page:
    hand it out for the test, keep it with the papers, destroy it after.
+   **Limitation (D-41):** this offline fallback cannot fully protect the key —
+   anyone holding the printed Scan QR page can recover the marking key. With
+   `releaseGrades: "off"` the phone hides and never exports marks (readings
+   only leave the device), but the key itself still travels inside the QR.
+   The Teacher Mode relay (v0.3+) closes this gap: teacher scans are sent
+   encrypted to the teacher's own desktop and the phone never holds a key.
 8. **CSP.** Strict Content-Security-Policy on the PWA; `wasm-unsafe-eval` is
    allowed only where WebAssembly (ONNX runtime, zxing-wasm, OpenCV.js)
    requires it — justified in the architecture notes at Phase 3.
