@@ -1,7 +1,8 @@
-/** Minimal IndexedDB store: unlocked bundles, finished sessions, settings. */
+/** Minimal IndexedDB store: unlocked bundles, finished sessions, settings,
+ * and the Teacher Mode submission outbox (v2). */
 
 const DB_NAME = "iomr";
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -11,6 +12,7 @@ function openDb(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains("bundles")) db.createObjectStore("bundles", { keyPath: "templateId" });
       if (!db.objectStoreNames.contains("sessions")) db.createObjectStore("sessions", { keyPath: "id" });
       if (!db.objectStoreNames.contains("settings")) db.createObjectStore("settings", { keyPath: "key" });
+      if (!db.objectStoreNames.contains("outbox")) db.createObjectStore("outbox", { keyPath: "id" });
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
@@ -70,9 +72,58 @@ export async function listSessions(): Promise<StoredSession[]> {
   return (all ?? []).sort((a, b) => b.savedAt.localeCompare(a.savedAt));
 }
 
+/** Settings are free-form {key, value} rows (teacher gate, pairing, …). */
+export interface StoredSettingsRow {
+  key: string;
+  value: unknown;
+}
+
+export async function settingsGet(key: string): Promise<unknown> {
+  const row = await tx<StoredSettingsRow | undefined>("settings", "readonly", (s) => s.get(key));
+  return row?.value;
+}
+
+export async function settingsPut(key: string, value: unknown): Promise<void> {
+  await tx("settings", "readwrite", (s) => s.put({ key, value }));
+}
+
+export async function settingsDelete(key: string): Promise<void> {
+  await tx("settings", "readwrite", (s) => s.delete(key));
+}
+
+// --- Teacher Mode outbox ------------------------------------------------------
+
+export interface StoredOutboxItem {
+  id: string;
+  envelope: unknown; // RelayEnvelope (ciphertext only)
+  createdAt: string;
+  sentAt: string | null;
+  lastError: string | null;
+  /** display info for the waiting/sent list */
+  templateId: number;
+  studentIdDigits: Array<number | null>;
+}
+
+export async function putOutboxItem(item: StoredOutboxItem): Promise<void> {
+  await tx("outbox", "readwrite", (s) => s.put(item));
+}
+
+export async function listOutbox(): Promise<StoredOutboxItem[]> {
+  const all = await tx<StoredOutboxItem[]>("outbox", "readonly", (s) => s.getAll());
+  return (all ?? []).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+export async function pendingOutbox(): Promise<StoredOutboxItem[]> {
+  return (await listOutbox()).filter((i) => i.sentAt === null);
+}
+
+export async function deleteOutboxItem(id: string): Promise<void> {
+  await tx("outbox", "readwrite", (s) => s.delete(id));
+}
+
 export async function clearAllData(): Promise<void> {
   const db = await openDb();
-  const stores = ["bundles", "sessions", "settings"];
+  const stores = ["bundles", "sessions", "settings", "outbox"];
   await Promise.all(
     stores.map(
       (name) =>
