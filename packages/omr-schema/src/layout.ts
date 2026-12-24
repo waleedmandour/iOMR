@@ -14,6 +14,25 @@
  */
 import {
   APP,
+  TU_ID_LABEL_Y_UM,
+  TU_Q_COL_X_UM,
+  TU_Q_Y0_UM,
+  TU_Q_PITCH_A4_UM,
+  TU_Q_PITCH_LETTER_UM,
+  TU_GRID_Y0_UM,
+  TU_GRID_PITCH_UM,
+  TU_TITLE_Y_UM,
+  TU_INSTR1_Y_UM,
+  TU_INSTR2_Y_UM,
+  TU_NAME_LABEL_Y_UM,
+  TU_NAME_BOX_UM,
+  TU_COLLEGE_LABEL_Y_UM,
+  TU_COLLEGE_BOX_UM,
+  TU_QR_RECT_UM,
+  TU_ATTRIBUTION_Y_UM,
+  TU_ATTRIBUTION_Y_LETTER_UM,
+  TU_TEXT_BOX_Y0_UM,
+  TWO_UP_MARKER_IDS,
   APP_MAX_MCQ,
   APP_MAX_OPTIONS,
   APP_MAX_SHORT_ANSWERS,
@@ -202,6 +221,9 @@ export function safeTitle(title: string): string {
 export function computeLayout(spec: AssessmentSpec): ManifestBase {
   if (spec.mcqCount < 1 || spec.mcqCount > APP_MAX_MCQ) {
     throw new Error(`mcqCount out of range 1..${APP_MAX_MCQ}`);
+  }
+  if (spec.sheetsPerPage === 2) {
+    return computeTwoUpLayout(spec);
   }
   if (spec.shortAnswerCount > APP_MAX_SHORT_ANSWERS) {
     throw new Error(`shortAnswerCount out of range 0..${APP_MAX_SHORT_ANSWERS}`);
@@ -474,8 +496,12 @@ export function computeLayout(spec: AssessmentSpec): ManifestBase {
   // undefined — canonicalize would emit null) so the layout hash keeps
   // binding GEOMETRY only and bundles exported before the field existed
   // stay verifiable.
-  const { releaseGrades: _releaseGrades, ...geometrySpec } = spec;
+  // sheetsPerPage is part of the geometry ONLY when two-up: absent and 1
+  // produce the SAME canonical manifest, so bundles exported before the
+  // field existed (and sheets printed from them) stay verifiable.
+  const { releaseGrades: _releaseGrades, sheetsPerPage: _sheetsPerPage, ...geometrySpecNoSpp } = spec;
   void _releaseGrades;
+  const geometrySpec = { ...geometrySpecNoSpp };
   const manifest: ManifestBase = {
     layoutVersion: 6,
     app: APP.name,
@@ -639,4 +665,273 @@ export async function layoutHashOf(manifest: ManifestBase): Promise<string> {
 /** Full manifest including hash. */
 export async function finalizeManifest(manifest: ManifestBase): Promise<SheetManifest> {
   return { ...manifest, layoutHash: await layoutHashOf(manifest) };
+}
+
+// ---------------------------------------------------------------------------
+// Two-up layout (v7): two half-page sheets stacked on one portrait page.
+// Each half is a complete sheet with its own four corner markers (ids 0-3
+// top, 4-7 bottom) so an uncut page is read as two sheets and a cut half
+// is still scannable. Bubble diameter (4.2 mm) and all pitches are kept.
+// ---------------------------------------------------------------------------
+
+interface HalfGeom {
+  /** full-page y of the half's top edge */
+  originY: number;
+  /** half height */
+  hHalf: number;
+  /** question row pitch */
+  qPitchY: number;
+  markerIds: readonly number[];
+}
+
+/**
+ * Two-up manifest. Requires mcqCount ≤ 20 (two columns of 10 on the right
+ * of each half); named parts (sections) do not fit a half page and throw a
+ * teacher-readable error. Everything that does not fit is caught by the
+ * layout-contract linter (checkLayout runs before returning).
+ */
+export function computeTwoUpLayout(spec: AssessmentSpec): ManifestBase {
+  if (spec.mcqCount > 20) {
+    throw new Error("Two-up sheets hold at most 20 multiple-choice questions (two columns of 10 per half). Choose one sheet per page for longer tests.");
+  }
+  if (spec.sections?.length) {
+    throw new Error("Named test parts (section header bands) do not fit on two-up sheets. Use one sheet per page to print parts.");
+  }
+  if (spec.shortAnswerCount > 2) {
+    throw new Error("Two-up sheets fit at most 2 written-answer boxes per half (one row of 2). Reduce the written answers or use one sheet per page.");
+  }
+
+  const p = PAPERS[spec.paper];
+  const hHalf = Math.floor(p.h / 2);
+  const qPitchY = spec.paper === "A4" ? TU_Q_PITCH_A4_UM : TU_Q_PITCH_LETTER_UM;
+  const halves: HalfGeom[] = [
+    { originY: 0, hHalf, qPitchY, markerIds: TWO_UP_MARKER_IDS[0] },
+    { originY: hHalf, hHalf, qPitchY, markerIds: TWO_UP_MARKER_IDS[1] },
+  ];
+
+  const options = spec.optionsPerQuestion;
+  const letters = optionLetters.slice(0, options) as OptionLetter[];
+  const cols = questionColumns(spec.mcqCount); // ≤ 10 → 1 col, 11-20 → 2 cols of ≤ 10
+
+  const markers: ManifestBase["markers"] = [];
+  const bubbles: ManifestBase["bubbles"] = [];
+  const digitWriteBoxes: ManifestBase["digitWriteBoxes"] = [];
+  const textBoxes: ManifestBase["textBoxes"] = [];
+  const labels: ManifestBase["labelBoxes"] = [];
+  const textBlocks: ManifestBase["textBlocks"] = [];
+  const qrs: NonNullable<ManifestBase["qrs"]> = [];
+
+  const title = safeTitle(spec.title);
+  const instr1 =
+    "Use an HB pencil only. Write your name and college in BLOCK CAPITALS. To change an answer, erase it completely.";
+  const instr2 = `Questions 1-${spec.mcqCount}: shade ONE bubble completely per question.`;
+
+  for (const half of halves) {
+    const oy = half.originY;
+    const y = (local: number): number => oy + local;
+
+    // --- markers (half-local inset identical to the full-page rule) ---
+    const centers = markerCenters({ ...p, h: half.hHalf } as PaperGeom);
+    half.markerIds.forEach((id, i) => {
+      markers.push({
+        id,
+        center: [centers[i][0], y(centers[i][1])],
+        side: MARKER_SIDE_UM,
+      });
+    });
+
+    // --- digit grids (identity grids on the LEFT) ---
+    for (const [grid, originX, nCols] of [
+      ["id", ID_ORIGIN_X_UM, ID_COLS],
+      ["section", SECTION_ORIGIN_X_UM, SECTION_COLS],
+    ] as const) {
+      for (let col = 0; col < nCols; col++) {
+        digitWriteBoxes.push({
+          grid,
+          col,
+          rect: [
+            originX + col * PITCH_X_UM - Math.round(DIGIT_WRITE_BOX_UM / 2),
+            y(WRITE_BOX_Y_UM),
+            DIGIT_WRITE_BOX_UM,
+            DIGIT_WRITE_BOX_UM,
+          ],
+        });
+        for (let row = 0; row < GRID_ROWS; row++) {
+          bubbles.push({
+            kind: "digit",
+            grid,
+            col,
+            row,
+            value: row,
+            cx: originX + col * PITCH_X_UM,
+            cy: y(TU_GRID_Y0_UM + row * TU_GRID_PITCH_UM),
+            r: BUBBLE_R_UM,
+          });
+        }
+      }
+    }
+
+    // --- questions (two columns of 10 on the RIGHT) ---
+    for (let qi = 0; qi < spec.mcqCount; qi++) {
+      const col = cols.count === 1 ? 0 : Math.floor(qi / cols.rowsPerColumn);
+      const row = cols.count === 1 ? qi : qi % cols.rowsPerColumn;
+      const x0 = TU_Q_COL_X_UM[col];
+      const cy = y(TU_Q_Y0_UM + row * half.qPitchY);
+      for (let k = 0; k < options; k++) {
+        bubbles.push({
+          kind: "question",
+          q: qi + 1,
+          option: optionLetters[k],
+          cx: x0 + k * PITCH_X_UM,
+          cy,
+          r: BUBBLE_R_UM,
+        });
+      }
+      if (bubbles.length && optionLetters[0]) {
+        // first column: the number sits between the section-grid window and
+        // the first option window (5 mm gap); second column has room to spare
+        const numX = col === 0 ? 97400 : x0 - 9000;
+        labels.push(labelBox(`${qi + 1}.`, numX, cy - 1600, 5000, 2900, 7));
+      }
+    }
+    // column range labels + option letter headers
+    for (let c = 0; c < cols.count; c++) {
+      const from = c * cols.rowsPerColumn + 1;
+      const to = Math.min((c + 1) * cols.rowsPerColumn, spec.mcqCount);
+      const x0 = TU_Q_COL_X_UM[c];
+      const headY = y(TU_Q_Y0_UM - 1200);
+      labels.push(labelBox(`${from}-${to}`, x0 - 12000, headY - 1200, 8000, 2400));
+      for (let k = 0; k < options; k++) {
+        labels.push(labelBox(optionLetters[k], x0 + k * PITCH_X_UM - 3500, headY - 6100 + 6100 - 6100, 7000, 2400));
+      }
+      // fix option-letter label y (above the first bubble row, clear of the
+      // range label): place at headY - 4900
+      labels.splice(labels.length - options, options);
+      for (let k = 0; k < options; k++) {
+        labels.push(labelBox(optionLetters[k], x0 + k * PITCH_X_UM - 3500, headY - 4900, 7000, 2400));
+      }
+      void headY;
+    }
+
+    // digit row labels (0-9) left of each grid
+    for (const originX of [ID_ORIGIN_X_UM, SECTION_ORIGIN_X_UM]) {
+      for (let row = 0; row < GRID_ROWS; row++) {
+        labels.push(
+          labelBox(String(row), originX - 7800, y(TU_GRID_Y0_UM + row * TU_GRID_PITCH_UM - 1600), 4000, 3200),
+        );
+      }
+    }
+
+    // --- header text blocks ---
+    const titleLine = `${title} - Answer Sheet`;
+    const titleFit = titleBlockTwoUp(titleLine, p.w);
+    textBlocks.push({ id: `title-${halves.indexOf(half)}`, text: titleFit.text, sizePt: titleFit.sizePt, font: "serif", bold: true, rect: [titleFit.rect[0], y(titleFit.rect[1]), titleFit.rect[2], titleFit.rect[3]] });
+    textBlocks.push({ id: `instr1-${halves.indexOf(half)}`, text: instr1, sizePt: 7, font: "sans", rect: textRect(34000, y(TU_INSTR1_Y_UM), 7, instr1) });
+    textBlocks.push({ id: `instr2-${halves.indexOf(half)}`, text: instr2, sizePt: 7, font: "sans", rect: textRect(34000, y(TU_INSTR2_Y_UM), 7, instr2) });
+    textBlocks.push({ id: `nameLabel-${halves.indexOf(half)}`, text: "Student name (block capitals):", sizePt: 7, font: "sans", gray: true, rect: textRect(106000, y(TU_NAME_LABEL_Y_UM), 7, "Student name (block capitals):") });
+    textBlocks.push({ id: `collegeLabel-${halves.indexOf(half)}`, text: "College:", sizePt: 7, font: "sans", gray: true, rect: textRect(106000, y(TU_COLLEGE_LABEL_Y_UM), 7, "College:") });
+    textBlocks.push({ id: `idLabel-${halves.indexOf(half)}`, text: `Student ID (${ID_COLS} digits):`, sizePt: 7, font: "sans", gray: true, rect: textRect(20000, y(TU_ID_LABEL_Y_UM), 7, `Student ID (${ID_COLS} digits):`) });
+    textBlocks.push({ id: `sectionLabel-${halves.indexOf(half)}`, text: "Section:", sizePt: 7, font: "sans", gray: true, rect: textRect(mm(72), y(TU_ID_LABEL_Y_UM), 7, "Section:") });
+
+    // header write-in boxes (full-page rects)
+    const nameRect: RectUm = [TU_NAME_BOX_UM[0], y(TU_NAME_BOX_UM[1]), TU_NAME_BOX_UM[2], TU_NAME_BOX_UM[3]];
+    const collegeRect: RectUm = [TU_COLLEGE_BOX_UM[0], y(TU_COLLEGE_BOX_UM[1]), TU_COLLEGE_BOX_UM[2], TU_COLLEGE_BOX_UM[3]];
+    if (halves.indexOf(half) === 0) {
+      // stored once in the header (both halves use the same local geometry;
+      // the scanner reads them per half via the y range)
+      void nameRect;
+      void collegeRect;
+    }
+
+    // --- template QR per half ---
+    qrs.push({ rect: [TU_QR_RECT_UM[0], y(TU_QR_RECT_UM[1]), TU_QR_RECT_UM[2], TU_QR_RECT_UM[3]], sheetIndex: halves.indexOf(half) });
+
+    // --- written answers (one row of up to 2 boxes below the questions) ---
+    const nShort = spec.shortAnswerCount;
+    if (nShort > 0) {
+      for (let j = 0; j < nShort; j++) {
+        const colIdx = j % 2;
+        const x = SHORT_BOX_X_HALF_UM[colIdx];
+        const w = SHORT_BOX_W_HALF_UM;
+        const ty = y(TU_TEXT_BOX_Y0_UM);
+        textBoxes.push({
+          index: halves.indexOf(half) * 4 + j,
+          q: spec.mcqCount + j + 1,
+          rect: [x, ty, w, SHORT_BOX_H_UM],
+          baselineY: ty + 6500,
+        });
+        labels.push(labelBox(`${spec.mcqCount + j + 1}.`, x + 800, ty + 300, 5000, 2400, 6));
+      }
+    }
+
+    // --- attribution line (single line, centred, clear of all markers) ---
+    const attribution = `${APP.footerAttribution} ${APP.footerNotice}`;
+    const attrW = attribution.length * Math.round(5.5 * PT_UM * 0.52);
+    const attrY = spec.paper === "A4" ? TU_ATTRIBUTION_Y_UM : TU_ATTRIBUTION_Y_LETTER_UM;
+    textBlocks.push({
+      id: `footer-${halves.indexOf(half)}`,
+      text: attribution,
+      sizePt: 5.5,
+      font: "sans",
+      gray: true,
+      rect: [Math.max(PAGE_MARGIN_UM, Math.round((p.w - attrW) / 2)), y(attrY), attrW, Math.round(5.5 * PT_UM * 1.2)],
+    });
+  }
+
+  // header (schema requires one studentIdGrid/sectionGrid + name/college
+  // boxes; both halves share the same local geometry — the scanner reads
+  // each half through its y range)
+  const manifest: ManifestBase = {
+    layoutVersion: 7,
+    app: APP.name,
+    spec: { ...spec, title, sheetsPerPage: 2 },
+    page: { w: p.w, h: p.h, paper: spec.paper },
+    dictionary: DICT_NAME,
+    dictionaryCode: DICT_CODE_ARUCO_MIP_36H12,
+    markers,
+    header: {
+      nameBox: { rect: [TU_NAME_BOX_UM[0], TU_NAME_BOX_UM[1], TU_NAME_BOX_UM[2], TU_NAME_BOX_UM[3]] as RectUm, machineRead: false },
+      collegeBox: { rect: [TU_COLLEGE_BOX_UM[0], TU_COLLEGE_BOX_UM[1], TU_COLLEGE_BOX_UM[2], TU_COLLEGE_BOX_UM[3]] as RectUm, machineRead: false },
+      studentIdGrid: {
+        origin: [ID_ORIGIN_X_UM, TU_GRID_Y0_UM],
+        cols: ID_COLS,
+        rows: GRID_ROWS,
+        machineRead: true,
+        expectedDigits: ID_COLS,
+      },
+      sectionGrid: {
+        origin: [SECTION_ORIGIN_X_UM, TU_GRID_Y0_UM],
+        cols: SECTION_COLS,
+        rows: GRID_ROWS,
+        machineRead: true,
+        expectedDigits: SECTION_COLS,
+      },
+    },
+    digitWriteBoxes,
+    bubbles,
+    textBoxes,
+    qr: { rect: [TU_QR_RECT_UM[0], TU_QR_RECT_UM[1], TU_QR_RECT_UM[2], TU_QR_RECT_UM[3]] },
+    qrs,
+    cutLine: { y: hHalf },
+    sheets: halves.map((half) => ({ markerIds: [...half.markerIds], origin: [0, half.originY] })),
+    labelBoxes: labels,
+    textBlocks,
+    rules: [],
+    footerY: TU_ATTRIBUTION_Y_UM,
+  };
+  checkLayout(manifest);
+  return manifest;
+}
+
+/** Title block for half-width sheets (12 pt floor, centred). */
+function titleBlockTwoUp(text: string, pageW: number): { text: string; sizePt: number; rect: RectUm } {
+  const maxW = pageW - 2 * PAGE_MARGIN_UM - mm(12);
+  let sizePt = 12;
+  const estW = (s: number): number => Math.round(text.length * s * PT_UM * 0.52);
+  while (sizePt > 9 && estW(sizePt) > maxW) sizePt -= 1;
+  const w = Math.min(estW(sizePt), maxW);
+  const centered = Math.round((pageW - w) / 2);
+  const x = Math.max(mm(34), Math.min(centered, pageW - PAGE_MARGIN_UM - w));
+  const h = Math.round(sizePt * PT_UM * 1.15);
+  return { text, sizePt, rect: [x, TU_TITLE_Y_UM, w, h] };
 }

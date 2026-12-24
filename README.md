@@ -21,7 +21,10 @@ them on paper in HB pencil, and marking runs entirely on-device.
   named **test sections** (Reading, Listening, Vocabulary…) — each part
   prints a header band on the sheet and the design enforces its limits
   (≤ 40 MCQ, ≤ 6 parts) with a clear warning when a plan would not fit.
-  A **release-grades setting** decides who sees marks: *auto* shows each
+  **Two-up sheets** (v0.3): print two complete half-page answer sheets on
+  one page (≤ 20 questions, marker ids 0-3 top / 4-7 bottom, dashed cut
+  line) — an uncut page scans as two sheets, a cut half scans on its own;
+  layout v7 keeps full-page (v6) sheets verifiable. A **release-grades setting** decides who sees marks: *auto* shows each
   student their score the moment they confirm the review screen; *off*
   keeps marks teacher-only — the phone shows no verdicts ("matches key"
   included) and its exports carry readings only, which the desktop

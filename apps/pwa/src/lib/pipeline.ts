@@ -64,6 +64,151 @@ export type DetectionOutcome =
       detail: string;
     };
 
+/**
+ * One printable sheet on the page: full-page sheets use marker ids 0-3
+ * (v6); two-up pages carry TWO groups (ids 0-3 top half, 4-7 bottom half,
+ * v7). Marker centres and expected ids come from the MANIFEST (v0.3 brief:
+ * no hardcoding) — centres in PAGE MM, y-range limits which bubbles belong
+ * to this sheet.
+ */
+export interface SheetGroup {
+  index: number;
+  markerIds: number[];
+  /** page-mm quad in markerIds order (TL, TR, BR, BL per manifest order) */
+  pageQuadMm: Array<Pt>;
+  /** full-page µm y range of this sheet's bubbles */
+  yRange: [number, number];
+}
+
+export function sheetGroups(manifest: SheetManifest): SheetGroup[] {
+  if (manifest.sheets?.length) {
+    const h = manifest.page.h;
+    return manifest.sheets.map((sh, index) => {
+      const pageQuadMm = sh.markerIds.map((id) => {
+        const m = manifest.markers.find((x) => x.id === id);
+        if (!m) throw new Error(`manifest has no marker id ${id}`);
+        return { x: m.center[0] / 1000, y: m.center[1] / 1000 };
+      });
+      const originY = sh.origin[1];
+      const nextOrigin = manifest.sheets![index + 1]?.origin[1] ?? h;
+      return { index, markerIds: [...sh.markerIds], pageQuadMm, yRange: [originY, nextOrigin] };
+    });
+  }
+  // v6 single sheet: manifest order (ids 0-3), full page
+  const pageQuadMm = manifest.markers.map((m) => ({ x: m.center[0] / 1000, y: m.center[1] / 1000 }));
+  return [{ index: 0, markerIds: manifest.markers.map((m) => m.id), pageQuadMm, yRange: [0, manifest.page.h] }];
+}
+
+export interface DetectedGroup {
+  index: number;
+  H: Float64Array;
+  pxPerMm: number;
+  centers: Array<Pt>;
+}
+
+export interface GroupsDetection {
+  groups: DetectedGroup[];
+  searchFound: number;
+  candidatesKept: number;
+}
+
+export type GroupsOutcome =
+  | { ok: true; found: GroupsDetection }
+  | {
+      ok: false;
+      reason: "no-markers" | "wrong-template" | "low-resolution" | "degenerate";
+      detail: string;
+    };
+
+/**
+ * Detect the corner markers of EVERY printable sheet group on the page
+ * (one group for full-page sheets, two for two-up) and fit a homography
+ * per complete group. Marker centres and expected ids come from the
+ * manifest — no hardcoded insets, no id ceiling.
+ */
+export function detectSheetGroups(
+  rgba: Uint8ClampedArray,
+  fullW: number,
+  fullH: number,
+  manifest: SheetManifest,
+): GroupsOutcome {
+  const scale = Math.min(1, SEARCH_SHORT_EDGE / Math.min(fullW, fullH));
+  const dw = Math.max(32, Math.round(fullW * scale));
+  const dh = Math.max(32, Math.round(fullH * scale));
+  const small = downscaleRgba(rgba, fullW, fullH, dw, dh);
+  const detector = new AR.Detector({ dictionaryName: "ARUCO_MIP_36h12" });
+  const found = detector.detectImage(dw, dh, small);
+
+  const groups = sheetGroups(manifest);
+  const expectedIds = new Set(groups.flatMap((g) => g.markerIds));
+
+  // keep, per expected id, the LARGEST quad (phantoms sit inside real
+  // markers and are smaller — S-11 measured behaviour)
+  const byId = new Map<number, { corners: Array<{ x: number; y: number }>; area: number }>();
+  for (const m of found) {
+    if (!expectedIds.has(m.id)) continue;
+    const area = quadArea(m.corners);
+    const prev = byId.get(m.id);
+    if (!prev || area > prev.area) byId.set(m.id, { corners: m.corners, area });
+  }
+  // area-consistency guard across ALL detected ids (phantom rejection, S-11)
+  if (byId.size >= 4) {
+    const areas = [...byId.values()].map((v) => v.area).sort((a, b) => a - b);
+    const median = (areas[Math.floor(areas.length / 2 - 1)] + areas[Math.floor(areas.length / 2)]) / 2;
+    for (const [id, v] of [...byId]) {
+      if (v.area < 0.25 * median || v.area > 4 * median) byId.delete(id);
+    }
+  }
+
+  const inv = 1 / scale;
+  const foundGroups: DetectedGroup[] = [];
+  for (const g of groups) {
+    const quads = g.markerIds.map((id) => byId.get(id));
+    if (quads.some((q) => !q)) continue; // this sheet is not fully visible
+    const fullCenters = quads.map((q) => {
+      const cs = q!.corners;
+      return {
+        x: (cs.reduce((a, p) => a + p.x, 0) / 4) * inv,
+        y: (cs.reduce((a, p) => a + p.y, 0) / 4) * inv,
+      };
+    });
+    let H: Float64Array;
+    try {
+      H = homography4(g.pageQuadMm, fullCenters);
+    } catch (e) {
+      return { ok: false, reason: "degenerate", detail: String((e as Error).message) };
+    }
+    if (!quadIsPlausible(H, manifest.page.w / 1000, manifest.page.h / 1000)) {
+      return {
+        ok: false,
+        reason: "degenerate",
+        detail: "The corner markers do not form a plausible page quad. Retake the photo straight-on, with all dark corner squares visible.",
+      };
+    }
+    // px/mm by least squares over the six marker-pair distances
+    let num = 0;
+    let den = 0;
+    for (let i = 0; i < g.pageQuadMm.length; i++) {
+      for (let j = i + 1; j < g.pageQuadMm.length; j++) {
+        const dmm = Math.hypot(g.pageQuadMm[i].x - g.pageQuadMm[j].x, g.pageQuadMm[i].y - g.pageQuadMm[j].y);
+        const dpx = Math.hypot(fullCenters[i].x - fullCenters[j].x, fullCenters[i].y - fullCenters[j].y);
+        num += dpx * dmm;
+        den += dmm * dmm;
+      }
+    }
+    foundGroups.push({ index: g.index, H, pxPerMm: num / den, centers: fullCenters });
+  }
+
+  if (foundGroups.length === 0) {
+    return {
+      ok: false,
+      reason: "no-markers",
+      detail: `Found ${byId.size}/${expectedIds.size} corner markers. Fill more of the frame, avoid shadows and glare, hold the phone parallel to the sheet, then retake.`,
+    };
+  }
+  return { ok: true, found: { groups: foundGroups, searchFound: found.length, candidatesKept: byId.size } };
+}
+
 /** RGBA (Uint8ClampedArray) → grayscale view. */
 export function toGray(data: Uint8ClampedArray | Uint8Array, w: number, h: number): GrayView {
   const out = new Float32Array(w * h);
@@ -287,9 +432,14 @@ export interface GradedSheet {
   sectionDigits: Array<DigitOutcome>;
 }
 
-/** Grade all bubbles of a manifest on the sampled image. */
-export function gradeSheet(manifest: SheetManifest, img: GrayView, H: Float64Array): GradedSheet {
-  const questionBubbles = manifest.bubbles.filter((b) => b.kind === "question");
+/** Grade all bubbles of a manifest on the sampled image. `yRange` limits
+ * the bubbles to one printed sheet (two-up pages carry two). */
+export function gradeSheet(manifest: SheetManifest, img: GrayView, H: Float64Array, yRange?: [number, number]): GradedSheet {
+  const inRange = (cy: number): boolean =>
+    !yRange || (cy >= yRange[0] && cy < yRange[1]);
+  const questionBubbles = manifest.bubbles.filter(
+    (b): b is Extract<(typeof manifest.bubbles)[number], { kind: "question" }> => b.kind === "question" && inRange(b.cy),
+  );
   const letters = ["A", "B", "C", "D", "E"];
   const questions: QuestionOutcome[] = [];
   const qnums = [...new Set(questionBubbles.map((b) => b.q))].sort((a, b) => a - b);
@@ -299,7 +449,9 @@ export function gradeSheet(manifest: SheetManifest, img: GrayView, H: Float64Arr
     questions.push(decideQuestion(q, letters, gradeBubbles(windows)));
   }
 
-  const digitBubbles = manifest.bubbles.filter((b) => b.kind === "digit");
+  const digitBubbles = manifest.bubbles.filter(
+    (b): b is Extract<(typeof manifest.bubbles)[number], { kind: "digit" }> => b.kind === "digit" && inRange(b.cy),
+  );
   const idDigits: DigitOutcome[] = [];
   for (let col = 0; col < manifest.header.studentIdGrid.cols; col++) {
     const row = digitBubbles.filter((b) => b.grid === "id" && b.col === col);

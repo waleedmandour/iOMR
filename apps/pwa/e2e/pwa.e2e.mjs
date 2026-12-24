@@ -43,6 +43,16 @@ const DIGITS = new Set([
   "section:0:1", "section:1:0", "section:2:2",
 ]);
 
+const TWO_UP_SPEC = {
+  title: "E2E Two-Up Quiz",
+  templateId: 666,
+  paper: "A4",
+  mcqCount: 20,
+  optionsPerQuestion: 4,
+  shortAnswerCount: 0,
+  sheetsPerPage: 2,
+};
+
 const AUTO_SPEC = {
   title: "E2E Auto Release Quiz",
   templateId: 888,
@@ -156,7 +166,39 @@ async function makeFixtures() {
     key: autoKey,
   });
 
-  return { photoPath, bundlePath, frag, scanLink, autoPhotoPath, autoScanLink, layoutHash: manifest.layoutHash };
+  // third assessment: TWO-UP (layout v7) — an uncut page reads as two sheets
+  const tuManifest = await finalizeManifest(computeLayout(TWO_UP_SPEC));
+  const tuImg = renderSheet(tuManifest, {
+    pxPerMm: 9.5,
+    fills: { questions: new Set(["1:A", "10:B"]), digits: new Set(["id:0:9", "id:1:9"]), shortInk: [] },
+    illum: 0.25,
+    noise: 0.03,
+    seed: 800,
+  });
+  const sceneTu = warpSheet(tuImg, [rot(0, 0), rot(tuImg.w, 0), rot(tuImg.w, tuImg.h), rot(0, tuImg.h)], 2400, 3200, 0.55, 81);
+  const tuPhotoPath = path.join(OUT, "two-up-photo.png");
+  await writeFile(tuPhotoPath, grayToPng(sceneTu));
+  const tuKey = randomKey();
+  const tuBundle = await makeBundle({
+    format: "iOMR answer key",
+    version: 1,
+    templateId: TWO_UP_SPEC.templateId,
+    layoutHash: tuManifest.layoutHash,
+    paper: TWO_UP_SPEC.paper,
+    spec: TWO_UP_SPEC,
+    mcq: [
+      { q: 1, option: "A" }, { q: 10, option: "B" },
+      ...Array.from({ length: 20 }, (_, i) => ({ q: i + 1, option: "C" })).filter((m) => m.q !== 1 && m.q !== 10),
+    ],
+    short: [],
+  }, tuKey, kp);
+  const tuScanLink = makeScanLink("http://localhost:4173", tuBundle, {
+    templateId: TWO_UP_SPEC.templateId,
+    keyId: 3,
+    key: tuKey,
+  });
+
+  return { photoPath, bundlePath, frag, scanLink, autoPhotoPath, autoScanLink, tuPhotoPath, tuScanLink, layoutHash: manifest.layoutHash };
 }
 
 async function serve() {
@@ -185,7 +227,7 @@ async function serve() {
 }
 
 const run = async () => {
-  const { photoPath, bundlePath, frag, scanLink, autoPhotoPath, autoScanLink } = await makeFixtures();
+  const { photoPath, bundlePath, frag, scanLink, autoPhotoPath, autoScanLink, tuPhotoPath, tuScanLink } = await makeFixtures();
   const server = await serve();
   const browser = await chromium.launch();
   const pageErrors = [];
@@ -264,6 +306,26 @@ const run = async () => {
     await page3.waitForFunction(() => document.body.innerText.includes("Your result"), null, { timeout: 15000 });
     assert(true, "auto-release score screen shown right after confirming");
     await ctx3.close();
+
+    assert(pageErrors.length === 0, `zero pageerrors in all contexts (${pageErrors.join("; ")})`);
+
+    // 9. fourth context: TWO-UP (layout v7) — ONE photo of the uncut page
+    //    queues TWO drafts; confirming reviews them in order → 2 results
+    const ctx4 = await browser.newContext({ viewport: { width: 480, height: 860 } });
+    const page4 = await ctx4.newPage();
+    page4.on("pageerror", (e) => pageErrors.push(String(e)));
+    await page4.goto(tuScanLink, { waitUntil: "networkidle" });
+    await page4.waitForFunction(() => document.body.innerText.includes("Assessment 666 is ready"), null, { timeout: 15000 });
+    await page4.locator('input[type="file"][accept="image/*"]').first().setInputFiles(tuPhotoPath);
+    await page4.waitForFunction(() => document.body.innerText.includes("Review: nothing is recorded"), null, { timeout: 60000 });
+    await page4.getByRole("button", { name: "Confirm and record result" }).click();
+    // the second half loads into the same review screen automatically
+    await page4.waitForFunction(() => document.body.innerText.includes("Review: nothing is recorded"), null, { timeout: 30000 });
+    await page4.getByRole("button", { name: "Confirm and record result" }).click();
+    await page4.waitForFunction(() => document.body.innerText.includes("Recorded results (2)"), null, { timeout: 15000 });
+    assert(true, "two-up photo produced two queued reviews and two recorded results");
+    assert(!(await page4.getByText("Review: nothing is recorded").count()), "review queue drained after both halves");
+    await ctx4.close();
 
     assert(pageErrors.length === 0, `zero pageerrors in all contexts (${pageErrors.join("; ")})`);
     console.log("E2E PASS");

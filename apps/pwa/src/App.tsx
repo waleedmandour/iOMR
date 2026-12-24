@@ -203,6 +203,11 @@ export default function App(): React.ReactElement {
               withheld={scanKeyRef.current ? withheldTemplates.has(scanKeyRef.current.templateId) : false}
               onSaved={async (result) => {
                 await refresh();
+                if (scanDraftQueue.current.length > 0) {
+                  setTab("review");
+                  setNotice(null);
+                  return;
+                }
                 setTab("results");
                 if (withheldTemplates.has(result.templateId)) {
                   setJustScored(null);
@@ -253,6 +258,7 @@ export default function App(): React.ReactElement {
   );
 }
 
+const scanDraftQueue: { current: DraftState[] } = { current: [] };
 const scanDraftRef: { current: DraftState | null } = { current: null };
 const scanKeyRef: { current: AnswerKeyPayload | null } = { current: null };
 
@@ -502,36 +508,42 @@ function ScanPage({
         onError(result.detail);
         return;
       }
-      setQuality({ pxPerMm: result.pxPerMm, handwritingGate: result.handwritingGate });
+      const first = result.sheets[0];
+      setQuality({ pxPerMm: first.pxPerMm, handwritingGate: first.handwritingGate });
 
-      // assemble draft
-      const draft: DraftState = {
-        manifest,
-        pxPerMm: result.pxPerMm,
-        handwritingGate: result.handwritingGate,
-        questions: result.questions,
-        idDigits: result.idDigits,
-        sectionDigits: result.sectionDigits,
-        crops: result.crops,
-        literals: new Map(),
-        scannedAt: new Date().toISOString(),
-      };
-
-      // handwriting OCR (only above the 11.8 px/mm gate)
-      const inkedCrops = result.crops.filter((c) => c.inkFraction > 0.015);
-      if (inkedCrops.length > 0) {
-        if (!ocr.ready) {
-          onError(t.ocrNotReady);
-        } else {
-          setStage(t.stageReadingHandwriting);
-          const literals = await runOcr(inkedCrops);
-          for (const r of literals) draft.literals.set(r.q, r.literal);
+      // one draft per printed sheet on the photo (two-up pages yield two)
+      scanDraftQueue.current = [];
+      let lastDraft: DraftState | null = null;
+      for (const sheet of result.sheets) {
+        const draft: DraftState = {
+          manifest,
+          pxPerMm: sheet.pxPerMm,
+          handwritingGate: sheet.handwritingGate,
+          questions: sheet.questions,
+          idDigits: sheet.idDigits,
+          sectionDigits: sheet.sectionDigits,
+          crops: sheet.crops,
+          literals: new Map(),
+          scannedAt: new Date().toISOString(),
+        };
+        // handwriting OCR (only above the 11.8 px/mm gate)
+        const inkedCrops = sheet.crops.filter((c) => c.inkFraction > 0.015);
+        if (inkedCrops.length > 0) {
+          if (!ocr.ready) {
+            onError(t.ocrNotReady);
+          } else {
+            setStage(t.stageReadingHandwriting);
+            const literals = await runOcr(inkedCrops);
+            for (const r of literals) draft.literals.set(r.q, r.literal);
+          }
         }
+        scanDraftQueue.current.push(draft);
+        lastDraft = draft;
       }
 
       setBusy(false);
       setStage("");
-      onDraftReady(draft, stored.payload);
+      onDraftReady(lastDraft!, stored.payload);
     } catch (e) {
       setBusy(false);
       setStage("");
@@ -726,7 +738,7 @@ function ReviewPage({
   onSaved: (result: ScanResult) => Promise<void>;
 }): React.ReactElement {
   const t = useT();
-  const draft = draftRef.current;
+  const draft = draftRef.current ?? scanDraftQueue.current[0] ?? null;
   const key = keyRef.current;
   const [overrides, setOverrides] = useState<{
     mcq: Map<number, string[]>;
@@ -774,8 +786,10 @@ function ReviewPage({
     }
     const result = buildResult(draft, key);
     await putSession({ id: `${result.templateId}-${result.gradedAt}`, result, savedAt: result.gradedAt });
-    draftRef.current = null;
-    keyRef.current = null;
+    // two-up pages queue one draft per printed sheet — review them in order
+    scanDraftQueue.current.shift();
+    scanDraftRef.current = scanDraftQueue.current[0] ?? null;
+    if (scanDraftQueue.current.length === 0) keyRef.current = null;
     await onSaved(result);
   };
 
