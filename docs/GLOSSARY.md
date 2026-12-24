@@ -21,7 +21,7 @@ string is added, pick the term from this table; do not invent synonyms.
 | Review before recording | review | المراجعة | |
 | Uncertain reading | uncertain | غير مؤكد | |
 | Faint or partly erased mark | faint | خفيفة أو ممحوّة جزئياً | |
-| The relay (Teacher Mode) | relay | الوسيط | plain word; jargon-free |
+| The relay (Teacher Mode) | relay | خادم الترحيل | plain words; jargon-free. Changed from «الوسيط» in v0.3 (owner decision, pending AR sign-off) — «خادم الترحيل» says what it is: a server that relays |
 | Paired device | paired device | جهاز مرتبط | |
 | Passkey | passkey | مفتاح المرور | |
 | PIN | PIN | الرمز السري | |

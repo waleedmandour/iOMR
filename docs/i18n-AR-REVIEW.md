@@ -85,7 +85,37 @@ Enforced by `docs/GLOSSARY.md` (normative for future strings): المسح الض
   was a real risk. Template ids inside Arabic notices keep «القالب ${n}»
   word-first.
 
+## 7. Send-consent strings (relay messaging, THIS PR — PENDING OWNER APPROVAL)
+
+The one-time send-consent card on the phone (Teacher Mode) and its paused
+state. English is the source of truth; the Arabic column is what ships.
+**Status: pending owner approval — nothing here is approved yet; do not
+merge this PR with these strings marked approved.**
+
+| key | English | العربية | Status |
+| --- | --- | --- | --- |
+| teacherConsentStep1 | Scan the stack. Each sheet is captured when sharp and steady, and is saved on this phone first. | امسح رزمة الأوراق ضوئياً. تُلتقط كل ورقة تلقائياً عند ثبات الصورة ووضوحها، وتُحفَظ أولاً على هذا الهاتف. | pending owner approval |
+| teacherConsentStep2 | When you agree, each reading is encrypted to your desktop's key and sent through the relay server at ${host}. No answer key is on this phone. | عند موافقتك، تُشفَّر كل قراءة بمفتاح حاسوبك وتُرسَل عبر خادم الترحيل على ${host}. لا يوجد مفتاح إجابات على هذا الهاتف. | pending owner approval |
+| teacherConsentStep3 | Your desktop decrypts, grades and saves the results. The relay deletes its copy of each sheet once the desktop confirms receipt, or after 24 hours at the latest. | يفكّ حاسوبك التشفير ويصحّح الإجابات ويحفظ النتائج. يحذف خادم الترحيل نسخته من كل ورقة فور تأكيد الحاسوب استلامها، أو بعد 24 ساعة كحدّ أقصى. | pending owner approval |
+| teacherConsentWhy | Results appear on your desktop while it is online. | تظهر النتائج على حاسوبك عند اتصاله بالإنترنت. | pending owner approval |
+| teacherConsentPaused | Sending is paused: scanned sheets are kept on this phone until you agree above. Nothing leaves this device before that. | الإرسال متوقف: تُحفَظ الأوراق الممسوحة ضوئياً على هذا الهاتف إلى أن توافق أعلاه، ولا يغادر أي شيء هذا الجهاز قبل ذلك. | pending owner approval |
+
+Glossary decisions applied across ALL Teacher Mode strings in this PR
+(existing strings included):
+
+| change | Before | Now | Where |
+| --- | --- | --- | --- |
+| relay | الوسيط | خادم الترحيل | teacherSubtitle, teacherPrivacyNote, teacherConsentStep2/3, homeTeacherBody |
+| scanning (noun phrases) | مسح / مسح الأوراق / مسح صورة | المسح الضوئي / المسح الضوئي للأوراق / المسح الضوئي لصورة | teacherTitle, teacherStartCamera, teacherPhotoInput, homeTeacherTitle, scanLinkInvalid, aboutText |
+| scanning (verbs — unchanged, approved in the v0.3 review) | أُمسحت ورقة واحدة · أُمسح مسبقاً | unchanged | capture counters, duplicate notice |
+
+Unchanged consent-card buttons (already in the v0.3 review): 
+teacherConsentTitle «إرسال قراءات الإجابات إلى حاسوبك؟», 
+teacherConsentOk «أوافق على الإرسال المشفّر», 
+teacherConsentDecline «ليس الآن».
+
 ## Approval
 
-- [ ] Approved by Dr. Waleed Mandour — merge `phase3-arabic`.
+- [ ] Approved by Dr. Waleed Mandour — merge `phase3-arabic` (sections 1–6).
+- [ ] Approved by Dr. Waleed Mandour — send-consent strings + glossary changes in section 7 (this PR).
 - Changes requested: (write below or comment on the PR)

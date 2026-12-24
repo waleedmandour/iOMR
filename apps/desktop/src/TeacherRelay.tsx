@@ -20,9 +20,15 @@ import { qrMatrixFor } from "@iomr/render";
 import { addEntries, loadClassList, parseClassListCsv, putClassList, type TeacherResultEntry } from "./lib/results-db.js";
 import { loadTeacherKeys } from "./lib/teacher-keys.js";
 import { gradeTeacherScan } from "./lib/teacher-grade.js";
+import { newPollState, processPollBatch, type PollState, type PreparedResult } from "./lib/relay-poll.js";
 
 const LS_RELAY_URL = "iomr.relayUrl";
 const LS_X25519 = "iomr.teacher.x25519";
+/** Owner-issued enrolment code (A5): required by a production relay's
+ * pair-start. Stored like the other pairing secrets on this machine (the
+ * X25519 private key lives in the same localStorage bucket); OS-keychain
+ * storage is the documented follow-up (DECISIONS D-46). */
+const LS_ENROLMENT = "iomr.relayEnrolment";
 
 interface PairingSession {
   qr: PairingQr;
@@ -45,6 +51,8 @@ interface LiveRow {
   reviewCount: number;
   keyNeeded: boolean;
   signatureValid: boolean;
+  /** decryption/grading failed on this machine - kept on the relay 24 h */
+  failed?: boolean;
 }
 
 export default function TeacherRelay({
@@ -59,6 +67,7 @@ export default function TeacherRelay({
   onError: (msg: string) => void;
 }): React.ReactElement {
   const [relayUrl, setRelayUrl] = useState<string>(() => localStorage.getItem(LS_RELAY_URL) || "https://iomr.vercel.app");
+  const [enrolment, setEnrolment] = useState<string>(() => localStorage.getItem(LS_ENROLMENT) ?? "");
   const [session, setSession] = useState<PairingSession | null>(null);
   const [pairing, setPairing] = useState(false);
   const [devices, setDevices] = useState<DeviceRow[]>([]);
@@ -70,7 +79,7 @@ export default function TeacherRelay({
   const pollTimerRef = useRef<number | null>(null);
   const x25519Ref = useRef<{ privateKey: Uint8Array; publicKey: Uint8Array } | null>(null);
   const sessionRef = useRef<PairingSession | null>(null);
-  const processedRef = useRef<Set<string>>(new Set());
+  const pollStateRef = useRef<PollState>(newPollState());
   const namesRef = useRef<Map<string, string>>(new Map());
 
   useEffect(() => {
@@ -157,6 +166,7 @@ export default function TeacherRelay({
           pub: qr.pub,
           sigPub: qr.sigPub,
           exp: qr.exp,
+          ...(enrolment.trim() ? { enrolment: enrolment.trim() } : {}),
         }),
       });
       const body = (await res.json()) as { desktopToken?: string; error?: string };
@@ -164,8 +174,14 @@ export default function TeacherRelay({
         const code = String(body.error ?? res.status);
         onError(
           code === "storage-unconfigured"
-            ? "this relay has no durable storage configured, so it refuses pairing outside localhost — deploy a relay with storage (IOMR_RELAY_STORAGE, see docs/VERCEL-DEPLOY.md) or point the Relay URL at a local dev relay (http://127.0.0.1:8787). Until a relay is configured, nothing leaves your devices."
-            : `pairing could not start: ${code} — check the relay deployment`,
+            ? "this relay has no durable storage configured, so it refuses pairing outside localhost — deploy a relay with storage (IOMR_RELAY_STORAGE=upstash, see docs/VERCEL-DEPLOY.md) or point the Relay URL at a local dev relay (http://127.0.0.1:8787). Until a relay is configured, nothing leaves your devices."
+            : code === "enrolment-unconfigured"
+              ? "this relay requires an enrolment code but none is configured server-side — the owner must set IOMR_RELAY_ENROLMENT_CODE on the deployment (docs/VERCEL-DEPLOY.md)."
+              : code === "enrolment-required"
+                ? "this relay requires an enrolment code — enter the owner-issued code in the Relay enrolment code field and try again."
+                : code === "rate-limited"
+                  ? "too many pairing attempts — wait a few minutes and try again."
+                  : `pairing could not start: ${code} — check the relay deployment`,
         );
         return;
       }
@@ -194,59 +210,57 @@ export default function TeacherRelay({
   const pollOnce = async (): Promise<void> => {
     const s = sessionRef.current;
     if (!s) return;
+    // overlapping-poll guard lives in the poll state (A2)
+    if (pollStateRef.current.busy) return;
     const body = await api(s.desktopToken, "poll");
     if (!body || !Array.isArray(body.submissions)) return;
     const subs = body.submissions as Array<{ id: string; envelope: unknown; createdAt: number }>;
-    const fresh = subs.filter((x) => !processedRef.current.has(x.id));
-    if (fresh.length === 0) return;
-    const rows: LiveRow[] = [];
-    const resultsToStore: Parameters<typeof addEntries>[0] = [];
-    const images: Array<{ q: number; dataUrl: string }> = [];
-    for (const sub of fresh) {
-      processedRef.current.add(sub.id);
-      try {
-        const opened = await openEnvelope(sub.envelope as never, x25519Ref.current!.privateKey);
+    const outcome = await processPollBatch(subs, pollStateRef.current, {
+      decrypt: async (envelope): Promise<PreparedResult> => {
+        const opened = await openEnvelope(envelope as never, x25519Ref.current!.privateKey);
         const scan = opened.scan;
         const keys = loadTeacherKeys(scan.templateId);
         const { result, keyNeeded } = gradeTeacherScan(scan, keys, (s.qr.spec as AssessmentSpec) ?? null);
-        resultsToStore.push(result);
-        let wIndex = 0;
+        const images: Array<{ q: number; dataUrl: string }> = [];
         for (const c of scan.short) {
-          if (c.crop) images.push({ q: scan.short[wIndex].q, dataUrl: `data:image/png;base64,${c.crop.png}` });
-          wIndex++;
+          if (c.crop) images.push({ q: c.q, dataUrl: `data:image/png;base64,${c.crop.png}` });
         }
-        rows.push({
-          id: sub.id,
-          at: new Date(sub.createdAt).toLocaleTimeString(),
-          templateId: scan.templateId,
-          studentId: scan.studentId.digits.map((d) => (d === null ? "?" : String(d))).join(""),
-          reviewCount:
-            scan.questions.filter((q) => q.zone === "REVIEW").length +
-            (scan.studentId.uncertain ? 1 : 0) +
-            (scan.section.uncertain ? 1 : 0),
-          keyNeeded,
-          signatureValid: opened.deviceSignatureValid,
-        });
-      } catch {
-        rows.push({
-          id: sub.id,
-          at: new Date(sub.createdAt).toLocaleTimeString(),
-          templateId: 0,
-          studentId: "?",
-          reviewCount: 0,
-          keyNeeded: false,
-          signatureValid: false,
-        });
-      }
-    }
-    if (resultsToStore.length > 0) {
-      const { entries } = await addEntries(resultsToStore, { source: "teacher", answerImages: images });
-      onResultsChanged(entries);
-      await api(s.desktopToken, "ack", { ids: fresh.map((x) => x.id) }); // delete from the relay
-      setReceived((n) => n + resultsToStore.length);
+        return {
+          result,
+          images,
+          row: {
+            templateId: scan.templateId,
+            studentId: scan.studentId.digits.map((d) => (d === null ? "?" : String(d))).join(""),
+            reviewCount:
+              scan.questions.filter((q) => q.zone === "REVIEW").length +
+              (scan.studentId.uncertain ? 1 : 0) +
+              (scan.section.uncertain ? 1 : 0),
+            keyNeeded,
+            signatureValid: opened.deviceSignatureValid,
+          },
+        };
+      },
+      storeResults: async (prepared) => {
+        // one addEntries call per submission so each entry carries its own
+        // answer crops (a merged batch attached every crop to every entry);
+        // addEntries is idempotent by result content (gradedAt comes from
+        // the scan), so redeliveries update instead of duplicating
+        let entries: TeacherResultEntry[] | null = null;
+        for (const p of prepared) {
+          const r = await addEntries([p.result], { source: "teacher", answerImages: p.images });
+          entries = r.entries;
+        }
+        if (entries) onResultsChanged(entries);
+      },
+      ack: async (ids) => {
+        await api(s.desktopToken, "ack", { ids });
+      },
+    });
+    if (outcome.storedCount > 0) {
+      setReceived((n) => n + outcome.storedCount);
       void refreshDevices(s); // a phone may have claimed since the last look
     }
-    setLive((prev) => [...rows, ...prev].slice(0, 12));
+    if (outcome.rows.length > 0) setLive((prev) => [...outcome.rows, ...prev].slice(0, 12));
   };
 
   const startPolling = (): void => {
@@ -310,6 +324,19 @@ export default function TeacherRelay({
             value={relayUrl}
             onChange={(e) => setRelayUrl(e.target.value.trim())}
             placeholder="https://iomr.vercel.app"
+          />
+        </label>
+        <label className="field grow" style={{ maxWidth: 260 }}>
+          Relay enrolment code (from the owner)
+          <input
+            type="password"
+            value={enrolment}
+            onChange={(e) => {
+              setEnrolment(e.target.value);
+              localStorage.setItem(LS_ENROLMENT, e.target.value);
+            }}
+            placeholder="required by a deployed relay"
+            autoComplete="off"
           />
         </label>
         <button className="primary" disabled={pairing || !keypairEd25519} onClick={() => void startPairing()}>
@@ -377,7 +404,9 @@ export default function TeacherRelay({
                   <td>{r.studentId}</td>
                   <td>{r.reviewCount}</td>
                   <td>
-                    {!r.signatureValid ? (
+                    {r.failed ? (
+                      <span className="bad-text">could not be read — kept on the relay for 24 h</span>
+                    ) : !r.signatureValid ? (
                       <span className="bad-text">signature mismatch</span>
                     ) : r.keyNeeded ? (
                       <span className="muted">not graded — key missing on this machine</span>

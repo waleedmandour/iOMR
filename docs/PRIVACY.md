@@ -86,19 +86,51 @@ official score. Official IELTS scoring is unaffected by this project.
       locks after 5 minutes of inactivity. The desktop lists paired
       devices and can revoke any of them; revocation is immediate at the
       relay.
-    - **One-time send consent on the phone (v0.3):** nothing is transmitted
-      until the phone's Teacher Mode shows its send-consent message — what
-      is sent, to which relay host, encrypted to the desktop key, deleted
-      on receipt — and the operator agrees. The consent is remembered per
-      relay destination (a new destination asks again); scans made before
-      agreeing stay in the on-device outbox only, and sending then runs
-      automatically until the queue is empty.
-    - **Provider and residency are owner decisions, deliberately open:**
-      the shipped default stores nothing durable (production pair-starts
-      are refused until a durable adapter is configured), so nothing can
-      leak by accident. Before enabling production, the owner must confirm
-      the provider (cost) and that storing encrypted submissions in the
-      chosen region meets institutional consent requirements (Oman).
+    - **One-time send consent on the phone (v0.3):** nothing is
+      transmitted until the phone's Teacher Mode shows its send-consent
+      message and the operator agrees. The card states, in three short
+      steps: sheets are captured on the phone first; when the teacher
+      agrees, each reading is encrypted to the desktop's key and sent
+      through the relay server (the host is shown); the desktop
+      decrypts, grades and saves the results, and the relay deletes its
+      copy once the desktop confirms receipt or after 24 hours at the
+      latest. The consent is remembered per relay destination (a new
+      destination asks again); scans made before agreeing stay in the
+      on-device outbox only — "Sending is paused … Nothing leaves this
+      device before that." — and sending then runs automatically until
+      the queue is empty. The exact strings (EN + MSA Arabic) are
+      recorded for approval in `docs/i18n-AR-REVIEW.md` §7.
+    - **Students are told too (v0.3):** `docs/STUDENT-CONSENT.md` is a
+      one-page bilingual (EN/AR) notice and consent form covering what
+      is collected, why, where it is processed (including outside
+      Oman), how long it is kept on the relay and on the teacher's
+      computer, who sees it, how to refuse or withdraw, and the
+      alternative for refusers (hand marking). It is a DRAFT for review
+      by SQU's data protection contact; only dummy students are used
+      until the owner confirms it is approved.
+    - **The relay itself is locked down (v0.3):** pairing (pair-start)
+      requires an owner-issued **enrolment code** (server-side
+      `IOMR_RELAY_ENROLMENT_CODE`, entered once in the desktop's
+      Teacher Mode settings); pair-start, pair-claim and submit are
+      rate-limited; request bodies are capped at 2 MB; internal error
+      messages are never returned to callers; and CORS is restricted to
+      the three real Tauri webview origins plus localhost development
+      (no wildcard).
+    - **Storage adapter (chosen, awaiting owner configuration):** the
+      production adapter is **Upstash Redis (free tier), database
+      region ap-south-1 (Mumbai), Vercel function pinned to bom1** —
+      native TTLs enforce every lifetime: pairings 2 minutes,
+      submissions 24 hours, desktop tokens and device records **30
+      days** (after 30 days the desktop re-pairs with a fresh QR).
+      Until the owner sets the credentials, production pair-starts are
+      refused (503) and nothing can leak. The deployment steps are in
+      `docs/VERCEL-DEPLOY.md`.
+    - **No lost submissions, no silent retention:** the relay
+      redelivers every unacknowledged submission until the desktop
+      confirms it stored the result (ack deletes it, scoped to the
+      caller's pairing only) or the 24-hour TTL expires — a restart or
+      a dropped connection cannot lose a scan, and nothing lingers
+      after receipt.
     - **Duplicates are kept, not overwritten:** if a student AND the
       teacher submit for the same Student ID, both results are stored and
       the teacher's scan is marked primary.

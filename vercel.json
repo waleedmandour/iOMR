@@ -3,6 +3,12 @@
   "installCommand": "pnpm install --frozen-lockfile",
   "buildCommand": "pnpm --filter @iomr/schema build && pnpm --filter @iomr/render build && pnpm --filter @iomr/pwa build",
   "outputDirectory": "apps/pwa/dist",
+  "functions": {
+    "api/relay.ts": {
+      "regions": ["bom1"],
+      "maxDuration": 15
+    }
+  },
   "headers": [
     {
       "source": "/(.*)",
@@ -43,5 +49,5 @@
       ]
     }
   ],
-  "rewrites": [{ "source": "/((?!models/|ort/|vendor/|sw\\.js$).*)", "destination": "/index.html" }]
+  "rewrites": [{ "source": "/((?!api/|models/|ort/|vendor/|sw\\.js$).*)", "destination": "/index.html" }]
 }
