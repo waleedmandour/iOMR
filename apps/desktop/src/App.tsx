@@ -5,11 +5,22 @@ import {
   computeLayout,
   safeFilename,
   type AssessmentSpec,
+  type ScanResult,
   type SectionSpec,
 } from "@iomr/schema";
 import { buildExport, defaultDraft, type AssessmentDraft, type ExportResult } from "./lib/assessment.js";
-import { isTauri, loadFonts, loadOrCreateSigningKeypair, nextKeyId, saveFile } from "./lib/platform.js";
+import { checkPwaOnline, expandWindowForResults, isTauri, loadFonts, loadOrCreateSigningKeypair, nextKeyId, saveFile } from "./lib/platform.js";
 import { resultRowsFromJsonFiles, resultsToCsv } from "./lib/results.js";
+import {
+  addResults,
+  bucketize,
+  clearResultEntries,
+  groupByTemplate,
+  loadResultEntries,
+  questionDifficulty,
+  removeResultEntry,
+  type StoredResultEntry,
+} from "./lib/results-store.js";
 
 const LS_DRAFT = "iomr.teacher.draft";
 const LS_PWA_URL = "iomr.pwaUrl";
@@ -41,7 +52,10 @@ export default function App(): React.ReactElement {
       const raw = localStorage.getItem(LS_DRAFT);
       if (raw) {
         const parsed = JSON.parse(raw) as AssessmentDraft;
-        if (parsed?.spec?.title && parsed.spec?.mcqCount) return parsed;
+        if (parsed?.spec?.title && parsed.spec?.mcqCount) {
+          // drafts saved before the release-grades setting default to "off"
+          return { ...parsed, spec: { releaseGrades: "off", ...parsed.spec } };
+        }
       }
     } catch {
       /* fallthrough */
@@ -54,6 +68,9 @@ export default function App(): React.ReactElement {
   const [result, setResult] = useState<ExportResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pwaUrl, setPwaUrl] = useState<string>(() => localStorage.getItem(LS_PWA_URL) || DEFAULT_PWA_URL);
+  const [pwaStatus, setPwaStatus] = useState<{ online: boolean; detail: string } | null>(null);
+  const [pwaChecking, setPwaChecking] = useState(false);
+  const [entries, setEntries] = useState<StoredResultEntry[]>(() => loadResultEntries());
 
   useEffect(() => {
     localStorage.setItem(LS_DRAFT, JSON.stringify(draft));
@@ -120,11 +137,15 @@ export default function App(): React.ReactElement {
     setError(null);
     try {
       const fonts = await loadFonts();
-      const out = await buildExport({ draft: { ...draft, spec: effectiveSpec }, signing: keypair, keyId: nextKeyId(), fonts });
+      const out = await buildExport({ draft: { ...draft, spec: effectiveSpec }, signing: keypair, keyId: nextKeyId(), fonts, pwaUrl });
       setResult(out);
       await saveFile(out.filenames.sheet, out.sheetPdf);
       await saveFile(out.filenames.unlock, out.unlockPdf);
+      await saveFile(out.filenames.scanQr, out.scanQrPdf);
       await saveFile(out.filenames.bundle, out.bundleJson);
+      // the layout expands horizontally once the files are built (owner
+      // request): CSS grid widens, Tauri window follows where supported
+      void expandWindowForResults();
     } catch (e) {
       setError(friendlyExportError((e as Error).message));
     } finally {
@@ -132,12 +153,18 @@ export default function App(): React.ReactElement {
     }
   };
 
+  const checkPwa = async (): Promise<void> => {
+    setPwaChecking(true);
+    setPwaStatus(await checkPwaOnline(pwaUrl));
+    setPwaChecking(false);
+  };
+
   const updateSpec = (patch: Partial<AssessmentSpec>): void => {
     setDraft((d) => ({ ...d, spec: { ...d.spec, ...patch } }));
   };
 
   return (
-    <main className="app">
+    <main className={result ? "app expanded" : "app"}>
       <header className="hero">
         <div className="hero-brand">
           <img src="./icon-128.png" alt="iOMR icon" className="hero-icon" width={56} height={56} />
@@ -219,6 +246,36 @@ export default function App(): React.ReactElement {
           handwritten answer boxes (numbered after the MCQs) if the assessment needs them.
         </p>
 
+        <div className="row">
+          <fieldset className="release-field" role="radiogroup" aria-label="Release grades">
+            <legend>Release grades to students</legend>
+            <label className="release-option">
+              <input
+                type="radio"
+                name="releaseGrades"
+                checked={(draft.spec.releaseGrades ?? "off") === "off"}
+                onChange={() => updateSpec({ releaseGrades: "off" })}
+              />
+              <span>
+                <strong>Off — teacher releases marks</strong>
+                <small>Students never see scores in the app. All answers and details are saved here; review the class, then share marks yourself.</small>
+              </span>
+            </label>
+            <label className="release-option">
+              <input
+                type="radio"
+                name="releaseGrades"
+                checked={(draft.spec.releaseGrades ?? "off") === "auto"}
+                onChange={() => updateSpec({ releaseGrades: "auto" })}
+              />
+              <span>
+                <strong>Auto — students see their score immediately</strong>
+                <small>Right after a student confirms the review of their scanned sheet, the score appears on their phone. Every detail is still saved here.</small>
+              </span>
+            </label>
+          </fieldset>
+        </div>
+
         <SectionsEditor draft={draft} onChange={setDraft} effectiveSpec={effectiveSpec} />
 
         <StatusBanner kind={sheetStatus.kind} message={sheetStatus.message} />
@@ -237,12 +294,12 @@ export default function App(): React.ReactElement {
         <h2><span className="step">3</span> Export</h2>
         <div className="row">
           <button className="primary" disabled={busy || !keypair || exportBlocked !== null} onClick={() => void doExport()}>
-            {busy ? "Generating…" : "Generate sheet PDF + Unlock QR + .omrkey"}
+            {busy ? "Generating…" : "Generate sheet + Scan QR + Unlock QR + .omrkey"}
           </button>
           {!keypair && <span className="muted">Preparing your signing key…</span>}
         </div>
         <label className="field" style={{ marginTop: "0.6rem", maxWidth: 460 }}>
-          Student app URL (printed as the fallback unlock link)
+          Student app URL (embedded in the Scan QR that students photograph)
           <input
             type="text"
             value={pwaUrl}
@@ -250,32 +307,51 @@ export default function App(): React.ReactElement {
             onChange={(e) => setPwaUrl(e.target.value.trim())}
           />
         </label>
+        <div className="row" style={{ marginTop: "0.5rem" }}>
+          <button className="secondary" disabled={pwaChecking} onClick={() => void checkPwa()}>
+            {pwaChecking ? "Checking…" : "Check connection"}
+          </button>
+          {pwaStatus && (
+            <span className={`chip ${pwaStatus.online ? "chip-ok" : "chip-neutral"}`}>{pwaStatus.detail}</span>
+          )}
+        </div>
         {exportBlocked && <StatusBanner kind="warn" message={exportBlocked} />}
         {error && <StatusBanner kind="error" message={error} />}
         {result && (
-          <div>
-            <StatusBanner kind="ok" message="All three files were saved. Print the sheet at 100 % scale (no fit-to-page)." />
-            <ul className="files">
-              <li><code>{result.filenames.sheet}</code>: the OMR answer sheet, one per student</li>
-              <li><code>{result.filenames.unlock}</code>: keep with the papers; students scan this QR once</li>
-              <li><code>{result.filenames.bundle}</code>: give to students (encrypted answer key)</li>
-            </ul>
-            <p className="muted">
-              Layout hash {result.layoutHash.slice(0, 16)}… · teacher key fingerprint {fingerprint}
-            </p>
-            <p className="muted">
-              Unlock link (fallback when a student cannot scan):{" "}
-              <code>{pwaUrl.replace(/\/+$/, "")}/{result.unlockFragment.slice(0, 24)}…</code>. Send the full
-              fragment only over a channel you control; the key opens the marking key.
-            </p>
-            <pre className="report">{result.bundleJson.slice(0, 1200)}</pre>
+          <div className="export-grid">
+            <div>
+              <StatusBanner kind="ok" message="All four files were saved. Print the sheet at 100 % scale (no fit-to-page)." />
+              <ul className="files">
+                <li><code>{result.filenames.sheet}</code>: the OMR answer sheet, one per student</li>
+                <li><code>{result.filenames.scanQr}</code>: print or project — one camera scan unlocks marking on any phone</li>
+                <li><code>{result.filenames.unlock}</code>: keep with the papers; the classic unlock route for one device</li>
+                <li><code>{result.filenames.bundle}</code>: give to students (encrypted answer key)</li>
+              </ul>
+              <p className="muted">
+                Layout hash {result.layoutHash.slice(0, 16)}… · teacher key fingerprint {fingerprint}
+              </p>
+            </div>
+            <div>
+              <p className="muted">
+                Grades: <strong>{result.releaseGrades === "auto" ? "auto release — students see their score right after confirming" : "off — all details are saved here; you review and release marks"}</strong>
+              </p>
+              <p className="muted">
+                Scan QR payload {result.scanLinkBytes} bytes. Send the unlock fragment only over a channel you
+                control; the key opens the marking key.
+              </p>
+              <pre className="report">{result.bundleJson.slice(0, 1200)}</pre>
+            </div>
           </div>
         )}
       </section>
 
       <section className="card">
-        <h2><span className="step">4</span> Import student results</h2>
-        <ResultsImporter />
+        <h2><span className="step">4</span> Results &amp; dashboard</h2>
+        <Dashboard
+          entries={entries}
+          setEntries={setEntries}
+          onImportError={(msg) => setError(msg)}
+        />
       </section>
 
       <footer className="privacy">
@@ -617,68 +693,236 @@ function AnswerKeyEditor({ draft, effectiveSpec, onChange }: KeyEditorProps): Re
   );
 }
 
-function ResultsImporter(): React.ReactElement {
-  const [rows, setRows] = useState<Array<Array<string | number | null>>>([]);
-  const [raw, setRaw] = useState<Array<unknown>>([]);
-  const [error, setError] = useState<string | null>(null);
+function Dashboard({
+  entries,
+  setEntries,
+  onImportError,
+}: {
+  entries: StoredResultEntry[];
+  setEntries: (e: StoredResultEntry[]) => void;
+  onImportError: (msg: string) => void;
+}): React.ReactElement {
+  const groups = useMemo(() => groupByTemplate(entries), [entries]);
+  const allResults = useMemo<ScanResult[]>(() => entries.map((e) => e.result), [entries]);
 
   const importFiles = async (files: FileList): Promise<void> => {
     try {
       const parsed = await resultRowsFromJsonFiles(files);
-      setRaw(parsed.results);
-      setRows(parsed.rows);
-      setError(null);
+      const { entries: merged } = addResults(parsed.results);
+      setEntries(merged);
     } catch (e) {
-      setError(String((e as Error).message));
+      onImportError(String((e as Error).message));
     }
+  };
+
+  const downloadCsv = (results: ScanResult[], name: string): void => {
+    const blob = new Blob([resultsToCsv(results)], { type: "text/csv" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    a.click();
+    URL.revokeObjectURL(a.href);
   };
 
   return (
     <div>
       <p className="muted">
-        Students export their result JSON from the iOMR app. Import one or many files, then export a
-        class CSV (formula-injection-safe per D-28).
+        Every scan result a student or you import is saved on this machine for good: marks, answers,
+        student IDs and review flags. Import result JSON files here, review the class performance, then
+        download Excel-safe CSV files. Results leave this machine only when you save a file.
       </p>
-      <input
-        type="file"
-        multiple
-        accept=".json,application/json"
-        onChange={(e) => {
-          if (e.target.files) void importFiles(e.target.files);
-        }}
-      />
-      {error && <StatusBanner kind="error" message={error} />}
-      {rows.length > 0 && (
-        <div>
-          <table className="key" style={{ marginTop: "0.6rem" }}>
-            <tbody>
-              {rows.map((row, i) => (
-                <tr key={i}>
-                  {row.map((cell, j) => (
-                    <td key={j}>{cell === null ? "" : String(cell)}</td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <div className="row" style={{ marginTop: "0.6rem" }}>
+      <div className="row" style={{ marginBottom: "0.4rem" }}>
+        <input
+          type="file"
+          multiple
+          accept=".json,application/json"
+          aria-label="Import result JSON files"
+          onChange={(e) => {
+            if (e.target.files) void importFiles(e.target.files);
+          }}
+        />
+        {allResults.length > 0 && (
+          <>
             <button
-              className="primary"
+              className="secondary"
+              onClick={() => downloadCsv(allResults, `iomr-all-results-${new Date().toISOString().slice(0, 10)}.csv`)}
+            >
+              Download all results CSV
+            </button>
+            <button
+              className="ghost"
               onClick={() => {
-                const blob = new Blob([resultsToCsv(raw as never)], { type: "text/csv" });
-                const a = document.createElement("a");
-                a.href = URL.createObjectURL(blob);
-                a.download = `iomr-class-results-${new Date().toISOString().slice(0, 10)}.csv`;
-                a.click();
-                URL.revokeObjectURL(a.href);
+                clearResultEntries();
+                setEntries([]);
               }}
             >
-              Export class CSV (Excel-safe)
+              Clear saved results
             </button>
-          </div>
-        </div>
+          </>
+        )}
+      </div>
+
+      {groups.length === 0 ? (
+        <p className="muted">No results saved yet. Students export JSON from the app (Results tab); import one or many files above.</p>
+      ) : (
+        groups.map((g) => (
+          <AssessmentPanel
+            key={g.templateId}
+            group={g}
+            onDeleteRow={(id) => setEntries(removeResultEntry(id))}
+            onDownloadCsv={downloadCsv}
+          />
+        ))
       )}
     </div>
   );
 }
 
+interface AssessmentGroup {
+  templateId: number;
+  title: string;
+  entries: StoredResultEntry[];
+  stats: {
+    count: number;
+    mean: number | null;
+    median: number | null;
+    min: number | null;
+    max: number | null;
+    maxScore: number | null;
+    percentages: number[];
+    needsReview: number;
+  };
+}
+
+function AssessmentPanel({
+  group,
+  onDeleteRow,
+  onDownloadCsv,
+}: {
+  group: AssessmentGroup;
+  onDeleteRow: (id: string) => void;
+  onDownloadCsv: (results: ScanResult[], name: string) => void;
+}): React.ReactElement {
+  const s = group.stats;
+  const buckets = bucketize(s.percentages);
+  const difficulty = useMemo(() => questionDifficulty(group.entries), [group.entries]);
+  const base = safeFilename(group.title.replace(/\s+/g, "-").toLowerCase());
+
+  return (
+    <div className="dash-assessment">
+      <div className="dash-head">
+        <h3>{group.title}</h3>
+        <span className="chip chip-neutral">Template {group.templateId}</span>
+        <button
+          className="secondary"
+          onClick={() => onDownloadCsv(group.entries.map((e) => e.result), `${base}-results-${new Date().toISOString().slice(0, 10)}.csv`)}
+        >
+          Download CSV
+        </button>
+      </div>
+
+      <div className="stat-chips">
+        <span className="stat"><strong>{s.count}</strong> result{s.count === 1 ? "" : "s"}</span>
+        <span className="stat">mean <strong>{s.mean === null ? "-" : `${s.mean.toFixed(1)} %`}</strong></span>
+        <span className="stat">median <strong>{s.median === null ? "-" : `${s.median.toFixed(0)} %`}</strong></span>
+        <span className="stat">range <strong>{s.min === null ? "-" : `${s.min.toFixed(0)} - ${s.max?.toFixed(0)} %`}</strong></span>
+        {s.maxScore !== null && <span className="stat">out of <strong>{s.maxScore}</strong></span>}
+        {s.needsReview > 0 && <span className="stat warn-stat"><strong>{s.needsReview}</strong> need review</span>}
+      </div>
+
+      <ScoreChart buckets={buckets} />
+
+      {difficulty.some((d) => d.answered > 0) && (
+        <details className="dash-details">
+          <summary>Question difficulty (share of students answering each question wrong)</summary>
+          <div className="difficulty-strip">
+            {difficulty.map((d) => (
+              <span
+                key={d.q}
+                className="difficulty-cell"
+                title={`Q${d.q}: ${Math.round(d.wrongPct)} % wrong of ${d.answered} answered`}
+                style={{ opacity: d.answered === 0 ? 0.25 : 1, background: `rgba(179, 38, 30, ${Math.min(0.85, 0.12 + d.wrongPct / 100)})` }}
+              >
+                {d.q}
+              </span>
+            ))}
+          </div>
+        </details>
+      )}
+
+      <div className="table-scroll">
+        <table className="key dash-table">
+          <thead>
+            <tr>
+              <th>Student ID</th>
+              <th>Section</th>
+              <th>Score</th>
+              <th>%</th>
+              <th>Review items</th>
+              <th>Graded at</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {group.entries.map((e) => {
+              const r = e.result;
+              const pct = r.score.max > 0 ? Math.round((r.score.total / r.score.max) * 100) : null;
+              const sid = r.studentId.digits.map((d) => (d === null ? "?" : String(d))).join("") || "?";
+              return (
+                <tr key={e.id}>
+                  <td>{sid}{r.studentId.uncertain ? " (uncertain)" : ""}</td>
+                  <td>{r.section.digits.map((d) => (d === null ? "?" : String(d))).join("") || "?"}</td>
+                  <td>{r.score.total}/{r.score.max}</td>
+                  <td>{pct === null ? "-" : `${pct} %`}</td>
+                  <td>{r.reviewCount}</td>
+                  <td className="dash-date">{r.gradedAt.replace("T", " ").slice(0, 19)}</td>
+                  <td>
+                    <button className="icon-btn danger" title="Delete this result" onClick={() => onDeleteRow(e.id)} aria-label="Delete this result">✕</button>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+function ScoreChart({ buckets }: { buckets: { counts: number[]; labels: string[] } }): React.ReactElement {
+  const max = Math.max(1, ...buckets.counts);
+  const W = 340;
+  const H = 130;
+  const barW = (W - 10 * 6 - 14) / 10;
+  return (
+    <figure className="score-chart" aria-label="Score distribution">
+      <figcaption className="muted">Score distribution (10 % bands)</figcaption>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img">
+        {buckets.counts.map((c, i) => {
+          const h = (c / max) * (H - 46);
+          const x = 10 + i * (barW + 6);
+          return (
+            <g key={i}>
+              <rect
+                x={x}
+                y={H - 22 - h}
+                width={barW}
+                height={Math.max(c > 0 ? 3 : 0, h)}
+                rx={3}
+                fill={c > 0 ? "url(#iomr-bar)" : "#e6edf4"}
+              />
+              <text x={x + barW / 2} y={H - 26 - h} textAnchor="middle" fontSize="9" fill="#101b2d">{c > 0 ? c : ""}</text>
+              <text x={x + barW / 2} y={H - 8} textAnchor="middle" fontSize="7.5" fill="#5b6b7d">{buckets.labels[i]}</text>
+            </g>
+          );
+        })}
+        <defs>
+          <linearGradient id="iomr-bar" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#2563eb" />
+            <stop offset="100%" stopColor="#14b8a6" />
+          </linearGradient>
+        </defs>
+      </svg>
+    </figure>
+  );
+}

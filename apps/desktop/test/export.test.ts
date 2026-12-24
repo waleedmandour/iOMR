@@ -26,7 +26,7 @@ describe("buildExport", () => {
     for (let q = 1; q <= 5; q++) draft.mcqKeys[q] = ["A", "B", "C", "D", "B"][q - 1];
     draft.shortKeys[6] = "council";
     const kp = (await import("@iomr/schema")).generateKeypair();
-    const out = await buildExport({ draft, signing: kp, keyId: 3, fonts: FONTS });
+    const out = await buildExport({ draft, signing: kp, keyId: 3, fonts: FONTS, pwaUrl: "https://iomr.vercel.app" });
 
     expect(out.bundle.format).toBe("iOMR answer key bundle");
     expect(out.filenames.bundle.endsWith(".omrkey")).toBe(true);
@@ -51,7 +51,7 @@ describe("buildExport", () => {
     draft.spec = { ...defaultDraft().spec, mcqCount: 10, shortAnswerCount: 0 };
     for (let q = 1; q <= 10; q++) draft.mcqKeys[q] = "A";
     const kp = (await import("@iomr/schema")).generateKeypair();
-    const out = await buildExport({ draft, signing: kp, keyId: 1, fonts: FONTS });
+    const out = await buildExport({ draft, signing: kp, keyId: 1, fonts: FONTS, pwaUrl: "https://iomr.vercel.app" });
     const manifest = await finalizeManifest(computeLayout(draft.spec));
     expect(out.bundle.layoutHash).toBe(manifest.layoutHash);
   });
@@ -62,7 +62,7 @@ describe("buildExport", () => {
     for (let q = 1; q <= 9; q++) draft.mcqKeys[q] = "A"; // missing q10
     const kp = (await import("@iomr/schema")).generateKeypair();
     await expect(
-      buildExport({ draft, signing: kp, keyId: 1, fonts: FONTS }),
+      buildExport({ draft, signing: kp, keyId: 1, fonts: FONTS, pwaUrl: "https://iomr.vercel.app" }),
     ).rejects.toThrow(/answer key incomplete/);
   });
 });
@@ -95,7 +95,7 @@ describe("buildExport with test sections", () => {
     draft.shortKeys[31] = "council";
     draft.shortKeys[32] = "40";
     const kp = (await import("@iomr/schema")).generateKeypair();
-    const out = await buildExport({ draft, signing: kp, keyId: 4, fonts: FONTS });
+    const out = await buildExport({ draft, signing: kp, keyId: 4, fonts: FONTS, pwaUrl: "https://iomr.vercel.app" });
     expect(out.sheetPdf.length).toBeGreaterThan(200_000);
     expect(out.unlockPdf.length).toBeGreaterThan(150_000);
 
@@ -115,3 +115,39 @@ function bytesOf(fragment: string): Uint8Array {
   const b64url = fragment.slice(3).replace(/-/g, "+").replace(/_/g, "/");
   return new Uint8Array(Buffer.from(b64url, "base64"));
 }
+
+describe("Scan QR export (learner autonomy)", () => {
+  it("produces a self-contained scan link that opens the bundle on a phone", async () => {
+    const draft = defaultDraft();
+    draft.spec = { ...defaultDraft().spec, mcqCount: 8, shortAnswerCount: 0, releaseGrades: "auto" };
+    for (let q = 1; q <= 8; q++) draft.mcqKeys[q] = "B";
+    const kp = (await import("@iomr/schema")).generateKeypair();
+    const out = await buildExport({ draft, signing: kp, keyId: 7, fonts: FONTS, pwaUrl: "https://iomr.vercel.app" });
+
+    expect(out.releaseGrades).toBe("auto");
+    expect(out.filenames.scanQr.endsWith("-scan-qr.pdf")).toBe(true);
+    expect(out.scanQrPdf.length).toBeGreaterThan(150_000);
+    expect(out.scanLink.startsWith("https://iomr.vercel.app#s=")).toBe(true);
+    expect(out.scanLinkBytes).toBeLessThan(2900);
+
+    // the same link, parsed by the student app's parser, opens the bundle
+    const { parseScanLink, openBundle } = await import("@iomr/schema");
+    const parsed = parseScanLink(out.scanLink);
+    expect(parsed).not.toBeNull();
+    expect(parsed!.templateId).toBe(draft.spec.templateId);
+    const opened = await openBundle(parsed!.bundle, parsed!.key);
+    expect(opened.payload.spec.releaseGrades).toBe("auto");
+    expect(opened.payload.mcq.length).toBe(8);
+    expect(opened.signatureValid).toBe(true);
+  });
+
+  it("rejects a bad student app URL before printing", async () => {
+    const draft = defaultDraft();
+    draft.spec = { ...defaultDraft().spec, mcqCount: 5, shortAnswerCount: 0 };
+    for (let q = 1; q <= 5; q++) draft.mcqKeys[q] = "A";
+    const kp = (await import("@iomr/schema")).generateKeypair();
+    await expect(
+      buildExport({ draft, signing: kp, keyId: 1, fonts: FONTS, pwaUrl: "not-a-url" }),
+    ).rejects.toThrow(/http/);
+  });
+});

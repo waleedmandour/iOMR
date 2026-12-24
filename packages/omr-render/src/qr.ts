@@ -27,5 +27,5 @@ export function qrMatrixFor(bytes: Uint8Array, level: "L" | "M" | "Q" | "H" = "M
       modules[r * n + c] = qr.isDark(r, c) ? 1 : 0;
     }
   }
-  return { n, version: qr.getModuleCount() <= 21 ? 1 : qr.getModuleCount() <= 25 ? 2 : qr.getModuleCount() <= 29 ? 3 : 4, modules };
+  return { n, version: Math.max(1, Math.round((n - 17) / 4)), modules };
 }

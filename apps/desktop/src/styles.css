@@ -35,6 +35,14 @@ body {
 }
 
 main.app { max-width: 1020px; margin: 0 auto; padding: clamp(0.75rem, 3vw, 1.5rem); display: grid; gap: 1.1rem; }
+/* Every grid child may shrink below its min-content: the base64 ciphertext
+   in the report pre and long code strings otherwise force the whole grid
+   wider than the window (horizontal overflow after generation). */
+main.app > * { min-width: 0; }
+/* After generation the layout expands horizontally (owner request):
+   the grid widens and the export panel splits into two columns. */
+main.app.expanded { max-width: 1440px; }
+main.app.expanded { transition: max-width 0.35s ease; }
 
 /* --- hero header ---------------------------------------------------------- */
 header.hero {
@@ -182,6 +190,49 @@ pre.report {
   background: #0e1f33; color: #d7e6f2; padding: 0.85rem; border-radius: 10px;
   font-size: 0.75rem; overflow-x: auto; max-height: 300px;
 }
+.export-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.1rem; align-items: start; }
+@media (max-width: 900px) { .export-grid { grid-template-columns: 1fr; } }
+
+/* --- release-grades choice ------------------------------------------------ */
+fieldset.release-field {
+  border: 1px solid var(--line); border-radius: 12px; padding: 0.7rem 0.9rem;
+  margin: 0.9rem 0 0; display: grid; gap: 0.55rem; width: 100%;
+}
+fieldset.release-field legend { font-size: 0.85rem; font-weight: 700; color: var(--brand-deep); padding: 0 0.35rem; }
+.release-option { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.45rem 0.55rem; border-radius: 10px; cursor: pointer; }
+.release-option:hover { background: #f2f7fb; }
+.release-option:has(input:checked) { background: #eef4ff; outline: 1px solid rgba(37, 99, 235, 0.35); }
+.release-option input { margin-top: 0.3rem; accent-color: var(--brand2); }
+.release-option span { display: grid; gap: 0.15rem; }
+.release-option strong { font-size: 0.9rem; color: var(--ink); }
+.release-option small { color: var(--muted); font-size: 0.8rem; line-height: 1.45; }
+
+/* --- results dashboard ----------------------------------------------------- */
+.dash-assessment { border-top: 1px dashed var(--line); margin-top: 0.9rem; padding-top: 0.85rem; }
+.dash-head { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+.dash-head h3 { margin: 0; font-size: 1rem; flex: 1 1 auto; min-width: 0; }
+.stat-chips { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 0.6rem 0 0.2rem; }
+.stat {
+  background: #f2f7fb; border: 1px solid var(--line); border-radius: 999px;
+  padding: 0.22rem 0.75rem; font-size: 0.82rem; color: var(--muted);
+}
+.stat strong { color: var(--brand-deep); }
+.warn-stat { background: var(--warn-bg); border-color: var(--warn-line); color: var(--warn); }
+.warn-stat strong { color: var(--warn); }
+.score-chart { margin: 0.5rem 0 0.4rem; max-width: 420px; }
+.score-chart svg { width: 100%; height: auto; display: block; }
+.score-chart figcaption { margin: 0 0 0.15rem; }
+.dash-details summary { cursor: pointer; color: var(--brand2); font-size: 0.85rem; }
+.difficulty-strip { display: flex; flex-wrap: wrap; gap: 4px; margin: 0.55rem 0 0.2rem; }
+.difficulty-cell {
+  width: 26px; height: 24px; border-radius: 6px; color: #fff;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 0.68rem; font-weight: 700; flex: none;
+}
+.dash-table td { text-align: left; }
+.dash-table th { text-align: left; }
+.dash-date { color: var(--muted); font-size: 0.78rem; white-space: nowrap; }
+.table-scroll { overflow-x: auto; max-width: 100%; }
 
 footer.privacy { color: var(--muted); font-size: 0.8rem; text-align: center; padding: 0.5rem 1rem 2rem; }
 

@@ -3,6 +3,7 @@ export * from "./canonical-json.js";
 export * from "./types.js";
 export * from "./layout.js";
 export * from "./qr-payload.js";
+export * from "./scan-link.js";
 export * from "./geometry.js";
 export * from "./grader.js";
 export * from "./bundle.js";

@@ -116,6 +116,34 @@ describe("computeLayout", () => {
     expect(m.spec.title).toBe("Math quiz <1>");
   });
 
+  it("centres every digit write-box on its bubble column (owner fix 2026-12)", () => {
+    const m = computeLayout(FIXTURE);
+    const digitBubbles = m.bubbles.filter((b) => b.kind === "digit");
+    for (const wb of m.digitWriteBoxes) {
+      const bubbles = digitBubbles.filter(
+        (b) => b.kind === "digit" && b.grid === wb.grid && b.col === wb.col,
+      );
+      expect(bubbles.length).toBeGreaterThan(0);
+      const cx = bubbles[0].cx;
+      const boxCenter = wb.rect[0] + wb.rect[2] / 2;
+      expect(boxCenter).toBe(cx); // square sits exactly above the bubble column
+    }
+  });
+
+  it("instructs HB-pencil-only use on the sheet", () => {
+    const m = computeLayout(FIXTURE);
+    const instr1 = m.textBlocks.find((t) => t.id === "instr1");
+    expect(instr1?.text).toMatch(/HB pencil/i);
+    expect(instr1?.text).not.toMatch(/black or dark blue pen/i);
+  });
+
+  it("strips releaseGrades from the manifest so the hash stays geometry-only", async () => {
+    const withPolicy = await layoutHashOf(computeLayout({ ...FIXTURE, releaseGrades: "auto" }));
+    const withoutPolicy = await layoutHashOf(computeLayout(FIXTURE));
+    expect(withPolicy).toBe(withoutPolicy);
+    expect("releaseGrades" in computeLayout({ ...FIXTURE, releaseGrades: "auto" }).spec).toBe(false);
+  });
+
   it("column plan: ≤ 10 → 1 column, 11-40 → 2 balanced columns", () => {
     expect(questionColumns(10)).toEqual({ count: 1, rowsPerColumn: 10 });
     expect(questionColumns(11)).toEqual({ count: 2, rowsPerColumn: 6 });

@@ -10,6 +10,7 @@ import {
   keyFingerprint,
   layoutHashMatches,
   makeBundle,
+  makeScanLink,
   packUnlockQr,
   randomKey,
   safeFilename,
@@ -17,7 +18,7 @@ import {
   type AnswerKeyPayload,
   type AssessmentSpec,
 } from "@iomr/schema";
-import { renderSheetPdf, renderUnlockPagePdf, type RenderFonts } from "@iomr/render";
+import { renderSheetPdf, renderUnlockPagePdf, renderScanQrPagePdf, qrMatrixFor, type RenderFonts } from "@iomr/render";
 
 export interface AssessmentDraft {
   spec: AssessmentSpec;
@@ -36,6 +37,10 @@ export const defaultDraft = (): AssessmentDraft => ({
     optionsPerQuestion: 4,
     // Written (handwritten) answers are optional: 0 keeps the sheet MCQ-only.
     shortAnswerCount: 0,
+    // Marks stay teacher-only until the teacher releases them from the
+    // dashboard; "auto" shows the score in the scan app right after the
+    // student confirms the review.
+    releaseGrades: "off",
   },
   mcqKeys: {},
   shortKeys: {},
@@ -48,6 +53,8 @@ export interface ExportInputs {
   /** Unlock key id counter (increments per export). */
   keyId: number;
   fonts: RenderFonts;
+  /** Student app URL — becomes the self-contained Scan QR link. */
+  pwaUrl: string;
   /** Fixed creation timestamp for reproducible exports (default: fixed). */
   timestamp?: number;
 }
@@ -55,12 +62,16 @@ export interface ExportInputs {
 export interface ExportResult {
   sheetPdf: Uint8Array;
   unlockPdf: Uint8Array;
+  scanQrPdf: Uint8Array;
   bundle: AnswerKeyBundle;
   bundleJson: string;
   unlockFragment: string;
+  scanLink: string;
+  scanLinkBytes: number;
+  releaseGrades: "auto" | "off";
   keyFingerprint: string;
   layoutHash: string;
-  filenames: { sheet: string; bundle: string; unlock: string };
+  filenames: { sheet: string; bundle: string; unlock: string; scanQr: string };
 }
 
 /** Build the full teacher export from a draft. */
@@ -100,19 +111,43 @@ export async function buildExport(inputs: ExportInputs): Promise<ExportResult> {
     keyId: inputs.keyId,
   }, fonts);
   const unlockPayload = packUnlockQr({ templateId: draft.spec.templateId, keyId: inputs.keyId, key });
+  const unlockFragment = unlockFragmentOf(unlockPayload);
+  const releaseGrades = draft.spec.releaseGrades ?? "off";
+  // Self-contained Scan QR: one phone-camera scan imports the encrypted
+  // bundle + unlock key and lands on the scanner (learner autonomy).
+  const scanLink = makeScanLink(inputs.pwaUrl, bundle, {
+    templateId: draft.spec.templateId,
+    keyId: inputs.keyId,
+    key,
+  });
+  const qr = qrMatrixFor(new TextEncoder().encode(scanLink), "L");
+  const scanQrPdf = await renderScanQrPagePdf(scanLink, {
+    assessmentTitle: draft.spec.title,
+    templateId: draft.spec.templateId,
+    releaseGrades,
+    payloadBytes: scanLink.length,
+    qrVersion: qr.version,
+    qrModules: qr.n,
+    pwaUrl: inputs.pwaUrl.trim().replace(/\/+$/, ""),
+  }, fonts);
   const base = safeFilename(draft.spec.title.replace(/\s+/g, "-").toLowerCase());
   return {
     sheetPdf,
     unlockPdf,
+    scanQrPdf,
     bundle,
     bundleJson: JSON.stringify(bundle, null, 2),
-    unlockFragment: unlockFragmentOf(unlockPayload),
+    unlockFragment,
+    scanLink,
+    scanLinkBytes: scanLink.length,
+    releaseGrades,
     keyFingerprint: await keyFingerprint(signing.publicKey),
     layoutHash: manifest.layoutHash,
     filenames: {
       sheet: `${base}-sheet-${draft.spec.paper.toLowerCase()}.pdf`,
       bundle: `${base}.omrkey`,
       unlock: `${base}-unlock-qr.pdf`,
+      scanQr: `${base}-scan-qr.pdf`,
     },
   };
 }

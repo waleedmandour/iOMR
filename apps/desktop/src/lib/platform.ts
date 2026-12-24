@@ -10,6 +10,50 @@ export function isTauri(): boolean {
   return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 }
 
+/**
+ * Connectivity check for the student app URL (opt-in, one GET). The Scan
+ * QR embeds this URL, so a typo or a stale deployment would send students
+ * nowhere — this check catches that before the teacher prints anything.
+ * Uses no-cors: the fetch resolves for any reachable web page without
+ * reading the response (nothing is sent beyond the request itself).
+ */
+export async function checkPwaOnline(url: string, timeoutMs = 5000): Promise<{ online: boolean; detail: string }> {
+  const trimmed = url.trim().replace(/\/+$/, "");
+  if (!/^https?:\/\//i.test(trimmed)) {
+    return { online: false, detail: "the URL must start with http:// or https://" };
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    await fetch(trimmed, { mode: "no-cors", signal: controller.signal, cache: "no-store" });
+    return { online: true, detail: `reachable — the Scan QR will open ${trimmed}` };
+  } catch (e) {
+    const msg = e instanceof Error && e.name === "AbortError" ? "no response within 5 s" : String((e as Error).message || e);
+    return { online: false, detail: `could not reach ${trimmed} (${msg})` };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * Widen the desktop window once generation succeeds (owner request: the
+ * layout expands horizontally after the test and answer files are built).
+ * Browser mode ignores this — the CSS grid just uses more of the viewport.
+ */
+export async function expandWindowForResults(): Promise<void> {
+  if (!isTauri()) return;
+  try {
+    const { getCurrentWindow, LogicalSize } = await import("@tauri-apps/api/window");
+    const win = getCurrentWindow();
+    const [size, factor] = await Promise.all([win.outerSize(), win.scaleFactor()]);
+    // grow to ~1440 logical px wide (the OS caps it to the work area)
+    const target = new LogicalSize(Math.max(1440, Math.round(size.width / factor)), Math.round(size.height / factor));
+    await win.setSize(target);
+  } catch {
+    /* window resize is best-effort; the CSS fallback still applies */
+  }
+}
+
 export async function saveFile(
   filename: string,
   data: Uint8Array | string,

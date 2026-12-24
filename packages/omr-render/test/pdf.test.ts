@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFile } from "node:fs/promises";
 import { computeLayout, finalizeManifest } from "@iomr/schema";
 import type { AssessmentSpec } from "@iomr/schema";
-import { renderSheetPdf, renderUnlockPagePdf } from "../src/pdf.js";
+import { renderSheetPdf, renderUnlockPagePdf, renderScanQrPagePdf } from "../src/pdf.js";
 import { generateKeypair } from "@iomr/schema";
 
 const SPEC: AssessmentSpec = {
@@ -85,6 +85,25 @@ describe("renderUnlockPagePdf", () => {
     };
     const a = await renderUnlockPagePdf(key, meta, FONTS);
     const b = await renderUnlockPagePdf(key, meta, FONTS);
+    expect(Buffer.from(a).equals(Buffer.from(b))).toBe(true);
+    expect(a.length).toBeGreaterThan(150_000);
+  });
+});
+
+describe("renderScanQrPagePdf", () => {
+  it("renders a deterministic Scan QR page for a self-contained link", async () => {
+    const link = `https://iomr.vercel.app#s=${"A".repeat(920)}.${"B".repeat(1900)}`;
+    const meta = {
+      assessmentTitle: "Round Trip Test",
+      templateId: 7,
+      releaseGrades: "auto" as const,
+      payloadBytes: link.length,
+      qrVersion: 24,
+      qrModules: 113,
+      pwaUrl: "https://iomr.vercel.app",
+    };
+    const a = await renderScanQrPagePdf(link, meta, FONTS);
+    const b = await renderScanQrPagePdf(link, meta, FONTS);
     expect(Buffer.from(a).equals(Buffer.from(b))).toBe(true);
     expect(a.length).toBeGreaterThan(150_000);
   });

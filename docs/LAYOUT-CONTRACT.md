@@ -57,10 +57,14 @@ fixture then consumes the exported manifest instead of owning geometry.
 
 - Every printed element keeps **≥ 6 mm** printer margin (audit C-03:
   4.4 mm footers clip on common office printers).
-- Instructions must state: fill convention ("black or dark blue pen, fill
-  ONE bubble completely"), which items are bubbles vs handwritten boxes,
-  and the word-limit convention for write-in answers
+- Instructions must state: fill convention ("Use an HB pencil only", fill
+  ONE bubble completely - owner decision 2026-12, replacing the earlier
+  pen convention), which items are bubbles vs handwritten boxes, and the
+  word-limit convention for write-in answers
   ("NO MORE THAN TWO WORDS AND/OR A NUMBER").
+- Each digit write-box is horizontally centred on its bubble column
+  (box centre = bubble cx) so the shaded digit sits directly under the
+  square the student wrote in.
 - Footer (D-22): "Created by Dr. Waleed Mandour, 2026." on the line before
   "Not affiliated with or endorsed by IELTS, the British Council, IDP or
   Cambridge.", 6.5 pt, starting at x ≥ 34 mm.

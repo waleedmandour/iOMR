@@ -7,6 +7,7 @@ import {
   answerKeyBundleSchema,
   fromBase64,
   openBundle,
+  parseScanLink,
   unpackUnlockQr,
   type AnswerKeyBundle,
   type AnswerKeyPayload,
@@ -29,6 +30,34 @@ export function parseUnlockFragment(hash: string): { templateId: number; keyId: 
   } catch {
     return null;
   }
+}
+
+export interface ScanLinkOutcome {
+  templateId: number;
+  title: string;
+  signatureValid: boolean;
+  releaseGrades: "auto" | "off";
+}
+
+/**
+ * One-scan onboarding (learner autonomy, 2026-12): the printed Scan QR
+ * carries the encrypted bundle AND the unlock key in its URL fragment.
+ * Import both locally and unlock marking — no file imports, nothing sent
+ * anywhere. Returns null when the fragment is not a valid scan link.
+ */
+export async function importScanLink(hash: string): Promise<ScanLinkOutcome | null> {
+  const parsed = parseScanLink(hash);
+  if (!parsed) return null;
+  const bundleJson = JSON.stringify(parsed.bundle);
+  await importBundleFile(bundleJson, parsed.key);
+  const stored = (await getBundle(parsed.templateId)) as StoredBundleWithKey | undefined;
+  const payload = stored?.payload as AnswerKeyPayload | null;
+  return {
+    templateId: parsed.templateId,
+    title: stored?.title ?? "",
+    signatureValid: stored?.signatureValid ?? false,
+    releaseGrades: payload?.spec?.releaseGrades ?? "off",
+  };
 }
 
 /** Parse a scanned Unlock QR byte payload (36 B). */

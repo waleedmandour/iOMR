@@ -279,6 +279,10 @@ export function computeLayout(spec: AssessmentSpec): ManifestBase {
   }
 
   // --- identifier digit grids (D-21) ------------------------------------
+  // Each 5 mm write-box is horizontally CENTRED on its digit column
+  // (bubble cx) so students shade the digit directly under the square
+  // they wrote in — the old +500 offset skewed every square 3 mm right
+  // of its bubble column (owner fix, 2026-12).
   const digitWriteBoxes: ManifestBase["digitWriteBoxes"] = [];
   for (const [grid, originX, nCols] of [
     ["id", ID_ORIGIN_X_UM, ID_COLS],
@@ -289,7 +293,7 @@ export function computeLayout(spec: AssessmentSpec): ManifestBase {
         grid,
         col,
         rect: [
-          originX + col * PITCH_X_UM + 500,
+          originX + col * PITCH_X_UM - Math.round(DIGIT_WRITE_BOX_UM / 2),
           WRITE_BOX_Y_UM,
           DIGIT_WRITE_BOX_UM,
           DIGIT_WRITE_BOX_UM,
@@ -422,7 +426,7 @@ export function computeLayout(spec: AssessmentSpec): ManifestBase {
   const title = safeTitle(spec.title);
   const sFirst = spec.mcqCount + 1;
   const sLast = spec.mcqCount + nShort;
-  const instr1 = "Use a black or dark blue pen. Write your name and college in BLOCK CAPITALS.";
+  const instr1 = "Use an HB pencil only. Write your name and college in BLOCK CAPITALS.";
   const instr2 = `Questions 1-${spec.mcqCount}: shade ONE bubble completely per question.`;
   const instr3 =
     nShort > 0
@@ -463,10 +467,17 @@ export function computeLayout(spec: AssessmentSpec): ManifestBase {
     { id: "footer2", text: APP.footerNotice, sizePt: 6.5, font: "sans", gray: true, rect: textRect(34000, p.footerY + 3800, 6.5, APP.footerNotice) },
   ];
 
+  // The manifest spec must stay a pure function of sheet geometry: the
+  // grading-policy field releaseGrades is stripped (key deleted, never
+  // undefined — canonicalize would emit null) so the layout hash keeps
+  // binding GEOMETRY only and bundles exported before the field existed
+  // stay verifiable.
+  const { releaseGrades: _releaseGrades, ...geometrySpec } = spec;
+  void _releaseGrades;
   const manifest: ManifestBase = {
     layoutVersion: 5,
     app: APP.name,
-    spec: { ...spec, title },
+    spec: { ...geometrySpec, title },
     page: { w: p.w, h: p.h, paper: spec.paper },
     dictionary: DICT_NAME,
     dictionaryCode: DICT_CODE_ARUCO_MIP_36H12,

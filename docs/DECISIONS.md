@@ -285,6 +285,51 @@ by D-21's header block).
   marker or inside QR finder patterns is much smaller / inconsistent with
   the median area). Measured on the synthetic covered-corner scene.
 
+- **D-34 Grade-release policy (`releaseGrades`, owner brief 2026-12).**
+  Assessments gain a per-assessment setting inside the encrypted payload
+  spec: `"auto"` shows the student their score immediately after they
+  confirm the review screen; `"off"` (default) keeps marks teacher-only and
+  the scan app shows a withheld notice instead. The field is deliberately
+  OPTIONAL (no zod default) and stripped from the manifest before hashing,
+  so the layout hash keeps binding geometry only and bundles exported
+  before the field existed stay verifiable. All student details are saved
+  on the teacher side regardless of the setting.
+- **D-35 Self-contained Scan QR (owner brief 2026-12).** The desktop export
+  gains a fourth printable file, `<assessment>-scan-qr.pdf`: one URL QR
+  (`<pwaUrl>#s=<b64url(unlock 36 B)>.<b64url(scan-bundle binary, schema
+  v3)>`) carrying the unlock key AND the encrypted answer-key bundle, so a
+  non-technical teacher or any student can onboard the marking app with a
+  single phone-camera scan and go straight to scanning their sheet. The
+  compact binary keeps the Ed25519 signature and the GCM AAD binding fully
+  verifiable (signedBytes excludes createdAt; the reconstructed envelope
+  carries `createdAt: ""`) and stays under the printable budget for every
+  sheet the app supports (20q: ~1.3 kB, 40q+4 written: ~2.1 kB, QR v40-L
+  ceiling 2,953 B). Threat model: the printed page embeds the marking key —
+  inherent to student self-scanning, identical in kind to the Unlock QR
+  page; teachers hand it out for the test and keep it with the papers. The
+  desktop verifies the student app URL is reachable (manual, one-way,
+  no-cors) before the teacher prints.
+- **D-36 Results dashboard on the desktop (owner brief 2026-12).** Imported
+  scan results persist in localStorage (`iomr.results.v1`, dedupe key
+  templateId-studentId-gradedAt) and power a per-assessment dashboard:
+  count/mean/median/range chips, a 10-band score-distribution SVG chart, a
+  question-difficulty strip, a per-student table and Excel-safe CSV
+  downloads (per assessment and all). No chart library (zero new deps);
+  charts are inline SVG.
+- **D-37 Handwriting recogniser stays on the scanning device (owner brief
+  2026-12).** With students scanning their own sheets (D-35) the marks must
+  exist at scan time, so TrOCR keeps running in the student PWA, on-device
+  and offline (D-9/D-30 unchanged). Moving it to the desktop would require
+  the photo to reach the desktop first — a server or file shuttle — breaking
+  the no-upload commitment and delaying the auto-release score screen. The
+  desktop stays lean: it imports finished, review-confirmed result JSONs.
+- **D-38 Sheet layout fixes (owner brief 2026-12).** (a) Every digit
+  write-box is horizontally centred on its bubble column (the old +500 µm
+  offset skewed squares 3 mm right of the bubbles beneath them); (b) the
+  sheet instructions now read "Use an HB pencil only" (owner request),
+  replacing the black/dark-blue pen convention; goldens regenerated, layout
+  contract §4 updated to match.
+
 ## Open items for STOP GATE 1
 
 See `docs/SPIKE-REPORT.md` (measured numbers vs bars, owner actions: three

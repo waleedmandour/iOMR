@@ -17,6 +17,7 @@ import {
 } from "./lib/db.js";
 import {
   importBundleFile,
+  importScanLink,
   loadUnlocked,
   parseUnlockFragment,
   parseUnlockPayload,
@@ -46,6 +47,8 @@ export default function App(): React.ReactElement {
   const [sessions, setSessions] = useState<StoredSession[]>([]);
   const [ocr, setOcr] = useState<OcrState>({ ready: false, progress: null, error: null });
   const [notice, setNotice] = useState<string | null>(null);
+  const [preferredTemplate, setPreferredTemplate] = useState<number | null>(null);
+  const [justScored, setJustScored] = useState<ScanResult | null>(null);
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -60,9 +63,26 @@ export default function App(): React.ReactElement {
 
   useEffect(() => {
     void refresh();
-    // deep link #k=… (D-27: fragment, never query string). Runs on mount and
-    // on hashchange — SPA navigation into /#k=… must also unlock.
-    const applyUnlockFragment = (): void => {
+    // deep links (fragments, never query strings). #k= unlocks an already
+    // imported bundle (D-27); #s= is the self-contained Scan QR link — it
+    // imports the encrypted bundle + unlock key and lands on the scanner.
+    const applyDeepLink = (): void => {
+      if (location.hash.startsWith("#s=")) {
+        void importScanLink(location.hash)
+          .then(async (out) => {
+            history.replaceState(null, "", location.pathname);
+            if (!out) {
+              setNotice(t.scanLinkInvalid);
+              return refresh();
+            }
+            setPreferredTemplate(out.templateId);
+            setNotice(t.scanLinkUnlocked(out.templateId) + (out.signatureValid ? "" : t.sigWarning));
+            setTab("scan");
+            return refresh();
+          })
+          .catch((e) => setNotice(t.unlockFailed(String((e as Error).message))));
+        return;
+      }
       if (!location.hash.startsWith("#k=")) return;
       const parsed = parseUnlockFragment(location.hash);
       if (!parsed) return;
@@ -78,14 +98,26 @@ export default function App(): React.ReactElement {
         })
         .catch((e) => setNotice(t.unlockFailed(String((e as Error).message))));
     };
-    applyUnlockFragment();
-    window.addEventListener("hashchange", applyUnlockFragment);
-    return () => window.removeEventListener("hashchange", applyUnlockFragment);
+    applyDeepLink();
+    window.addEventListener("hashchange", applyDeepLink);
+    return () => window.removeEventListener("hashchange", applyDeepLink);
   }, [refresh, t]);
 
   const unlockedBundles = useMemo(
     () => bundles.filter((b) => (b as StoredBundleWithKey).payload),
     [bundles],
+  );
+
+  // Assessments whose marks the teacher keeps (releaseGrades "off"):
+  // the score column and the score screen stay hidden on this device.
+  const withheldTemplates = useMemo(
+    () =>
+      new Set(
+        unlockedBundles
+          .filter((b) => ((b as StoredBundleWithKey).payload as AnswerKeyPayload | null)?.spec?.releaseGrades !== "auto")
+          .map((b) => b.templateId),
+      ),
+    [unlockedBundles],
   );
 
   const tabs: Array<[Tab, string, React.ReactElement]> = [
@@ -141,6 +173,7 @@ export default function App(): React.ReactElement {
           {tab === "scan" && (
             <ScanPage
               bundles={unlockedBundles as StoredBundleWithKey[]}
+              preferredTemplateId={preferredTemplate}
               ocr={ocr}
               setOcr={setOcr}
               onDraftReady={(draft, key) => {
@@ -156,10 +189,28 @@ export default function App(): React.ReactElement {
             <ReviewPage
               draftRef={scanDraftRef}
               keyRef={scanKeyRef}
-              onSaved={async () => { await refresh(); setTab("results"); }}
+              onSaved={async (result) => {
+                await refresh();
+                setTab("results");
+                if (withheldTemplates.has(result.templateId)) {
+                  setJustScored(null);
+                  setNotice(t.withheldNotice);
+                } else {
+                  setJustScored(result);
+                  setNotice(null);
+                }
+              }}
             />
           )}
-          {tab === "results" && <ResultsPage sessions={sessions} onRefresh={refresh} />}
+          {tab === "results" && (
+            <ResultsPage
+              sessions={sessions}
+              onRefresh={refresh}
+              withheldTemplates={withheldTemplates}
+              justScored={justScored}
+              onDismissScore={() => setJustScored(null)}
+            />
+          )}
           {tab === "settings" && (
             <SettingsPage
               ocr={ocr}
@@ -366,19 +417,21 @@ function pickUnlockPayload(results: Array<{ bytes?: Uint8Array; text?: string; f
 
 function ScanPage({
   bundles,
+  preferredTemplateId,
   ocr,
   setOcr,
   onDraftReady,
   onError,
 }: {
   bundles: StoredBundleWithKey[];
+  preferredTemplateId?: number | null;
   ocr: OcrState;
   setOcr: React.Dispatch<React.SetStateAction<OcrState>>;
   onDraftReady: (draft: DraftState, key: AnswerKeyPayload) => void;
   onError: (msg: string) => void;
 }): React.ReactElement {
   const t = useT();
-  const [templateId, setTemplateId] = useState<number | "">(bundles[0]?.templateId ?? "");
+  const [templateId, setTemplateId] = useState<number | "">(preferredTemplateId ?? bundles[0]?.templateId ?? "");
   const [busy, setBusy] = useState(false);
   const [stage, setStage] = useState<string>("");
   const [quality, setQuality] = useState<{ pxPerMm: number; handwritingGate: boolean } | null>(null);
@@ -580,7 +633,7 @@ function ReviewPage({
 }: {
   draftRef: { current: DraftState | null };
   keyRef: { current: AnswerKeyPayload | null };
-  onSaved: () => Promise<void>;
+  onSaved: (result: ScanResult) => Promise<void>;
 }): React.ReactElement {
   const t = useT();
   const draft = draftRef.current;
@@ -633,7 +686,7 @@ function ReviewPage({
     await putSession({ id: `${result.templateId}-${result.gradedAt}`, result, savedAt: result.gradedAt });
     draftRef.current = null;
     keyRef.current = null;
-    await onSaved();
+    await onSaved(result);
   };
 
   const idUncertain = draft.idDigits.some((d) => d.uncertain);
@@ -818,60 +871,121 @@ function CropPreview({
   return <canvas className="crop" ref={ref} aria-label="handwritten answer crop" />;
 }
 
-function ResultsPage({ sessions, onRefresh }: { sessions: StoredSession[]; onRefresh: () => Promise<void> }): React.ReactElement {
+function ResultsPage({
+  sessions,
+  onRefresh,
+  withheldTemplates,
+  justScored,
+  onDismissScore,
+}: {
+  sessions: StoredSession[];
+  onRefresh: () => Promise<void>;
+  withheldTemplates: Set<number>;
+  justScored: ScanResult | null;
+  onDismissScore: () => void;
+}): React.ReactElement {
   const t = useT();
   const results = sessions.map((s) => s.result as ScanResult);
   return (
-    <section className="card">
-      <h2>{t.resultsTitle(results.length)}</h2>
-      {results.length === 0 ? (
-        <p className="muted">{t.resultsEmpty}</p>
-      ) : (
-        <>
-          <div className="table-scroll">
-            <table className="results">
-              <thead>
-                <tr>
-                  <th>{t.thStudentId}</th>
-                  <th>{t.thSection}</th>
-                  <th>{t.thScore}</th>
-                  <th>{t.thReviewItems}</th>
-                  <th>{t.thAssessment}</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                {results.map((r, i) => (
-                  <tr key={i}>
-                    <td>{r.studentId.digits.map((d) => (d === null ? "?" : d)).join("")}{r.studentId.uncertain ? " ⚠" : ""}</td>
-                    <td>{r.section.digits.map((d) => (d === null ? "?" : d)).join("")}{r.section.uncertain ? " ⚠" : ""}</td>
-                    <td>{r.score.total}/{r.score.max}</td>
-                    <td>{r.reviewCount}</td>
-                    <td>{r.title}</td>
-                    <td>
-                      <button
-                        onClick={() =>
-                          download(`iomr-result-${r.studentId.digits.join("") || "unknown"}.json`, resultToJson(r), "application/json")
-                        }
-                      >
-                        {t.exportJson}
-                      </button>
-                    </td>
+    <>
+      {justScored && <ScorePanel result={justScored} onDismiss={onDismissScore} />}
+      <section className="card">
+        <h2>{t.resultsTitle(results.length)}</h2>
+        {results.length === 0 ? (
+          <p className="muted">{t.resultsEmpty}</p>
+        ) : (
+          <>
+            <div className="table-scroll">
+              <table className="results">
+                <thead>
+                  <tr>
+                    <th>{t.thStudentId}</th>
+                    <th>{t.thSection}</th>
+                    <th>{t.thScore}</th>
+                    <th>{t.thReviewItems}</th>
+                    <th>{t.thAssessment}</th>
+                    <th></th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <div className="row" style={{ marginTop: "0.8rem" }}>
-            <button className="primary" onClick={() => download("iomr-results.csv", resultsToCsv(results), "text/csv")}>
-              {t.exportCsv}
-            </button>
-          </div>
-        </>
-      )}
+                </thead>
+                <tbody>
+                  {results.map((r, i) => (
+                    <tr key={i}>
+                      <td>{r.studentId.digits.map((d) => (d === null ? "?" : d)).join("")}{r.studentId.uncertain ? " ⚠" : ""}</td>
+                      <td>{r.section.digits.map((d) => (d === null ? "?" : d)).join("")}{r.section.uncertain ? " ⚠" : ""}</td>
+                      <td>{withheldTemplates.has(r.templateId) ? <span className="muted">{t.scoreWithheld}</span> : `${r.score.total}/${r.score.max}`}</td>
+                      <td>{r.reviewCount}</td>
+                      <td>{r.title}</td>
+                      <td>
+                        <button
+                          onClick={() =>
+                            download(`iomr-result-${r.studentId.digits.join("") || "unknown"}.json`, resultToJson(r), "application/json")
+                          }
+                        >
+                          {t.exportJson}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="muted">{t.exportNote}</p>
+            <div className="row" style={{ marginTop: "0.8rem" }}>
+              <button className="primary" onClick={() => download("iomr-results.csv", resultsToCsv(results), "text/csv")}>
+                {t.exportCsv}
+              </button>
+            </div>
+          </>
+        )}
+      </section>
+    </>
+  );
+}
+
+/**
+ * Immediate score screen for releaseGrades "auto" (learner autonomy):
+ * the student sees their mark right after confirming the review, with a
+ * per-question breakdown from the recorded result. Nothing is uploaded —
+ * the panel renders from the result saved in IndexedDB.
+ */
+function ScorePanel({ result, onDismiss }: { result: ScanResult; onDismiss: () => void }): React.ReactElement {
+  const t = useT();
+  const pct = result.score.max > 0 ? Math.round((result.score.total / result.score.max) * 100) : 0;
+  const nCorrect = result.mcq.filter((m) => m.correct === true).length + result.short.filter((s2) => s2.correct === true).length;
+  const nWrong = result.mcq.filter((m) => m.correct === false).length + result.short.filter((s2) => s2.correct === false).length;
+  const nUnanswered = result.mcq.filter((m) => m.marked.length === 0).length;
+  return (
+    <section className="card score-panel" aria-live="polite">
+      <h2>{t.scoreTitle}</h2>
+      <p className="score-big">
+        {t.scoreOf(result.score.total, result.score.max)} <span className="muted">({pct} %)</span>
+      </p>
+      <div className="stat-chips">
+        <span className="stat ok"><strong>{nCorrect}</strong> {t.correctLabel}</span>
+        <span className="stat bad"><strong>{nWrong}</strong> {t.wrongLabel}</span>
+        {nUnanswered > 0 && <span className="stat"><strong>{nUnanswered}</strong> {t.unansweredLabel}</span>}
+        {result.reviewCount > 0 && <span className="stat warn-stat"><strong>{result.reviewCount}</strong> {t.reviewPendingNote}</span>}
+      </div>
+      <div className="qgrid">
+        {result.mcq.map((m) => (
+          <span key={m.q} className={`qchip ${m.correct === true ? "ok" : m.correct === false ? "bad" : "muted"}`} title={`Q${m.q}: ${m.marked.join("/") || "-"}`}>
+            {m.q}{m.correct === true ? "✓" : m.correct === false ? "✗" : ""}
+          </span>
+        ))}
+        {result.short.map((s2) => (
+          <span key={`w${s2.q}`} className={`qchip ${s2.correct === true ? "ok" : s2.correct === false ? "bad" : "muted"}`} title={`Q${s2.q}: ${s2.literal ?? ""}`}>
+            {s2.q}{s2.correct === true ? "✓" : s2.correct === false ? "✗" : ""}
+          </span>
+        ))}
+      </div>
+      <p className="muted">{t.scoreSavedNote}</p>
+      <div className="row">
+        <button className="ghost" onClick={onDismiss}>{t.scoreDismiss}</button>
+      </div>
     </section>
   );
 }
+
 
 function SettingsPage({
   ocr,

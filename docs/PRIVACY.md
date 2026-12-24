@@ -26,7 +26,10 @@ students can rely on them:
    being guessed.
 7. **Answer keys are encrypted at rest and in transit.** The `.omrkey` bundle is
    AES-GCM encrypted with a random 256-bit key; the Unlock QR carries the key
-   and is shown only after the test.
+   and is shown only after the test. The **Scan QR** page embeds the key and
+   the encrypted bundle in one URL so a phone camera can onboard the marking
+   app in one scan — treat the printed page exactly like the Unlock QR page:
+   hand it out for the test, keep it with the papers, destroy it after.
 8. **CSP.** Strict Content-Security-Policy on the PWA; `wasm-unsafe-eval` is
    allowed only where WebAssembly (ONNX runtime, zxing-wasm, OpenCV.js)
    requires it — justified in the architecture notes at Phase 3.
@@ -34,7 +37,11 @@ students can rely on them:
    `docs/DATA-COLLECTION.md` for evaluation lives in `eval/private/`
    (gitignored), never committed, never published.
 
-10. **Shared photos carry no EXIF.** Any sample photo that leaves the
+10. **The desktop connectivity check is manual and one-way.** "Check
+    connection" (optional, teacher-initiated) sends a single no-cors request
+    to the student app URL to verify it is reachable before the Scan QR is
+    printed. No sheet, mark or key data is transmitted, ever.
+11. **Shared photos carry no EXIF.** Any sample photo that leaves the
     organiser's device (protocol share folders) is re-encoded without
     EXIF/IPTC/XMP first — phone JPEGs often embed GPS coordinates; a
     pre-share check asserts zero GPS tags.

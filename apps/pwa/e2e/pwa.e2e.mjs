@@ -21,6 +21,7 @@ import {
   makeBundle,
   randomKey,
   packUnlockQr,
+  makeScanLink,
 } from "@iomr/schema";
 import { renderSheet, warpSheet } from "@iomr/render";
 
@@ -41,6 +42,16 @@ const DIGITS = new Set([
   "id:0:1", "id:1:2", "id:2:3", "id:3:4", "id:4:5", "id:5:6", "id:6:7",
   "section:0:1", "section:1:0", "section:2:2",
 ]);
+
+const AUTO_SPEC = {
+  title: "E2E Auto Release Quiz",
+  templateId: 888,
+  paper: "A4",
+  mcqCount: 5,
+  optionsPerQuestion: 4,
+  shortAnswerCount: 0,
+  releaseGrades: "auto",
+};
 
 function grayToPng(img) {
   const png = new PNG({ width: img.w, height: img.h });
@@ -107,8 +118,45 @@ async function makeFixtures() {
   let bin = "";
   for (const b of unlockPayload) bin += String.fromCharCode(b);
   const frag = `#k=${btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")}`;
+  // self-contained Scan QR link (learner autonomy): bundle + key in one URL
+  const scanLink = makeScanLink("http://localhost:4173", bundle, {
+    templateId: SPEC.templateId,
+    keyId: 1,
+    key,
+  });
 
-  return { photoPath, bundlePath, frag, layoutHash: manifest.layoutHash };
+  // second assessment with releaseGrades "auto": students see their score
+  const autoManifest = await finalizeManifest(computeLayout(AUTO_SPEC));
+  const autoImg = renderSheet(autoManifest, {
+    pxPerMm: 9.5,
+    fills: { questions: new Set(["1:A", "3:C"]), digits: new Set(["id:0:2", "id:1:4"]), shortInk: [] },
+    illum: 0.25,
+    noise: 0.03,
+    seed: 900,
+  });
+  const sceneAuto = warpSheet(autoImg, [rot(0, 0), rot(autoImg.w, 0), rot(autoImg.w, autoImg.h), rot(0, autoImg.h)], 2400, 3200, 0.55, 52);
+  const autoPhotoPath = path.join(OUT, "auto-sheet-photo.png");
+  await writeFile(autoPhotoPath, grayToPng(sceneAuto));
+  const autoKey = randomKey();
+  const autoBundle = await makeBundle({
+    format: "iOMR answer key",
+    version: 1,
+    templateId: AUTO_SPEC.templateId,
+    layoutHash: autoManifest.layoutHash,
+    paper: AUTO_SPEC.paper,
+    spec: AUTO_SPEC,
+    mcq: [
+      { q: 1, option: "A" }, { q: 2, option: "B" }, { q: 3, option: "C" }, { q: 4, option: "A" }, { q: 5, option: "A" },
+    ],
+    short: [],
+  }, autoKey, kp);
+  const autoScanLink = makeScanLink("http://localhost:4173", autoBundle, {
+    templateId: AUTO_SPEC.templateId,
+    keyId: 2,
+    key: autoKey,
+  });
+
+  return { photoPath, bundlePath, frag, scanLink, autoPhotoPath, autoScanLink, layoutHash: manifest.layoutHash };
 }
 
 async function serve() {
@@ -137,7 +185,7 @@ async function serve() {
 }
 
 const run = async () => {
-  const { photoPath, bundlePath, frag } = await makeFixtures();
+  const { photoPath, bundlePath, frag, scanLink, autoPhotoPath, autoScanLink } = await makeFixtures();
   const server = await serve();
   const browser = await chromium.launch();
   const pageErrors = [];
@@ -177,6 +225,42 @@ const run = async () => {
 
     // 6. no page errors anywhere
     assert(pageErrors.length === 0, `zero pageerrors (${pageErrors.join("; ")})`);
+
+    // 7. second context: the self-contained Scan QR link onboards a phone
+    //    with ONE camera scan (no file imports) and jumps to the scanner
+    const ctx2 = await browser.newContext({ viewport: { width: 480, height: 860 } });
+    const page2 = await ctx2.newPage();
+    page2.on("pageerror", (e) => pageErrors.push(String(e)));
+    await page2.goto(scanLink, { waitUntil: "networkidle" });
+    await page2.waitForFunction(() => document.body.innerText.includes("Assessment 777 is ready"), null, { timeout: 15000 });
+    assert(true, "scan link imported bundle + key and jumped to Scan");
+    await page2.locator('input[type="file"][accept="image/*"]').first().setInputFiles(photoPath);
+    await page2.waitForFunction(() => document.body.innerText.includes("Review: nothing is recorded"), null, { timeout: 60000 });
+    await page2.getByRole("button", { name: "Confirm and record result" }).click();
+    await page2.waitForFunction(() => document.body.innerText.includes("Recorded results (1)"), null, { timeout: 15000 });
+    // releaseGrades is unset (teacher-release default): marks stay withheld
+    await page2.waitForFunction(() => document.body.innerText.includes("Answers recorded."), null, { timeout: 15000 });
+    assert(true, "withheld notice shown for a teacher-release assessment");
+    assert(!(await page2.getByText("Your result").count()), "score screen hidden while marks are withheld");
+    await ctx2.close();
+
+    assert(pageErrors.length === 0, `zero pageerrors in both contexts (${pageErrors.join("; ")})`);
+
+    // 8. third context: an auto-release assessment — the score screen
+    //    appears immediately after the student confirms the review
+    const ctx3 = await browser.newContext({ viewport: { width: 480, height: 860 } });
+    const page3 = await ctx3.newPage();
+    page3.on("pageerror", (e) => pageErrors.push(String(e)));
+    await page3.goto(autoScanLink, { waitUntil: "networkidle" });
+    await page3.waitForFunction(() => document.body.innerText.includes("Assessment 888 is ready"), null, { timeout: 15000 });
+    await page3.locator('input[type="file"][accept="image/*"]').first().setInputFiles(autoPhotoPath);
+    await page3.waitForFunction(() => document.body.innerText.includes("Review: nothing is recorded"), null, { timeout: 60000 });
+    await page3.getByRole("button", { name: "Confirm and record result" }).click();
+    await page3.waitForFunction(() => document.body.innerText.includes("Your result"), null, { timeout: 15000 });
+    assert(true, "auto-release score screen shown right after confirming");
+    await ctx3.close();
+
+    assert(pageErrors.length === 0, `zero pageerrors in all contexts (${pageErrors.join("; ")})`);
     console.log("E2E PASS");
   } finally {
     await browser.close();

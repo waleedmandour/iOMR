@@ -41,6 +41,20 @@ export interface ResolvedSection {
   options: number;
 }
 
+/**
+ * Grading-release policy for an assessment (teacher's choice, travels
+ * inside the encrypted answer-key payload so the scan app can honour it):
+ *  - "auto": the student sees their score immediately after confirming the
+ *    review (learner autonomy: students may scan their own sheet).
+ *  - "off" (default): marks stay teacher-only until the teacher releases
+ *    them from the desktop dashboard.
+ * Optional (not defaulted) on purpose: older bundles without the field
+ * must keep parsing AND must keep producing the same layout hash — see
+ * the stripping note in computeLayout().
+ */
+export const releaseGradesSchema = z.enum(["auto", "off"]).optional();
+export type ReleaseGrades = "auto" | "off";
+
 export const assessmentSpecSchema = z
   .object({
     title: z.string().min(1).max(80),
@@ -51,6 +65,8 @@ export const assessmentSpecSchema = z
     shortAnswerCount: z.number().int().min(0).max(4),
     /** Optional named parts (≤ 6, sheet design limit — see layout.ts). */
     sections: z.array(sectionSpecSchema).max(6).optional(),
+    /** Grade-release policy (see releaseGradesSchema). */
+    releaseGrades: releaseGradesSchema,
   })
   .superRefine((spec, ctx) => {
     if (!spec.sections?.length) return;

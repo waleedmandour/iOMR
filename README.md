@@ -9,21 +9,33 @@ spikes) and the 2026-12-20 external audit are closed; CI is green and
 `main` is a protected branch (the `test` check is required for merges).**
 
 An open-source, privacy-first **offline paper-assessment and practice
-generator**: teachers print machine-readable OMR sheets, students fill them
-on paper, and marking runs entirely on-device.
+generator**: teachers print machine-readable OMR sheets, students fill
+them on paper in HB pencil, and marking runs entirely on-device.
 
 - **Track 1 — teacher desktop app** (Windows/macOS/Linux): pick a sheet
   template, enter question groups + answer key, export a print-ready
-  A4 (or US Letter) PDF plus an encrypted answer-key bundle and an Unlock
-  QR page. Long exams can be split into named **test sections** (Reading,
-  Listening, Vocabulary…) — each part prints a header band on the sheet
-  and the design enforces its limits (≤ 40 MCQ, ≤ 6 parts) with a clear
-  warning when a plan would not fit.
+  A4 (or US Letter) PDF, an encrypted answer-key bundle, an Unlock QR
+  page **and a Scan QR page** — one phone-camera scan that opens the
+  marking app fully unlocked, so non-technical teachers and students
+  themselves can scan their answer sheets. Long exams can be split into
+  named **test sections** (Reading, Listening, Vocabulary…) — each part
+  prints a header band on the sheet and the design enforces its limits
+  (≤ 40 MCQ, ≤ 6 parts) with a clear warning when a plan would not fit.
+  A **release-grades setting** decides who sees marks: *auto* shows each
+  student their score the moment they confirm the review screen; *off*
+  keeps marks teacher-only. Either way **every student detail is saved to
+  the desktop app**, where a results **dashboard** (per-assessment
+  statistics, score-distribution chart, question difficulty, per-student
+  table) lets the teacher review performance and download Excel-safe CSV
+  files. After generating the test and answer files the layout expands
+  horizontally to make room for the results view.
 - **Track 2 — student phone PWA** (static, offline-first): photograph the
   sheet after the test; bubbles and shaded digit grids are read on-device
   by the bubble grader, handwritten short answers are read literally by an
   on-device recogniser and confirmed in a review-first UI before marks are
-  recorded.
+  recorded. With `releaseGrades: auto` the score screen appears right
+  after confirming; with the teacher-release setting the marks stay
+  withheld on the phone and reach the teacher through the exported JSON/CSV.
 
 ### Why "general paper assessments", with IELTS-style as one template
 
@@ -72,11 +84,14 @@ packages/omr-schema/   shared core: micrometre layout + linter, RFC 8785
 packages/omr-render/   vector print renderer (deterministic PDFs), ArUco bit
                        matrices, QR matrices, pure-JS test rasterizer
 apps/desktop/          teacher app — Tauri 2 shell + React UI: assessments,
-                       answer keys, sheet PDF + .omrkey + Unlock QR exports,
-                       results import → class CSV (docs/BUILD-DESKTOP.md)
-apps/pwa/              student app — offline-first Vite PWA: scan → markers →
-                       homography → bubbles/digit grids → TrOCR handwriting →
-                       review-first confirm → JSON/CSV (docs/VERCEL-DEPLOY.md)
+                       answer keys, sheet PDF + Scan QR + Unlock QR + .omrkey
+                       exports, persistent results dashboard (stats, charts,
+                       CSV) (docs/BUILD-DESKTOP.md)
+apps/pwa/              student app — offline-first Vite PWA: scan-link or
+                       bundle+unlock onboarding → scan → markers → homography
+                       → bubbles/digit grids → TrOCR handwriting →
+                       review-first confirm → score screen (auto release) or
+                       withheld marks → JSON/CSV (docs/VERCEL-DEPLOY.md)
 docs/                  decision log, status, licences, standards, layout
                        contract, handwriting policy, spike report, gap
                        analysis, build/deploy guides, privacy

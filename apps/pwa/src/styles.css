@@ -246,3 +246,20 @@ a { color: inherit; }
   :root { --tabbar-h: 58px; }
   nav.tabbar button { font-size: 0.72rem; }
 }
+
+/* --- immediate score screen (releaseGrades auto) --------------------------- */
+.score-panel .score-big {
+  font-size: 2rem; font-weight: 800; margin: 0.2rem 0 0.6rem; color: var(--ink);
+}
+.score-panel .stat-chips { margin-bottom: 0.6rem; }
+.score-panel .stat.ok { background: var(--ok-bg, #e8f7ee); color: var(--ok, #0a7d43); }
+.score-panel .stat.bad { background: var(--bad-bg, #fdeceb); color: var(--bad, #b3261e); }
+.qgrid { display: flex; flex-wrap: wrap; gap: 6px; margin: 0.4rem 0 0.6rem; }
+.qchip {
+  min-width: 34px; height: 30px; padding: 0 6px; border-radius: 8px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 2px;
+  font-size: 0.8rem; font-weight: 700; border: 1px solid var(--line, #d9e2ec);
+  background: #f2f7fb; color: var(--muted, #5b6b7d);
+}
+.qchip.ok { background: #e8f7ee; border-color: #bfe6cf; color: #0a7d43; }
+.qchip.bad { background: #fdeceb; border-color: #f2c1be; color: #b3261e; }

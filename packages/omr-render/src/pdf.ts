@@ -279,3 +279,91 @@ export async function renderUnlockPagePdf(
   void BUBBLE_R_UM;
   return doc.save({ useObjectStreams: false });
 }
+
+export interface ScanQrPageMeta {
+  assessmentTitle: string;
+  templateId: number;
+  releaseGrades: "auto" | "off";
+  payloadBytes: number;
+  qrVersion: number;
+  qrModules: number;
+  pwaUrl: string;
+}
+
+/**
+ * Render the Scan QR page (learner-autonomy round, 2026-12): one
+ * self-contained URL QR — phone camera opens the student app with the
+ * encrypted answer-key bundle and unlock key pre-loaded, so students can
+ * scan and mark their own sheet. The symbol is printed large (56 mm)
+ * because the payload can reach QR v30+; ECC level L keeps module pitch
+ * readable while GCM authentication still detects any corruption.
+ */
+export async function renderScanQrPagePdf(
+  scanLink: string,
+  meta: ScanQrPageMeta,
+  fonts: RenderFonts,
+): Promise<Uint8Array> {
+  const doc = await PDFDocument.create();
+  doc.registerFontkit(fontkit);
+  const sans = await doc.embedFont(fonts.sans, { subset: false });
+  const serifBold = await doc.embedFont(fonts.serifBold, { subset: false });
+  const page = doc.addPage([um2pt(210000), um2pt(297000)]);
+  const hPt = um2pt(297000);
+  doc.setTitle(`${APP.name}: Scan QR (${meta.assessmentTitle})`);
+  doc.setAuthor(APP.creator);
+  doc.setProducer(APP.name);
+  doc.setCreator(APP.name);
+  doc.setLanguage("en");
+  doc.setCreationDate(new Date(FIXED_TIMESTAMP));
+  doc.setModificationDate(new Date(FIXED_TIMESTAMP));
+
+  page.drawText(`${APP.name}: Scan to mark your sheet`, { x: 60, y: hPt - 110, size: 20, font: serifBold, color: INK });
+  page.drawText(meta.assessmentTitle, { x: 60, y: hPt - 140, size: 13, font: sans, color: INK });
+  page.drawText(`Template ID ${meta.templateId} · Results ${meta.releaseGrades === "auto" ? "shown to students immediately" : "kept for the teacher to release"}`, {
+    x: 60,
+    y: hPt - 160,
+    size: 9,
+    font: sans,
+    color: GRAY,
+  });
+
+  // link bytes → QR (UTF-8, all-ASCII here) at ECC L for capacity
+  const linkBytes = new TextEncoder().encode(scanLink);
+  const qr = qrMatrixFor(linkBytes, "L");
+  // 76 mm symbol centred between the header and the student instructions —
+  // large payloads reach QR v31 (145 modules), so 76 mm keeps the module
+  // pitch ≥ 0.52 mm for reliable phone capture at arm's length
+  const sizeUm = 76000;
+  const rect: [number, number, number, number] = [(210000 - sizeUm) / 2, 58000, sizeUm, sizeUm];
+  drawQr(page, hPt, rect, qr.modules, qr.n);
+
+  const steps = [
+    "1. Point any phone camera at this code - it opens the iOMR marking app",
+    "   with this assessment already unlocked (no file imports needed).",
+    "2. Follow the app: photograph the filled answer sheet, check every",
+    "   reading on the review screen, then confirm to mark it.",
+    meta.releaseGrades === "auto"
+      ? "3. The score appears on the phone right after confirming, and the"
+      : "3. The marks stay with the teacher; the app records your answers",
+  ];
+  const steps2 = meta.releaseGrades === "auto"
+    ? ["   result can be exported as a file for the teacher.", ""]
+    : ["   and the teacher reviews and releases results later.", ""];
+  [...steps, ...steps2].forEach((line, i) => {
+    if (line) page.drawText(line, { x: 60, y: hPt - 430 - i * 16, size: 10, font: sans, color: INK });
+  });
+
+  const notes = [
+    `Student app: ${meta.pwaUrl}`,
+    `QR payload ${meta.payloadBytes} bytes (URL text, QR version ${meta.qrVersion} · ${meta.qrModules}x${meta.qrModules} modules, ECC L).`,
+    "Teacher note: the code embeds the marking key - print only the copies you hand out,",
+    "and keep it with the assessment papers like the Unlock QR page.",
+  ];
+  notes.forEach((line, i) => {
+    page.drawText(line, { x: 60, y: hPt - 600 - i * 14, size: 8, font: sans, color: GRAY });
+  });
+
+  page.drawText(APP.footerAttribution, { x: 96, y: um2ptY(284600, hPt), size: 6.5, font: sans, color: INK });
+  page.drawText(APP.footerNotice, { x: 96, y: um2ptY(288400, hPt), size: 6.5, font: sans, color: GRAY });
+  return doc.save({ useObjectStreams: false });
+}
