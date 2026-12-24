@@ -39,6 +39,6 @@
     ],
     "category": "Education",
     "shortDescription": "Offline paper-assessment generator",
-    "longDescription": "iOMR teacher desktop app: machine-readable OMR sheets (one-up or two-up), encrypted answer keys and Unlock QR pages, results dashboard with CSV export, and opt-in Teacher Mode receiving encrypted scans from a paired phone. Privacy-first: student marking is fully offline.",
+    "longDescription": "iOMR teacher desktop app: machine-readable OMR sheets (one-up or two-up), encrypted answer keys and Unlock QR pages, results dashboard with CSV export, and opt-in Teacher Mode receiving encrypted scans from a paired phone. Privacy-first: student marking is fully offline."
   }
 }

@@ -19,18 +19,22 @@ jobs:
         include:
           - os: ubuntu-22.04
             label: linux-x86_64 (AppImage, deb, rpm)
+            cacheKey: linux-x86_64
             args: ""
             extraTargets: ""
           - os: windows-latest
             label: windows-x86_64 (MSI, NSIS)
+            cacheKey: windows-x86_64
             args: ""
             extraTargets: ""
           - os: macos-latest
             label: macos-aarch64 (dmg)
+            cacheKey: macos-aarch64
             args: ""
             extraTargets: ""
           - os: macos-latest
             label: macos-universal (dmg for Apple silicon + Intel)
+            cacheKey: macos-universal
             args: --target universal-apple-darwin
             extraTargets: aarch64-apple-darwin x86_64-apple-darwin
     runs-on: ${{ matrix.os }}
@@ -73,7 +77,9 @@ jobs:
       - uses: swatinem/rust-cache@v2
         with:
           workspaces: apps/desktop/src-tauri
-          key: ${{ matrix.label }}
+          # comma-free: the cache service rejects commas in keys (and the
+          # display labels contain them)
+          key: ${{ matrix.cacheKey }}
 
       - name: Build and publish desktop bundles to the release
         uses: tauri-apps/tauri-action@v0
