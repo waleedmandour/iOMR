@@ -3,18 +3,25 @@
 [![CI](https://github.com/waleedmandour/iOMR/actions/workflows/ci.yml/badge.svg)](https://github.com/waleedmandour/iOMR/actions/workflows/ci.yml)
 
 **Status (v0.3):** the v0.3 scope — marks withholding, **Teacher Mode**,
-**two-up sheets** and the **formal-Modern-Standard-Arabic rewrite** — is
-implemented and delivered as FOUR stacked pull requests on protected
+**two-up sheets**, the **formal-Modern-Standard-Arabic rewrite**, the
+**one-time send-consent** and the **relay production hardening** — is
+implemented and delivered as SEVEN stacked pull requests on protected
 branches (#11 `phase0-off-mode-privacy` → #12 `phase1-teacher-mode` →
-#13 `phase2-two-up` → #14 `phase3-arabic`), each with typecheck, unit
-tests, production builds and real-Chromium e2e green. **Nothing is merged
-by the agent**; Phase 3 additionally awaits the owner's Arabic sign-off
+#13 `phase2-two-up` → #14 `phase3-arabic` → #15 `docs-readme-website` →
+#16 `release-v0.3.0-rc.1` → #17 `relay-hardening-consent`), each with
+typecheck, unit tests, production builds and real-Chromium e2e green.
+The stack is published as the `desktop-v0.3.0-rc.1` **pre-release**
+(installers + [user guide PDF](docs/iOMR-User-Guide-v0.3.pdf) on the
+release page). **Nothing is merged by the agent**; merging the stack and
+cutting the final `desktop-v0.3.0` tag require the owner's approval, and
+Phase 3 additionally awaits the Arabic sign-off
 ([docs/i18n-AR-REVIEW.md](docs/i18n-AR-REVIEW.md)). Details of what was
 tested vs what still needs real phones and printed sheets:
-[docs/V0.3-REPORT.md](docs/V0.3-REPORT.md). Earlier phases — the Phase 0
-measurement spikes, the 2026-12-20 external audit and the v0.1.0 quality
-round — are closed, CI is green and `main` is protected (the `test` check
-is required for merges).
+[docs/V0.3-REPORT.md](docs/V0.3-REPORT.md) and the owner checklist
+[docs/VALIDATION-v0.3.0.md](docs/VALIDATION-v0.3.0.md). Earlier phases —
+the Phase 0 measurement spikes, the 2026-12-20 external audit and the
+v0.1.0 quality round — are closed, CI is green and `main` is protected
+(the `test` check is required for merges).
 
 An open-source, privacy-first **offline paper-assessment and practice
 generator**: teachers print machine-readable OMR sheets, students fill
@@ -72,18 +79,38 @@ only — the teacher's desktop re-grades them with its own archived key.
 
 The desktop shows a one-time pairing QR (signed, expires in 2 minutes,
 carries the public sheet layout — never the answer key); the phone
-claims it, protects itself with a passkey or 6-digit PIN, then
+claims it, protects itself with a passkey or 6-digit PIN, shows a
+**one-time plain-language consent card** before the first send, then
 batch-scans a stack of sheets — auto-capture when sharp and steady, beep
 + vibration, running count and duplicate suppression, offline queue that
 sends later. Submissions are ENCRYPTED to the teacher's desktop key; a
 small relay (serverless functions deployed with the PWA) stores
 ciphertext only and deletes it on receipt or after 24 h. The desktop
-decrypts, grades with its archived key, flags uncertain IDs and marks,
+redelivers every unacknowledged submission until it is decrypted and
+stored (nothing is lost when the desktop is closed mid-transfer), then
+grades with its archived key, flags uncertain IDs and marks,
 lists/revokes paired devices, imports an optional class list (Student
 ID, name CSV) and keeps results in a local database with the
 written-answer crops. Teacher and student scans for the same Student ID
-are both kept, teacher scan primary. See [docs/PRIVACY.md](docs/PRIVACY.md)
-§12 and [docs/DECISIONS.md](docs/DECISIONS.md) (D-42, D-43).
+are both kept, teacher scan primary.
+
+Deployed relays are **enrolled, rate-limited and stateful** (PR #17):
+`pair-start` requires the owner-issued **enrolment code** (entered once
+in the desktop Teacher Mode settings; a server deployment without one
+refuses pairings with 503), request bodies are capped, pair-start /
+pair-claim / submit are rate-limited, CORS is restricted to the real
+Tauri origins, and on Vercel the relay keeps its state in **Upstash
+Redis** (free tier, Mumbai `ap-south-1`; the function is pinned to
+`bom1`) with native lifetimes — pairings 2 min, submissions 24 h,
+desktop tokens + device records 30 days — failing closed (503) when
+storage or credentials are missing. Local development keeps the
+in-memory store and needs no env vars. Owner setup steps + curl checks:
+[docs/VERCEL-DEPLOY.md](docs/VERCEL-DEPLOY.md); physical validation
+checklist: [docs/VALIDATION-v0.3.0.md](docs/VALIDATION-v0.3.0.md);
+student notice + consent form draft:
+[docs/STUDENT-CONSENT.md](docs/STUDENT-CONSENT.md). See
+[docs/PRIVACY.md](docs/PRIVACY.md) §12 and
+[docs/DECISIONS.md](docs/DECISIONS.md) (D-42, D-43, D-45, D-46).
 
 ### Formal Arabic (v0.3)
 
@@ -149,14 +176,23 @@ ciphertext-only relay, with no answer key and no scores on the phone.
 
 ## v0.3 verification (per PR — see [V0.3-REPORT](docs/V0.3-REPORT.md))
 
-- `pnpm -r typecheck` clean; **183 workspace unit tests** (schema 107 ·
-  render 15 · pwa 33 · desktop 28); production builds of both apps.
+- `pnpm -r typecheck` clean; **240 workspace unit tests** (schema 107 ·
+  render 15 · pwa 84 · desktop 34), including the relay storage-contract
+  suite run against BOTH adapters (memory + Upstash over a fake REST
+  pipeline) and the finding-reproduction tests from the hardening round,
+  each run red first; production builds of both apps; CI green on all
+  seven PRs including #17.
 - **Four real-Chromium e2e suites, all green:** student flow (+ OCR model
   load + reload-cache), desktop overflow, Teacher Mode end-to-end (pair →
-  encrypted scan → desktop grading → CSV → revoke, zero page errors),
-  two-up student flow (uncut page → two results).
+  consent → encrypted scan → desktop grading → CSV → revoke, zero page
+  errors), two-up student flow (uncut page → two results).
 - Two-up geometry matrix: A4 + Letter × {1, 10, 11, 20} × A–D/A–E,
   cut and uncut, against exact layout-contract values.
+- Live probes on the then-deployed relay recorded the deployment gaps
+  this stack fixes (function never picked up → SPA rewrite answered 405;
+  no CORS headers on `OPTIONS`); both are re-checkable with the curl rows
+  in [docs/VALIDATION-v0.3.0.md](docs/VALIDATION-v0.3.0.md) on the next
+  deployment.
 
 ## Repository layout
 
@@ -180,10 +216,13 @@ apps/pwa/              student app — offline-first Vite PWA: scan-link or
                        withheld marks → JSON/CSV; includes Teacher Mode
                        (gate, pairing, batch scan, offline outbox) and the
                        relay API (api/ — ciphertext-only serverless
-                       functions, docs/VERCEL-DEPLOY.md)
+                       functions: Upstash storage + enrolment gate + rate
+                       limits, root api/relay.ts wrapper,
+                       docs/VERCEL-DEPLOY.md)
 docs/                  decision log, status, licences, standards, layout
                        contract, handwriting policy, spike report, v0.3
-                       report + Arabic review, build/deploy guides, privacy
+                       report + Arabic review, validation checklist,
+                       student consent draft, build/deploy guides, privacy
 eval/                  measurement spikes (0.1-0.5), research payloads
 assets/fonts/          vendored OFL fonts (deterministic PDF bytes)
 scripts/               template + consent generators, EXIF gate, CI helpers, e2e
@@ -214,11 +253,16 @@ pnpm --filter @iomr/pwa dev:relay   # local relay on http://127.0.0.1:8787
 # then set the relay URL to http://<this-machine>:8787 in both apps
 ```
 
+The local relay uses the in-memory store and needs no environment
+variables. A **deployed** relay needs the Upstash + enrolment env vars
+listed in [docs/VERCEL-DEPLOY.md](docs/VERCEL-DEPLOY.md) — without them
+it fails closed (503) rather than silently keeping state in memory.
+
 Tests and checks:
 
 ```bash
 pnpm -r typecheck                                  # every package
-pnpm test                                          # 183 workspace unit tests
+pnpm test                                          # 240 workspace unit tests
 pnpm build                                         # production builds, both apps
 pnpm --filter @iomr/pwa test:e2e                   # student flow (real Chromium)
 pnpm --filter @iomr/pwa test:e2e:ocr               # OCR model load + cache
@@ -250,11 +294,20 @@ check to pass before a merge lands.
 
 ## Key documents
 
+- [docs/iOMR-User-Guide-v0.3.pdf](docs/iOMR-User-Guide-v0.3.pdf) — the
+  illustrated v0.3 user guide (both apps, Teacher Mode with the enrolment
+  code + consent card, relay setup and troubleshooting), also attached to
+  the [desktop-v0.3.0-rc.1 release](https://github.com/waleedmandour/iOMR/releases/tag/desktop-v0.3.0-rc.1)
 - [docs/iOMR-Teacher-Guide-v0.3.pdf](docs/iOMR-Teacher-Guide-v0.3.pdf) — one-page
   v0.3 guide: two-up sheets, Teacher Mode, marks-release and key protection
 - [docs/iOMR-Teacher-Guide.pdf](docs/iOMR-Teacher-Guide.pdf) — two-page quick
   guide for teachers (create, print, scan, mark), also attached to the
   [desktop-v0.1.0 release](https://github.com/waleedmandour/iOMR/releases/tag/desktop-v0.1.0)
+- [docs/VALIDATION-v0.3.0.md](docs/VALIDATION-v0.3.0.md) — owner validation
+  checklist: 12 automated curl checks + 8 physical test rounds with blank
+  result columns and the pass mark
+- [docs/STUDENT-CONSENT.md](docs/STUDENT-CONSENT.md) — one-page bilingual
+  student notice + consent form (DRAFT for SQU data-protection review)
 - [docs/V0.3-REPORT.md](docs/V0.3-REPORT.md) — v0.3 report: what was tested
   vs what still needs real phones and printed sheets
 - [docs/i18n-AR-REVIEW.md](docs/i18n-AR-REVIEW.md) — formal-Arabic approval
