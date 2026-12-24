@@ -2,3 +2,8 @@
 # "iomr.results.v1" (D-36), not a secret. Renamed to RESULTS_STORAGE_ID in
 # the next commit; the fingerprint suppresses the historical finding.
 aefdaaae4f3604a8996910384c672186b09c2d10:apps/desktop/src/lib/results-store.ts:generic-api-key:15
+# False positive: LS_TEACHER_KEYS (b641bc5) was the localStorage bucket NAME
+# "iomr.teacher.keys.v1" (D-41 teacher-key archive), not a secret. Renamed
+# to LS_TEACHER_STORE in the follow-up commit; the fingerprint suppresses
+# the historical finding (full-history scan).
+b641bc5bbe2303764af653ebfe8521d6fca40273:apps/desktop/src/lib/teacher-keys.ts:generic-api-key:9
