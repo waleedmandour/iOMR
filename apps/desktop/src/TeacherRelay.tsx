@@ -161,7 +161,12 @@ export default function TeacherRelay({
       });
       const body = (await res.json()) as { desktopToken?: string; error?: string };
       if (!res.ok || !body.desktopToken) {
-        onError(`pairing could not start: ${String(body.error ?? res.status)} — check the relay deployment`);
+        const code = String(body.error ?? res.status);
+        onError(
+          code === "storage-unconfigured"
+            ? "this relay has no durable storage configured, so it refuses pairing outside localhost — deploy a relay with storage (IOMR_RELAY_STORAGE, see docs/VERCEL-DEPLOY.md) or point the Relay URL at a local dev relay (http://127.0.0.1:8787). Until a relay is configured, nothing leaves your devices."
+            : `pairing could not start: ${code} — check the relay deployment`,
+        );
         return;
       }
       const s: PairingSession = { qr, desktopToken: body.desktopToken, exp };
@@ -271,6 +276,32 @@ export default function TeacherRelay({
 
   return (
     <div className="teacher-relay">
+      <details className="teacher-howto" open>
+        <summary><strong>How Teacher Mode sends work — plain language</strong></summary>
+        <ol>
+          <li>
+            <strong>Pair once.</strong> The phone photographs a one-time QR that expires in 2 minutes. It carries the
+            sheet layout — never the answer key.
+          </li>
+          <li>
+            <strong>Send encrypted.</strong> Every reading is encrypted to this machine's key before it leaves the
+            phone, and the relay stores ciphertext only — it cannot read anything.
+          </li>
+          <li>
+            <strong>Deleted on receipt.</strong> Each submission is removed from the relay the moment this desktop
+            confirms receipt (24 h at the latest even if it never connects). Nothing is kept anywhere else, and the
+            phone shows a one-time send-consent message per relay destination — scans stay on the phone until it is
+            accepted.
+          </li>
+          <li>
+            <strong>Your relay, your rules.</strong> Until a durable relay storage is configured, production relays
+            refuse to enable — point the Relay URL at a local dev relay (http://127.0.0.1:8787) or deploy a durable
+            one (docs/VERCEL-DEPLOY.md). With no relay configured nothing leaves your devices at all: by default no
+            data crosses any border. Already-printed sheets stay readable — every sheet carries a layout hash and the
+            apps never mix layouts.
+          </li>
+        </ol>
+      </details>
       <div className="row">
         <label className="field grow" style={{ maxWidth: 420 }}>
           Relay URL (deployed with the student app)

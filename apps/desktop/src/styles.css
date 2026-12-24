@@ -245,3 +245,17 @@ footer.privacy { color: var(--muted); font-size: 0.8rem; text-align: center; pad
   .section-row { grid-template-columns: 34px 1fr 90px 90px; }
   .section-range, .section-actions { grid-column: span 2; }
 }
+
+/* --- Teacher Mode plain-language how-to ------------------------------------- */
+details.teacher-howto {
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--accent, #1b7a93);
+  border-radius: 10px;
+  background: #f4f9fc;
+  padding: 0.6rem 0.9rem;
+  margin-bottom: 0.8rem;
+  font-size: 0.92rem;
+}
+details.teacher-howto summary { cursor: pointer; color: var(--ink); }
+details.teacher-howto ol { margin: 0.5rem 0 0.2rem; padding-left: 1.4rem; }
+details.teacher-howto li { margin: 0.35rem 0; }

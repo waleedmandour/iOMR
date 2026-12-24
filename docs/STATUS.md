@@ -1,7 +1,26 @@
 # STATUS
 
-Updated: 2026-12-22 (sixth owner session — IELTS-style sheet redesign,
-optional written answers, bilingual portrait PWA, v0.1.0 release)
+Updated: 2026-12-24 (seventh owner session — v0.3 docs + website refresh,
+one-time send-consent messaging, desktop-v0.3.0-rc.1 pre-release tag)
+
+## Done (seventh owner session, 2026-12-24 — v0.3 release round)
+
+- **README rewritten for v0.3** and the student PWA's public copy refreshed
+  (Teacher Mode home card, accurate privacy footer/about, bilingual
+  metadata) — PR #15, stacked on the v0.3 stack #11–#14.
+- **One-time send-consent messaging (owner request):** the phone shows a
+  brief plain-language consent card before anything is transmitted (three
+  steps, encryption, deletion on receipt, benefit framing); acceptance is
+  remembered per relay host and sending then runs automatically until the
+  queue empties; scans made before agreeing stay on the phone only, and
+  the flusher refuses to send until consent matches the current relay
+  host. The desktop Teacher Mode panel gained a plain-language how-to
+  (pair once / send encrypted / deleted on receipt / your relay your
+  rules — including the storage-unconfigured refusal, default no-data-
+  leaves-your-devices, and old-printed-sheets-stay-readable) and turns the
+  relay's 503 `storage-unconfigured` error into actionable wording.
+  Covered by the extended Teacher Mode e2e (consent shown → gated →
+  accepted → flushed); PRIVACY.md §12 documents the behaviour.
 
 ## Done (sixth owner session, 2026-12-22 — v0.1.0 quality round)
 

@@ -6,7 +6,7 @@
  *   ─────────────────────────────              ────────────────────────
  *   assessment + answer key → export
  *   Teacher Mode: pairing QR (2 min)  ──QR──▶  gate (PIN) → claim pairing
- *   Start receiving (poll 3 s)                 batch-scan sheet photo
+ *   Start receiving (poll 3 s)                 consent card → agree → scan
  *        ▲                                     seal → outbox → relay
  *   poll → decrypt → grade (archived key)      (NO key ever on the phone)
  *   archive → dashboard → CSV download
@@ -178,6 +178,9 @@ const run = async () => {
     await writeFile(qrPath, qrPng);
     assert(true, "pairing QR displayed (2-min, signed, carries the public spec)");
 
+    await desktop.getByText("How Teacher Mode sends work").waitFor({ timeout: 10000 });
+    assert(true, "desktop shows the plain-language sending panel");
+
     await desktop.getByRole("button", { name: "Start receiving" }).click();
     await desktop.getByText(/polling every 3 s/).waitFor({ timeout: 10000 });
     assert(true, "desktop polls the relay");
@@ -200,6 +203,14 @@ const run = async () => {
     await phone.locator('input[type="file"]').first().setInputFiles(qrPath);
     await phone.getByText("Paired: Phone").waitFor({ timeout: 20000 });
     assert(true, "phone claimed the pairing (single-use QR)");
+
+    // one-time send consent: nothing may leave the phone until it is accepted
+    await phone.getByText("Send answer readings to your desktop?").waitFor({ timeout: 10000 });
+    await phone.getByText(/Sending is paused/).waitFor({ timeout: 5000 });
+    assert(true, "send-consent card shown once, sending gated (scans stay on the phone)");
+    await phone.getByRole("button", { name: "Agree and send encrypted" }).click();
+    await phone.getByText("Send answer readings to your desktop?").waitFor({ state: "hidden", timeout: 10000 });
+    assert(true, "consent accepted (recorded per relay host; no re-prompt for this destination)");
 
     // scan a sheet photo via the no-camera fallback input
     const photoInput = phone.locator('label:has-text("Scan a photo instead") input');

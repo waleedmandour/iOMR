@@ -80,6 +80,15 @@ const en = {
   teacherRowUncertain: "uncertain ID - flagged",
   teacherPrivacyNote: "What is sent: encrypted readings of the sheet (bubbles, shaded digits, written-answer crops) to your paired desktop, via a relay that stores ciphertext only and deletes it when the desktop confirms receipt. No answer key is on this phone; no scores come back here.",
 
+  teacherConsentTitle: "Send answer readings to your desktop?",
+  teacherConsentStep1: "Scan the stack. Each sheet is captured when sharp and steady and is kept on this phone first.",
+  teacherConsentStep2: (host: string): string => `When you agree, each reading is encrypted to your desktop's key and sent through the relay at ${host}. No answer key is on this phone.`,
+  teacherConsentStep3: "Your desktop decrypts, grades and archives. The relay deletes each submission the moment the desktop confirms receipt, and after 24 hours at the latest even if it never connects. Nothing is kept.",
+  teacherConsentWhy: "Agree now and the marks appear on your desktop within seconds, so feedback reaches your students sooner.",
+  teacherConsentOk: "Agree and send encrypted",
+  teacherConsentDecline: "Not now",
+  teacherConsentPaused: "Sending is paused: scans are kept on this phone until you agree above. Nothing leaves this device before that.",
+
   homeTitle: "Mark your paper answer sheet",
   homeStep1: "Ask your teacher for the .omrkey answer-key file and the Unlock QR page.",
   homeStep2: "Open Unlock, import the file, then scan the QR once. This saves the marking key on this device only.",
@@ -287,6 +296,15 @@ const ar: Dict = {
   teacherRowDuplicate: "مكرر - تم التجاهل",
   teacherRowUncertain: "رقم غير مؤكد - مُعلَّم للمراجعة",
   teacherPrivacyNote: "ما يُرسَل: قراءات مشفّرة للورقة (الدوائر، الأرقام المظللة، صور الإجابات المكتوبة) إلى حاسوبك المرتبط، عبر وسيط يحتفظ بالنص المشفر فقط ويحذفه عند تأكيد الاستلام. لا يوجد مفتاح إجابات على هذا الهاتف، ولا تعود أي درجات إلى هنا.",
+
+  teacherConsentTitle: "إرسال قراءات الإجابات إلى حاسوبك؟",
+  teacherConsentStep1: "امسح رزمة الأوراق. تُلتقط كل ورقة تلقائياً عند ثبات الصورة ووضوحها، وتُحفَظ على هذا الهاتف أولاً.",
+  teacherConsentStep2: (host: string): string => `عند موافقتك، تُشفَّر كل قراءة بمفتاح حاسوبك وتُرسَل عبر الوسيط على ${host}. لا يوجد مفتاح إجابات على هذا الهاتف.`,
+  teacherConsentStep3: "يفكّ الحاسوب التشفير ويصحّح ويؤرشف. يحذف الوسيط كل إرسال فور تأكيد الحاسوب استلامه، وبعد 24 ساعة كحد أقصى حتى لو لم يتصل الحاسوب. لا يُحفظ أي شيء.",
+  teacherConsentWhy: "وافق الآن لتظهر الدرجات على حاسوبك خلال ثوانٍ، فتصل التغذية الراجعة إلى طلابك أبكر.",
+  teacherConsentOk: "أوافق على الإرسال المشفّر",
+  teacherConsentDecline: "ليس الآن",
+  teacherConsentPaused: "الإرسال متوقف: تُحفَظ عمليات المسح على هذا الهاتف حتى توافق أعلاه. لا يغادر أي شيء هذا الجهاز قبل ذلك.",
 
   homeTitle: "صحّح ورقة إجابتك الورقية",
   homeStep1: "اطلب من معلمك ملف مفتاح الإجابات (.omrkey) وصفحة رمز QR لفتح التصحيح.",

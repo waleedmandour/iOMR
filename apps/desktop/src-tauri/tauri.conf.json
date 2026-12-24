@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "iOMR Teacher",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "identifier": "app.iomr.teacher",
   "build": {
     "beforeDevCommand": "pnpm dev",
@@ -39,6 +39,6 @@
     ],
     "category": "Education",
     "shortDescription": "Offline paper-assessment generator",
-    "longDescription": "iOMR teacher desktop app: machine-readable OMR sheets, encrypted answer keys and Unlock QR pages. Privacy-first, fully offline."
+    "longDescription": "iOMR teacher desktop app: machine-readable OMR sheets (one-up or two-up), encrypted answer keys and Unlock QR pages, results dashboard with CSV export, and opt-in Teacher Mode receiving encrypted scans from a paired phone. Privacy-first: student marking is fully offline."
   }
 }
