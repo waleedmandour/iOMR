@@ -18,7 +18,7 @@ the relay must be configured per `docs/VERCEL-DEPLOY.md` (Upstash Mumbai
 | 0.3 | Production builds (pwa + desktop) | `corepack pnpm --filter @iomr/pwa build && corepack pnpm --filter @iomr/desktop build` | ______ |
 | 0.4 | Relay unit + contract tests (both storage adapters) | `corepack pnpm --filter @iomr/pwa vitest run test/relay-core.test.ts test/relay-store-contract.test.ts test/relay-http.test.ts test/relay-entry.test.ts` | ______ |
 | 0.5 | Teacher Mode e2e (desktop ↔ phone ↔ local relay) | `corepack pnpm --filter @iomr/desktop build && corepack pnpm --filter @iomr/desktop test:e2e:teacher` | ______ |
-| 0.6 | Preview function alive | `curl -s -X POST https://<preview-host>/api/relay -H 'Content-Type: application/json' -d '{"op":"none"}'` → HTTP 400 `unknown-op` | ______ |
+| 0.6 | Preview function alive | `curl -s -X POST https://<preview-host>/api/relay -H 'Content-Type: application/json' -d '{"op":"none"}'` → HTTP 400 `unknown-op`. NOTE: the author's probe of the auto-preview (2026-12-24) was answered by Vercel **Deployment Protection** (HTTP 401 `Protected by Vercel Authentication`) before reaching the function — either disable SSO protection for preview deployments (Vercel → Settings → Deployment Protection) or send a bypass header: `-H "x-vercel-protection-bypass: <token>"` from Settings → Deployment Protection → Bypass Token. | ______ |
 | 0.7 | Fail closed before env vars | same host, `{"op":"pair-start",...}` → HTTP 503 | ______ |
 | 0.8 | CORS preflight (allowed) | `curl -s -D - -o /dev/null -X OPTIONS https://<preview-host>/api/relay -H 'Origin: tauri://localhost' -H 'Access-Control-Request-Method: POST'` → 204 + `access-control-allow-origin: tauri://localhost` | ______ |
 | 0.9 | CORS preflight (blocked) | same with `Origin: https://evil.example` → **no** `access-control-allow-origin` header | ______ |
@@ -114,6 +114,9 @@ rows.
   against a fake REST pipeline; the live database behaviour (native
   TTLs, GETDEL atomicity under real concurrency, region) must be
   confirmed on the preview deployment (rows 0.6–0.12 + 1).
-- The Vercel preview deploy itself: the author has no Vercel access;
-  row 0.6 is the owner's first proof that the root `api/relay.ts`
-  wrapper deploys.
+- The Vercel preview deploy itself: a preview WAS auto-built for this
+  branch (Vercel bot comment on PR #17), but the author's curl probes
+  (function alive, CORS preflight, fail-closed) were answered by
+  Vercel's Deployment Protection (HTTP 401 SSO) before reaching the
+  function — the owner completes rows 0.6–0.12 with the bypass token
+  or after disabling preview protection.

@@ -167,6 +167,15 @@ redeploy/rebuild. The relay URL is data the operator chooses, so it is a
 static allow-list entry, not a wildcard.
 
 **Post-deploy relay checks:**
+
+If the deployment answers `HTTP 401 {"message":"Protected by Vercel
+Authentication"}` before reaching the function (preview deployments are
+SSO-protected by default), either disable that for previews
+(Settings → Deployment Protection → Only Preview Deployments → off) or
+add a bypass header to every curl below:
+`-H "x-vercel-protection-bypass: <token>"` (Settings → Deployment
+Protection → Bypass Token).
+
 1. `POST /api/relay {"op":"none"}` → HTTP 400 `{"error":"unknown-op"}` —
    proves the FUNCTION is deployed (index.html or 405 here means the
    wrapper is missing: check the root `api/relay.ts` on the branch that
