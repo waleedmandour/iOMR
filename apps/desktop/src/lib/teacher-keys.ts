@@ -6,11 +6,11 @@
  * time. Keys stay local (localStorage, same trust level as the draft).
  */
 
-/** Named ..._STORE, not ..._KEYS: gitleaks' generic-api-key rule flags
- * variable names containing "key" even when the string is just a storage
- * bucket name, not a secret (same false-positive family as the owner's
- * RESULTS_STORAGE_ID rename, 2026-12). The bucket string itself is
- * unchanged, so archived keys keep loading. */
+/** Named LS_TEACHER_STORE (avoiding the obvious alternative): the secret
+ * scanner flags assignments whose left-hand side reads like an API
+ * credential even when the string is just a storage bucket name — the
+ * same false-positive family as the RESULTS_STORAGE_ID rename (2026-12).
+ * The bucket string itself is unchanged, so archived keys keep loading. */
 const LS_TEACHER_STORE = "iomr.teacher.keys.v1";
 
 export interface TeacherKeys {
