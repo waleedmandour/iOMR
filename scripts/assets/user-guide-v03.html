@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>iOMR User Guide v0.3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+    @page {
+        size: 210mm 297mm;
+        margin: 0;
+    }
+
+    :root {
+        --c-ink: #1c2b31;
+        --c-muted: #5b6e77;
+        --c-header: #1d3d49;
+        --c-accent: #1b7a93;
+        --c-gold: #c9a227;
+        --c-bg: #f5f9fa;
+        --c-card: #eaf2f4;
+        --c-border: #d5e2e6;
+    }
+
+    html, body {
+        margin: 0;
+        padding: 0;
+        width: 210mm;
+        background: var(--c-bg);
+        color: var(--c-ink);
+        font-family: 'Inter', 'Carlito', 'Liberation Sans', 'Noto Sans Arabic', sans-serif;
+        font-size: 10pt;
+        line-height: 1.5;
+    }
+
+    @media screen {
+        html {
+            height: auto;
+            display: flex;
+            justify-content: center;
+            background: #dfe7ea;
+        }
+        body {
+            transform-origin: top center;
+            margin: 20px auto;
+            box-shadow: 0 4px 24px rgba(0,0,0,0.15);
+        }
+    }
+
+    p, td, li {
+        overflow-wrap: break-word;
+        word-break: normal;
+    }
+
+    .page {
+        width: 210mm;
+        height: 297mm;
+        display: flex;
+        flex-direction: column;
+        break-after: page;
+        page-break-after: always;
+        position: relative;
+    }
+
+    .page.last {
+        break-after: auto;
+        page-break-after: auto;
+    }
+
+    /* ===== HEADER BAND (page 1) ===== */
+    .guide-header {
+        background: linear-gradient(135deg, #16343f 0%, var(--c-header) 70%, #245061 100%);
+        color: #f0f6f8;
+        padding: 22px 60px 18px 60px;
+    }
+
+    .guide-header .eyebrow {
+        display: inline-block;
+        font-size: 8.5pt;
+        font-weight: 700;
+        letter-spacing: 3px;
+        color: var(--c-gold);
+        text-transform: uppercase;
+        border: 1px solid rgba(201, 162, 39, 0.45);
+        padding: 4px 12px;
+        border-radius: 20px;
+        margin-bottom: 12px;
+    }
+
+    .guide-header h1 {
+        font-size: 21pt;
+        font-weight: 800;
+        letter-spacing: -0.3px;
+        line-height: 1.2;
+        margin: 0 0 6px 0;
+        color: #ffffff;
+    }
+
+    .guide-header .subtitle {
+        font-size: 10.5pt;
+        font-weight: 400;
+        color: #cfe0e6;
+        line-height: 1.5;
+        margin: 0 0 14px 0;
+        max-width: 155mm;
+    }
+
+    .creator-strip {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        font-size: 9pt;
+        color: #cfe0e6;
+        max-width: 100%;
+    }
+
+    .creator-strip .creator-name {
+        color: #ffffff;
+        font-weight: 700;
+    }
+
+    .creator-strip .dot {
+        color: var(--c-gold);
+        font-weight: 700;
+    }
+
+    .creator-strip .creator-rule {
+        flex: 1 1 auto;
+        min-width: 40px;
+        height: 1px;
+        background: rgba(201, 162, 39, 0.4);
+    }
+
+    /* ===== SLIM HEADER (page 2) ===== */
+    .page2-header {
+        background: linear-gradient(135deg, #16343f 0%, var(--c-header) 70%, #245061 100%);
+        color: #f0f6f8;
+        padding: 12px 60px;
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+    }
+
+    .page2-header .pg-title {
+        font-size: 12pt;
+        font-weight: 800;
+        color: #ffffff;
+    }
+
+    .page2-header .pg-title .dot {
+        color: var(--c-gold);
+    }
+
+    .page2-header .pg-meta {
+        font-size: 8.5pt;
+        color: #cfe0e6;
+    }
+
+    /* ===== MAIN CONTENT ===== */
+    .main-content {
+        padding: 15px 60px 0 60px;
+    }
+
+    .section-head {
+        break-after: avoid;
+        break-inside: avoid;
+        page-break-after: avoid;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 11px 0 6px 0;
+    }
+
+    .section-head .num {
+        flex-shrink: 0;
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        background: var(--c-accent);
+        color: #ffffff;
+        font-size: 10.5pt;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .section-head h2 {
+        font-size: 12.5pt;
+        font-weight: 800;
+        color: var(--c-header);
+        margin: 0;
+        letter-spacing: -0.2px;
+    }
+
+    .section-head::after {
+        content: '';
+        flex: 1 1 auto;
+        height: 2px;
+        background: linear-gradient(90deg, var(--c-border), rgba(213, 226, 230, 0));
+    }
+
+    .body-text {
+        margin: 0 0 6px 0;
+        color: var(--c-ink);
+    }
+
+    .body-text strong { color: var(--c-header); }
+
+    .body-text code {
+        font-family: 'JetBrains Mono', 'DejaVu Sans Mono', monospace;
+        font-size: 9pt;
+        background: var(--c-card);
+        border: 1px solid var(--c-border);
+        border-radius: 4px;
+        padding: 0 4px;
+        color: var(--c-header);
+    }
+
+    .body-text .ar {
+        font-family: 'Noto Sans Arabic', 'DejaVu Sans', sans-serif;
+    }
+
+    /* ===== MINI FACT CARDS ===== */
+    .fact-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        max-width: 100%;
+        margin: 7px 0 0 0;
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    .fact-card {
+        flex: 1 1 0;
+        min-width: 130px;
+        max-width: 100%;
+        background: #ffffff;
+        border: 1px solid var(--c-border);
+        border-top: 3px solid var(--c-accent);
+        border-radius: 8px;
+        padding: 8px 10px;
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    .fact-card h3 {
+        font-size: 9.5pt;
+        font-weight: 800;
+        color: var(--c-header);
+        margin: 0 0 3px 0;
+    }
+
+    .fact-card p {
+        font-size: 8.5pt;
+        color: var(--c-muted);
+        line-height: 1.45;
+        margin: 0;
+    }
+
+    /* ===== WORKFLOW GRID ===== */
+    .workflow-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        max-width: 100%;
+        margin: 7px 0 0 0;
+    }
+
+    .step-card {
+        flex: 1 1 42%;
+        min-width: 250px;
+        max-width: 100%;
+        background: #ffffff;
+        border: 1px solid var(--c-border);
+        border-radius: 8px;
+        padding: 8px 10px;
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    .step-card .step-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 9.5pt;
+        font-weight: 800;
+        color: var(--c-accent);
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        margin-bottom: 4px;
+    }
+
+    .step-card .step-num {
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: var(--c-card);
+        border: 1.5px solid var(--c-accent);
+        color: var(--c-accent);
+        font-size: 9pt;
+        font-weight: 800;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        letter-spacing: 0;
+    }
+
+    .step-card p {
+        font-size: 9pt;
+        line-height: 1.5;
+        color: var(--c-muted);
+        margin: 0;
+    }
+
+    .step-card p strong { color: var(--c-ink); font-weight: 600; }
+
+    /* ===== TABLE ===== */
+    .guide-table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+        margin: 7px 0 0 0;
+        background: #ffffff;
+        border: 1px solid var(--c-border);
+        border-radius: 8px;
+        overflow: hidden;
+        break-inside: avoid;
+        page-break-inside: avoid;
+        table-layout: fixed;
+    }
+
+    .guide-table thead { display: table-header-group; }
+
+    .guide-table th {
+        background: var(--c-header);
+        color: #ffffff;
+        font-size: 9pt;
+        font-weight: 700;
+        text-align: left;
+        padding: 6px 12px;
+        letter-spacing: 0.3px;
+    }
+
+    .guide-table td {
+        font-size: 8.8pt;
+        padding: 4.5px 12px;
+        border-top: 1px solid var(--c-border);
+        color: var(--c-ink);
+        overflow-wrap: break-word;
+    }
+
+    .guide-table tr:nth-child(even) td { background: var(--c-card); }
+
+    .guide-table td.platform { font-weight: 700; color: var(--c-header); width: 34mm; }
+
+    .guide-table td code {
+        font-family: 'JetBrains Mono', 'DejaVu Sans Mono', monospace;
+        font-size: 8.2pt;
+        color: var(--c-header);
+    }
+
+    .links-line {
+        margin-top: 6px;
+        font-size: 8.5pt;
+        color: var(--c-muted);
+        background: var(--c-card);
+        border: 1px solid var(--c-border);
+        border-radius: 6px;
+        padding: 5px 11px;
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    .links-line strong { color: var(--c-header); }
+
+    /* ===== NOTE (rc.1) ===== */
+    .note-box {
+        margin: 8px 0 0 0;
+        background: #ffffff;
+        border: 1px solid var(--c-border);
+        border-left: 3px solid var(--c-gold);
+        border-radius: 6px;
+        padding: 6px 11px;
+        font-size: 8.7pt;
+        color: var(--c-muted);
+        line-height: 1.5;
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    .note-box strong { color: var(--c-header); }
+
+    /* ===== TIPS ===== */
+    .tips-list {
+        margin: 7px 0 0 0;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .tip {
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+        background: #ffffff;
+        border: 1px solid var(--c-border);
+        border-left: 3px solid var(--c-gold);
+        border-radius: 6px;
+        padding: 5px 10px;
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    .tip .tip-title {
+        flex-shrink: 0;
+        width: 34mm;
+        font-size: 8.8pt;
+        font-weight: 800;
+        color: var(--c-header);
+        line-height: 1.4;
+    }
+
+    .tip .tip-body {
+        font-size: 8.8pt;
+        color: var(--c-muted);
+        line-height: 1.45;
+    }
+
+    /* ===== CONTINUED LINE (page 1 bottom) ===== */
+    .continued {
+        margin-top: auto;
+        padding: 0 60px 8px 60px;
+        display: flex;
+        justify-content: flex-end;
+        font-size: 8.5pt;
+        color: var(--c-muted);
+    }
+
+    .continued .cont-rule {
+        flex: 1 1 auto;
+        height: 1px;
+        background: var(--c-border);
+        margin: 8px 12px 0 0;
+    }
+
+    /* ===== FOOTER ===== */
+    .guide-footer {
+        margin-top: auto;
+        background: linear-gradient(135deg, #16343f 0%, var(--c-header) 70%, #245061 100%);
+        color: #cfe0e6;
+        padding: 14px 60px 16px 60px;
+    }
+
+    .guide-footer .footer-lines {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 18px;
+        font-size: 8.5pt;
+        max-width: 100%;
+    }
+
+    .guide-footer .footer-lines span { white-space: nowrap; }
+
+    .guide-footer .footer-lines strong { color: #ffffff; }
+
+    .guide-footer .signature {
+        margin-top: 8px;
+        padding-top: 8px;
+        border-top: 1px solid rgba(201, 162, 39, 0.4);
+        font-size: 9.5pt;
+        font-style: italic;
+        color: var(--c-gold);
+        font-weight: 500;
+        letter-spacing: 0.3px;
+    }
+</style>
+</head>
+<body>
+
+<!-- ================= PAGE 1 ================= -->
+<div class="page">
+
+    <div class="guide-header">
+        <div class="eyebrow">User Guide</div>
+        <h1>iOMR: The Smart OMR Assessment Suite</h1>
+        <p class="subtitle">Machine-readable OMR sheets, encrypted answer keys and fully on-device marking &mdash; now with <strong style="color:#f0f6f8;">Teacher Mode</strong>: scan a whole class with one phone. Bilingual English / <span class="ar" lang="ar" dir="rtl">العربية</span>, two-up sheets, review-first marking.</p>
+        <div class="creator-strip">
+            <span>Created by <span class="creator-name">Dr. Waleed Mandour</span></span>
+            <span class="dot">&bull;</span>
+            <span>2026</span>
+            <span class="dot">&bull;</span>
+            <span>Version v0.3.0</span>
+            <span class="dot">&bull;</span>
+            <span>Free &amp; Open Source (MIT)</span>
+            <span class="creator-rule"></span>
+        </div>
+    </div>
+
+    <div class="main-content">
+
+        <!-- 1. WELCOME -->
+        <div class="section-head">
+            <div class="num">1</div>
+            <h2>Welcome to iOMR v0.3</h2>
+        </div>
+        <p class="body-text">
+            iOMR is a free, open-source assessment suite built around one promise: paper assessments in,
+            marked results out, entirely on your devices. You design a quiz or exam in the teacher desktop
+            app, print machine-readable OMR sheets on A4 or US Letter, and photocopy them freely for the
+            class. Students scan their sheets with the offline student app on any phone, or &mdash; new in
+            v0.3 &mdash; you scan the whole stack yourself with <strong>Teacher Mode</strong> and one paired
+            phone. The entire interface speaks English and formal Modern Standard Arabic
+            (<span class="ar" lang="ar" dir="rtl">العربية الفصحى</span>).
+        </p>
+        <div class="fact-row">
+            <div class="fact-card">
+                <h3>Zero network</h3>
+                <p>Printing, scanning and marking all work with the internet switched off.</p>
+            </div>
+            <div class="fact-card">
+                <h3>On-device grading</h3>
+                <p>Bubbles, shaded digit grids and handwriting are read on the device itself.</p>
+            </div>
+            <div class="fact-card">
+                <h3>Review-first</h3>
+                <p>Every uncertain reading waits for human confirmation before it counts.</p>
+            </div>
+            <div class="fact-card">
+                <h3>Ciphertext-only relay</h3>
+                <p>Teacher Mode sends encrypted readings; the relay can never read them.</p>
+            </div>
+        </div>
+
+        <!-- 2. GETTING THE APPS -->
+        <div class="section-head">
+            <div class="num">2</div>
+            <h2>Getting the apps</h2>
+        </div>
+        <table class="guide-table">
+            <thead>
+                <tr><th style="width:34mm;">Platform</th><th>What you get</th></tr>
+            </thead>
+            <tbody>
+                <tr><td class="platform">Windows</td><td>Setup installer (.exe) and MSI package (.msi), x86_64</td></tr>
+                <tr><td class="platform">macOS</td><td>Universal .dmg that runs on Apple Silicon and Intel Macs</td></tr>
+                <tr><td class="platform">Linux</td><td>.deb package, .AppImage and .rpm package, x86_64</td></tr>
+                <tr><td class="platform">Students</td><td>Any modern phone browser at iomr.vercel.app: an offline-first PWA, nothing to install</td></tr>
+            </tbody>
+        </table>
+        <div class="links-line">
+            <strong>Desktop installers:</strong> github.com/waleedmandour/iOMR/releases &nbsp;&bull;&nbsp;
+            <strong>Project page:</strong> waleedmandour.org/projects/iomr &nbsp;&bull;&nbsp;
+            <strong>Student PWA:</strong> iomr.vercel.app
+        </div>
+
+        <!-- 3. CREATE AND PRINT -->
+        <div class="section-head">
+            <div class="num">3</div>
+            <h2>The teacher desktop app: create and print</h2>
+        </div>
+        <div class="workflow-grid">
+            <div class="step-card">
+                <div class="step-label"><span class="step-num">1</span> Plan</div>
+                <p>Name the assessment, choose <strong>A4 or US Letter</strong>, set <strong>1&ndash;40
+                multiple-choice questions</strong> with A&ndash;D or A&ndash;E options and up to 4
+                written-answer boxes. Split long exams into <strong>named test sections</strong>
+                (Reading, Listening&hellip;) &mdash; at most 6 parts, and the app warns when a plan will
+                not fit.</p>
+            </div>
+            <div class="step-card">
+                <div class="step-label"><span class="step-num">2</span> Print</div>
+                <p>Export the sheet PDF, the <strong>encrypted answer-key bundle</strong> (.omrkey), the
+                Unlock QR page and the Scan QR page. Print at <strong>100 % scale</strong> (never
+                fit-to-page) and photocopy freely &mdash; the corner markers survive the copier.</p>
+            </div>
+            <div class="step-card">
+                <div class="step-label"><span class="step-num">3</span> Two-up sheets (new)</div>
+                <p>For &le; 20 questions choose <strong>2 sheets per page</strong>: two complete
+                half-page sheets with a dashed cut line. An uncut page scans as two sheets; a cut half
+                scans on its own. Full-page sheets keep working unchanged.</p>
+            </div>
+            <div class="step-card">
+                <div class="step-label"><span class="step-num">4</span> Release grades</div>
+                <p><strong>Off</strong> (default) hides every verdict from students &mdash; their exports
+                carry readings only, which the desktop re-grades with your archived key.
+                <strong>Auto</strong> shows each student their score right after they confirm the review
+                screen.</p>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="continued">
+        <div class="cont-rule"></div>
+        <span>continued on page 2 &rarr; Teacher Mode, privacy and relay setup</span>
+    </div>
+
+</div>
+
+<!-- ================= PAGE 2 ================= -->
+<div class="page">
+
+    <div class="page2-header">
+        <div class="pg-title">iOMR User Guide <span class="dot">&bull;</span> v0.3</div>
+        <div class="pg-meta">Page 2 of 3 &mdash; Teacher Mode, privacy and data lifetimes</div>
+    </div>
+
+    <div class="main-content">
+
+        <!-- 4. STUDENTS -->
+        <div class="section-head">
+            <div class="num">4</div>
+            <h2>Students: scan, review, confirm</h2>
+        </div>
+        <p class="body-text">
+            After the test, students open <strong>iomr.vercel.app</strong> (works offline after the first
+            load), unlock marking with the Scan QR page or the .omrkey file, and photograph their filled
+            sheet. The app finds the corner markers, rectifies the page and grades bubbles and digit
+            grids deterministically; handwritten answers are read <strong>literally, without spell
+            correction</strong>. Every reading is confirmed in a review-first screen before it is
+            recorded, and sheets are filled with an <strong>HB pencil only</strong> &mdash; faint or
+            partly erased marks are flagged, never guessed.
+        </p>
+
+        <!-- 5. TEACHER MODE -->
+        <div class="section-head">
+            <div class="num">5</div>
+            <h2>Teacher Mode: scan a whole class with one phone</h2>
+        </div>
+        <div class="workflow-grid">
+            <div class="step-card">
+                <div class="step-label"><span class="step-num">1</span> Prepare &amp; enrol</div>
+                <p>Desktop &rarr; Results &amp; dashboard &rarr; Teacher Mode: set the relay URL, enter the
+                <strong>owner-issued enrolment code</strong> once (it is stored securely on the desktop),
+                then generate the <strong>new pairing QR</strong> (signed, single-use, expires in 2
+                minutes) and press <strong>Start receiving</strong>.</p>
+            </div>
+            <div class="step-card">
+                <div class="step-label"><span class="step-num">2</span> Pair the phone</div>
+                <p>Open the Teacher Mode tab on your phone, protect it with a <strong>passkey</strong>
+                (fingerprint/face) or a <strong>6-digit PIN</strong>, then photograph the pairing QR once.
+                The QR carries the public sheet layout &mdash; never the answer key.</p>
+            </div>
+            <div class="step-card">
+                <div class="step-label"><span class="step-num">3</span> Consent, once</div>
+                <p>Before the first send the phone shows a <strong>plain-language consent card</strong>:
+                what is collected, how it is encrypted, that it is deleted on receipt. Accept once per
+                relay; sending is blocked until you do.</p>
+            </div>
+            <div class="step-card">
+                <div class="step-label"><span class="step-num">4</span> Scan the stack</div>
+                <p>Capture is automatic when the sheet is sharp and steady &mdash; beep + vibration,
+                running count, last Student ID. The same Student ID is never captured twice; offline
+                captures queue on the phone and send when you reconnect.</p>
+            </div>
+            <div class="step-card">
+                <div class="step-label"><span class="step-num">5</span> Receive</div>
+                <p>Submissions are encrypted to your desktop key. The desktop acknowledges only what it
+                has decrypted and stored, so an interrupted transfer is <strong>redelivered, never
+                lost</strong>; it grades with the archived key, flags uncertain IDs and marks, and keeps
+                written-answer crops for review.</p>
+            </div>
+            <div class="step-card">
+                <div class="step-label"><span class="step-num">6</span> Review &amp; revoke</div>
+                <p>Import an optional class-list CSV (Student ID, name) to see names beside scanned IDs.
+                Teacher and student scans for the same ID are both kept &mdash; yours is primary. Export
+                Excel-safe CSVs and <strong>revoke any paired phone</strong> at any time.</p>
+            </div>
+        </div>
+
+        <!-- 6. PRIVACY -->
+        <div class="section-head">
+            <div class="num">6</div>
+            <h2>Privacy and data lifetimes</h2>
+        </div>
+        <table class="guide-table">
+            <thead>
+                <tr><th style="width:36mm;">Where it lives</th><th>What it holds</th><th style="width:44mm;">How long it stays</th></tr>
+            </thead>
+            <tbody>
+                <tr><td class="platform">Your phone</td><td>Encrypted readings, passkey/PIN-protected &mdash; never an answer key</td><td>Until sent; offline queue flushes automatically</td></tr>
+                <tr><td class="platform">The relay</td><td>Ciphertext only &mdash; unreadable without your desktop key</td><td>Deleted on receipt, or after 24 h</td></tr>
+                <tr><td class="platform">Your desktop</td><td>Results, statistics, written-answer crops</td><td>Local database; you delete it</td></tr>
+                <tr><td class="platform">Pairing QR</td><td>One-time claim + public sheet layout</td><td>2 minutes, single use</td></tr>
+                <tr><td class="platform">Device record</td><td>Desktop token, indexed by hash</td><td>30 days, then auto-expired</td></tr>
+            </tbody>
+        </table>
+        <div class="links-line">
+            The deployed relay also <strong>rate-limits</strong> pair-start (10) / pair-claim (20) /
+            submit (120) per 10 minutes and caps request bodies at 2 MB; a wrong or missing
+            configuration <strong>fails closed</strong> (HTTP 503) instead of silently falling back.
+        </div>
+
+    </div>
+
+    <div class="continued">
+        <div class="cont-rule"></div>
+        <span>continued on page 3 &rarr; relay setup, tips and links</span>
+    </div>
+
+</div>
+
+<!-- ================= PAGE 3 ================= -->
+<div class="page last">
+
+    <div class="page2-header">
+        <div class="pg-title">iOMR User Guide <span class="dot">&bull;</span> v0.3</div>
+        <div class="pg-meta">Page 3 of 3 &mdash; relay setup, tips and where to learn more</div>
+    </div>
+
+    <div class="main-content">
+
+        <!-- 7. RELAY SETUP -->
+        <div class="section-head">
+            <div class="num">7</div>
+            <h2>One-time relay setup (owner)</h2>
+        </div>
+        <p class="body-text">
+            Deploying the relay with the PWA costs nothing: create a <strong>free Upstash Redis</strong>
+            database in <strong>Mumbai (ap-south-1)</strong>, then set four environment variables on
+            Vercel (Production + Preview) and redeploy. The relay function is pinned to
+            <code>bom1</code> so it stays in-region with the database.
+        </p>
+        <table class="guide-table">
+            <thead>
+                <tr><th style="width:56mm;">Environment variable</th><th>Value</th></tr>
+            </thead>
+            <tbody>
+                <tr><td class="platform"><code>IOMR_RELAY_STORAGE</code></td><td><code>upstash</code></td></tr>
+                <tr><td class="platform"><code>UPSTASH_REDIS_REST_URL</code></td><td>from the Upstash console</td></tr>
+                <tr><td class="platform"><code>UPSTASH_REDIS_REST_TOKEN</code></td><td>from the Upstash console (secret &mdash; never commit it)</td></tr>
+                <tr><td class="platform"><code>IOMR_RELAY_ENROLMENT_CODE</code></td><td>a long random string you choose (e.g. <code>openssl rand -base64 24</code>)</td></tr>
+            </tbody>
+        </table>
+        <div class="links-line">
+            <strong>Full steps:</strong> docs/VERCEL-DEPLOY.md &nbsp;&bull;&nbsp;
+            <strong>Curl checks:</strong> docs/VALIDATION-v0.3.0.md (rows 0.6&ndash;0.12)
+        </div>
+        <div class="note-box">
+            <strong>About the rc.1 pre-release:</strong> the installers on the
+            <em>desktop-v0.3.0-rc.1</em> release page already include Teacher Mode, the one-time consent
+            card, two-up sheets and the formal-Arabic interface. The enrolment code, the Upstash-backed
+            relay storage and the redelivery fixes described in sections 5&ndash;7 land with the final
+            v0.3.0 release &mdash; use a desktop build from that release (or a CI build of PR #17) to pair
+            against a hardened relay.
+        </div>
+
+        <!-- 8. TIPS -->
+        <div class="section-head">
+            <div class="num">8</div>
+            <h2>Tips and troubleshooting</h2>
+        </div>
+        <div class="tips-list">
+            <div class="tip">
+                <div class="tip-title">Reprint two-up sheets</div>
+                <div class="tip-body">Two-up is layout v7; the scanner checks the layout hash and never mixes layouts. Reprint any sheets made with an older version.</div>
+            </div>
+            <div class="tip">
+                <div class="tip-title">Enrolment errors</div>
+                <div class="tip-body"><em>enrolment-required</em>: the code entered on the desktop does not match. <em>enrolment-unconfigured</em>: the owner has not set IOMR_RELAY_ENROLMENT_CODE on the deployment yet.</div>
+            </div>
+            <div class="tip">
+                <div class="tip-title">Desktop closed mid-transfer</div>
+                <div class="tip-body">Reopen it and keep receiving: every submission that was not decrypted and stored is delivered again on the next poll.</div>
+            </div>
+            <div class="tip">
+                <div class="tip-title">Before a real run</div>
+                <div class="tip-body">Work through docs/VALIDATION-v0.3.0.md: installed app per OS, iPhone + Android on Wi-Fi and data, 30 sheets, offline reconnect, revocation, faint HB, two-up cut and uncut.</div>
+            </div>
+            <div class="tip">
+                <div class="tip-title">Bilingual interface</div>
+                <div class="tip-body">Switch the whole app to formal Arabic (<span class="ar" lang="ar" dir="rtl">العربية الفصحى</span>): relay = <span class="ar" lang="ar" dir="rtl">خادم الترحيل</span>, scanning = <span class="ar" lang="ar" dir="rtl">المسح الضوئي</span>.</div>
+            </div>
+        </div>
+
+        <div class="links-line">
+            <strong>Learn more:</strong> docs/PRIVACY.md (&sect;12 Teacher Mode) &nbsp;&bull;&nbsp;
+            docs/STUDENT-CONSENT.md (student notice + consent draft) &nbsp;&bull;&nbsp;
+            docs/GLOSSARY.md &nbsp;&bull;&nbsp; docs/VALIDATION-v0.3.0.md
+        </div>
+
+    </div>
+
+    <div class="guide-footer">
+        <div class="footer-lines">
+            <span>Created by <strong>Dr. Waleed Mandour</strong></span>
+            <span><strong>waleedmandour.org</strong></span>
+            <span><strong>github.com/waleedmandour/iOMR</strong></span>
+            <span>Student PWA: <strong>iomr.vercel.app</strong></span>
+        </div>
+        <div class="signature">Built with love for teachers and students worldwide</div>
+    </div>
+
+</div>
+
+</body>
+</html>
