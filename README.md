@@ -189,4 +189,4 @@ base-model provenance note).
 
 ---
 
-*Built with love for teachers and students worldwide*
+*Built with ❤️ for teachers and students worldwide*
