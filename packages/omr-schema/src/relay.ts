@@ -168,6 +168,9 @@ export const teacherScanSchema = z.object({
     }),
   ),
   deviceName: z.string().max(80).default(""),
+  /** which reader graded this scan (rc.2 accuracy work: the reader version
+   *  is stored in every scan result). Optional — absent in rc.1 scans. */
+  reader: z.enum(["v1", "v2"]).optional(),
 });
 export type TeacherScan = z.infer<typeof teacherScanSchema>;
 

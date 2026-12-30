@@ -520,6 +520,20 @@ function ScanPage({
       const first = result.sheets[0];
       setQuality({ pxPerMm: first.pxPerMm, handwritingGate: first.handwritingGate });
 
+      // ONE quality gate in both modes (plan change 3): resolution, blur
+      // and glare — the student screen REJECTS instead of only warning
+      // (pilot finding 6: the worker ignored BUBBLE_GATE_PXMM).
+      if (!first.quality.ok) {
+        setBusy(false);
+        setStage("");
+        const why: string[] = [];
+        if (!first.quality.bubbleGate) why.push(t.qualityLowRes(BUBBLE_GATE_PXMM));
+        if (!first.quality.blurGate) why.push(t.qualityBlur);
+        if (!first.quality.glareGate) why.push(t.qualityGlare);
+        onError(t.qualityReject(why.join(" · ")));
+        return;
+      }
+
       // one draft per printed sheet on the photo (two-up pages yield two)
       scanDraftQueue.current = [];
       let lastDraft: DraftState | null = null;
@@ -528,6 +542,7 @@ function ScanPage({
           manifest,
           pxPerMm: sheet.pxPerMm,
           handwritingGate: sheet.handwritingGate,
+          reader: sheet.reader,
           questions: sheet.questions,
           idDigits: sheet.idDigits,
           sectionDigits: sheet.sectionDigits,

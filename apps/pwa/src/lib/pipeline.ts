@@ -16,10 +16,13 @@ import {
   gradeBubbles,
   decideQuestion,
   decideDigit,
+  decideSheetV2,
   type Pt,
   type QuestionOutcome,
   type DigitOutcome,
   type BubbleWindow,
+  type BubbleWindowV2,
+  type DecidedSheetV2,
 } from "@iomr/schema";
 import type { SheetManifest } from "@iomr/schema";
 
@@ -426,15 +429,83 @@ export function sampleWindow(
   return { inner, annulus };
 }
 
+/**
+ * Sample one bubble for reader v2: the full 1.6 r window rectified into a
+ * dense grayscale patch (plan §1: "sample the whole inner disc densely —
+ * the current 33 points make fill coarse") plus the same annulus samples
+ * v1 uses for the paper estimate.
+ *
+ * The patch spans 3.2 r in page mm at native capture resolution (clamped
+ * to 18–64 px so extreme resolutions cannot explode or collapse it). The
+ * bubble radius in PATCH pixels is therefore always side / 3.2, which
+ * keeps every fraction-based metric resolution-independent.
+ */
+export function sampleWindowV2(
+  img: GrayView,
+  H: Float64Array,
+  cxUm: number,
+  cyUm: number,
+  rUm: number,
+): BubbleWindowV2 {
+  const cx = cxUm / 1000;
+  const cy = cyUm / 1000;
+  const r = rUm / 1000;
+  // capture px/mm near this bubble, from the homography itself
+  const p0 = applyH(H, cx, cy);
+  const px = applyH(H, cx + 1, cy);
+  const py = applyH(H, cx, cy + 1);
+  const pxmm = (Math.hypot(px.x - p0.x, px.y - p0.y) + Math.hypot(py.x - p0.x, py.y - p0.y)) / 2;
+  const rPxImg = Math.max(1, r * pxmm);
+  const side = Math.min(64, Math.max(18, Math.round(3.2 * rPxImg)));
+  const patch = new Float32Array(side * side);
+  const half = 1.6 * r;
+  const step = (2 * half) / side;
+  for (let j = 0; j < side; j++) {
+    const yMm = cy - half + (j + 0.5) * step;
+    for (let i = 0; i < side; i++) {
+      const p = applyH(H, cx - half + (i + 0.5) * step, yMm);
+      patch[j * side + i] = bilinear(img, p.x, p.y);
+    }
+  }
+  const annulus: number[] = [];
+  for (const rr of [1.15, 1.55]) {
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2 + rr;
+      const p = applyH(H, cx + Math.cos(a) * r * rr, cy + Math.sin(a) * r * rr);
+      annulus.push(bilinear(img, p.x, p.y));
+    }
+  }
+  return { patch: { w: side, h: side, data: patch, rPx: side / 3.2 }, annulus };
+}
+
 export interface GradedSheet {
   questions: QuestionOutcome[];
   idDigits: Array<DigitOutcome>;
   sectionDigits: Array<DigitOutcome>;
 }
 
-/** Grade all bubbles of a manifest on the sampled image. `yRange` limits
- * the bubbles to one printed sheet (two-up pages carry two). */
-export function gradeSheet(manifest: SheetManifest, img: GrayView, H: Float64Array, yRange?: [number, number]): GradedSheet {
+/** Which reader graded a sheet. v1 = rc.1 behaviour (threshold on the
+ *  0.6×paper ink fraction); v2 = continuous darkness + per-sheet empty
+ *  baseline (rc.2 accuracy work). Both stay selectable so every image can
+ *  be graded by either and the version is stored in every scan result. */
+export type ReaderVersion = "v1" | "v2";
+
+/**
+ * Reader the app uses unless a request pins one explicitly. v1 until the
+ * rc.2 release flips the default with the owner's written approval
+ * (ground rule: no production-setting changes without approval); the
+ * benchmark and tests pass reader: "v2" explicitly.
+ */
+export const DEFAULT_READER: ReaderVersion = "v1";
+
+/**
+ * Grade all bubbles of a manifest on the sampled image. `yRange` limits
+ * the bubbles to one printed sheet (two-up pages carry two). `reader`
+ * selects the measurement/decision stack (default v1 until the rc.2
+ * release flips the app default with the owner's approval).
+ */
+export function gradeSheet(manifest: SheetManifest, img: GrayView, H: Float64Array, yRange?: [number, number], reader: ReaderVersion = "v1"): GradedSheet {
+  if (reader === "v2") return toGraded(gradeSheetV2Detailed(manifest, img, H, yRange));
   const inRange = (cy: number): boolean =>
     !yRange || (cy >= yRange[0] && cy < yRange[1]);
   const questionBubbles = manifest.bubbles.filter(
@@ -465,6 +536,189 @@ export function gradeSheet(manifest: SheetManifest, img: GrayView, H: Float64Arr
     sectionDigits.push(decideDigit(col, gradeBubbles(windows)));
   }
   return { questions, idDigits, sectionDigits };
+}
+
+/** Reader v2 (grader-v2.ts): dense measurement → per-sheet baseline →
+ *  per-row decisions. `decideSheetV2` needs every row of the sheet at
+ *  once, so sampling happens row-first here. */
+export function gradeSheetV2Detailed(
+  manifest: SheetManifest,
+  img: GrayView,
+  H: Float64Array,
+  yRange?: [number, number],
+): DecidedSheetV2 {
+  const inRange = (cy: number): boolean =>
+    !yRange || (cy >= yRange[0] && cy < yRange[1]);
+  const questionBubbles = manifest.bubbles.filter(
+    (b): b is Extract<(typeof manifest.bubbles)[number], { kind: "question" }> => b.kind === "question" && inRange(b.cy),
+  );
+  const qnums = [...new Set(questionBubbles.map((b) => b.q))].sort((a, b) => a - b);
+  const questions = qnums.map((q) => {
+    const row = questionBubbles.filter((b) => b.q === q);
+    return { q, windows: row.map((b) => sampleWindowV2(img, H, b.cx, b.cy, b.r)) };
+  });
+
+  const digitBubbles = manifest.bubbles.filter(
+    (b): b is Extract<(typeof manifest.bubbles)[number], { kind: "digit" }> => b.kind === "digit" && inRange(b.cy),
+  );
+  const gridRows = (grid: "id" | "section", cols: number): Array<{ windows: BubbleWindowV2[] }> => {
+    const out: Array<{ windows: BubbleWindowV2[] }> = [];
+    for (let col = 0; col < cols; col++) {
+      // digit value order is the printed row order (0..9 top to bottom)
+      const row = digitBubbles.filter((b) => b.grid === grid && b.col === col).sort((a, b) => a.value - b.value);
+      out.push({ windows: row.map((b) => sampleWindowV2(img, H, b.cx, b.cy, b.r)) });
+    }
+    return out;
+  };
+  return decideSheetV2({
+    questions,
+    idCols: gridRows("id", manifest.header.studentIdGrid.cols),
+    sectionCols: gridRows("section", manifest.header.sectionGrid.cols),
+  });
+}
+
+function toGraded(d: DecidedSheetV2): GradedSheet {
+  return { questions: d.questions, idDigits: d.idDigits, sectionDigits: d.sectionDigits };
+}
+
+// ---------------------------------------------------------------------------
+// Capture-quality gate (plan change 3): ONE gate in both modes —
+// resolution, blur and glare on the answer area, computed on a
+// fixed-width rectified page so no metric depends on the capture
+// resolution. "All markers visible" is already gated by detection
+// (detectSheetGroups fails when a marker is missing). Thresholds are
+// PROVISIONAL until calibrated on real photos (HB-CALIBRATION-PROTOCOL).
+// ---------------------------------------------------------------------------
+
+/** Width of the rectified page (or two-up half) used for quality metrics. */
+export const QUALITY_PAGE_W = 1000;
+/** Blur gate: mean |Δ| neighbour difference on the stride-2 rectified page
+ *  must reach this (provisional — calibrated against blur 0–6 renders). */
+export const SHARPNESS_GATE_PAGE = 0.02;
+/** Glare gate: at most this fraction of near-saturated (≥ 0.995) samples
+ *  on the rectified answer area (provisional). */
+export const GLARE_MAX_FRAC = 0.02;
+
+export interface CaptureQuality {
+  pxPerMm: number;
+  /** mean |Δ| neighbour difference on the rectified page (blur measure). */
+  sharpness: number;
+  /** fraction of near-saturated samples on the rectified page. */
+  glareFrac: number;
+  /** px/mm ≥ BUBBLE_GATE_PXMM (the gate the scan worker used to ignore). */
+  bubbleGate: boolean;
+  blurGate: boolean;
+  glareGate: boolean;
+}
+
+/** All three sub-gates pass. */
+export function qualityOk(q: CaptureQuality): boolean {
+  return q.bubbleGate && q.blurGate && q.glareGate;
+}
+
+/**
+ * One quality gate for both modes (student scan worker and Teacher Mode
+ * both call this): resolution, blur and glare measured on a rectified
+ * page at a fixed width. `rectMm` is the printed-sheet rectangle in page
+ * mm ([x, y, w, h]) — the full page for single sheets, the half for two-up.
+ */
+export function assessCaptureQuality(
+  img: GrayView,
+  H: Float64Array,
+  rectMm: [number, number, number, number],
+  pxPerMm: number,
+): CaptureQuality {
+  const [x0, y0, wMm, hMm] = rectMm;
+  const w = QUALITY_PAGE_W;
+  const h = Math.max(32, Math.round((w * hMm) / wMm));
+  // stride-2 sampling keeps this cheap; the metric scale is then fixed
+  // (2 px steps in page space) regardless of capture resolution
+  const gw = Math.floor(w / 2);
+  const gh = Math.floor(h / 2);
+  const grid = new Float32Array(gw * gh);
+  const stepX = wMm / w;
+  const stepY = hMm / h;
+  for (let gy = 0; gy < gh; gy++) {
+    const yMm = y0 + (2 * gy + 1) * stepY;
+    for (let gx = 0; gx < gw; gx++) {
+      const p = applyH(H, x0 + (2 * gx + 1) * stepX, yMm);
+      grid[gy * gw + gx] = bilinear(img, p.x, p.y);
+    }
+  }
+  let sum = 0;
+  let n = 0;
+  let glare = 0;
+  for (let gy = 1; gy < gh - 1; gy++) {
+    for (let gx = 1; gx < gw - 1; gx++) {
+      const i = gy * gw + gx;
+      sum += Math.abs(grid[i] - grid[i - 1]) + Math.abs(grid[i] - grid[i + 1]);
+      n += 2;
+      if (grid[i] >= 0.995) glare++;
+    }
+  }
+  const sharpness = n > 0 ? sum / n : 0;
+  const glareFrac = n > 0 ? glare / (gw * gh) : 1;
+  return {
+    pxPerMm,
+    sharpness,
+    glareFrac,
+    bubbleGate: pxPerMm >= BUBBLE_GATE_PXMM,
+    blurGate: sharpness >= SHARPNESS_GATE_PAGE,
+    glareGate: glareFrac <= GLARE_MAX_FRAC,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Live-capture consensus (plan change 3): grade THREE frames of the same
+// sheet; a row only auto-confirms when all three agree.
+// ---------------------------------------------------------------------------
+
+/**
+ * Merge three graded sheets of the same page: a question auto-confirms
+ * only when all three frames read the same single answer (or all three
+ * read a confident blank); a digit column only when all three resolve the
+ * same digit. Everything else — any disagreement, any review zone — goes
+ * to REVIEW, with the frames' common answer suggested when exactly one
+ * option was ever proposed.
+ */
+export function consensusOf3(a: GradedSheet, b: GradedSheet, c: GradedSheet): GradedSheet {
+  const mergeQuestion = (q: number): QuestionOutcome => {
+    const rows = [a, b, c].map((g) => g.questions.find((x) => x.q === q)).filter((x): x is QuestionOutcome => !!x);
+    if (rows.length < 3) {
+      return { q, markedOptions: [], fills: rows[0]?.fills ?? [], zone: "REVIEW" };
+    }
+    const answers = rows.map((r) => (r.zone === "AUTO_CONFIRMED" && r.markedOptions.length === 1 ? r.markedOptions[0] : null));
+    const blanks = rows.every((r) => r.zone === "AUTO_CONFIRMED" && r.markedOptions.length === 0);
+    if (blanks) return { q, markedOptions: [], fills: rows[0].fills, zone: "AUTO_CONFIRMED" };
+    const distinct = [...new Set(answers.filter((x): x is string => x !== null))];
+    const agreed = answers.every((x) => x !== null) && distinct.length === 1;
+    return {
+      q,
+      markedOptions: agreed ? [distinct[0]] : distinct.length === 1 ? [distinct[0]] : [],
+      fills: rows[0].fills,
+      zone: agreed ? "AUTO_CONFIRMED" : "REVIEW",
+    };
+  };
+  const mergeDigits = (lists: Array<Array<DigitOutcome>>): Array<DigitOutcome> => {
+    const cols = Math.max(...lists.map((g) => g.length), 0);
+    const out: Array<DigitOutcome> = [];
+    for (let col = 0; col < cols; col++) {
+      const rows = lists.map((g) => g[col]).filter((r): r is DigitOutcome => !!r);
+      const certain = rows.length === 3 && rows.every((r) => !r.uncertain) && new Set(rows.map((r) => r.digit)).size === 1;
+      out.push({
+        col,
+        digit: certain ? rows[0].digit : null,
+        uncertain: !certain,
+        fills: rows[0]?.fills ?? [],
+      });
+    }
+    return out;
+  };
+  return {
+    questions: (a.questions.length ? a.questions.map((x) => x.q) : []).map(mergeQuestion),
+    idDigits: mergeDigits([a.idDigits, b.idDigits, c.idDigits]),
+    sectionDigits: mergeDigits([a.sectionDigits, b.sectionDigits, c.sectionDigits]),
+  };
 }
 
 /**

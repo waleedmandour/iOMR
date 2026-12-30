@@ -17,7 +17,7 @@ import {
   type SheetManifest,
   type TeacherScan,
 } from "@iomr/schema";
-import { BUBBLE_GATE_PXMM, detectSheetGroups, gradeSheet, rectifyBox, sheetGroups, toGray } from "../lib/pipeline.js";
+import { assessCaptureQuality, BUBBLE_GATE_PXMM, consensusOf3, DEFAULT_READER, detectSheetGroups, gradeSheet, qualityOk, rectifyBox, sheetGroups, toGray, type GradedSheet, type GrayView } from "../lib/pipeline.js";
 import {
   clearTeacherPairing,
   enqueueSubmission,
@@ -542,11 +542,11 @@ function BatchScan({ pairing, onUnpair }: { pairing: TeacherPairing; onUnpair: (
     }
   };
 
-  const captureCurrentFrame = async (): Promise<void> => {
+  const grabVideoFrame = (): { rgba: Uint8ClampedArray; w: number; h: number } | null => {
     const video = videoRef.current;
     const full = fullRef.current;
     const manifest = manifestRef.current;
-    if (!video || !full || !manifest) return;
+    if (!video || !full || !manifest) return null;
     const w = video.videoWidth;
     const h = video.videoHeight;
     full.width = w;
@@ -554,7 +554,16 @@ function BatchScan({ pairing, onUnpair }: { pairing: TeacherPairing; onUnpair: (
     const ctx = full.getContext("2d", { willReadFrequently: true })!;
     ctx.drawImage(video, 0, 0);
     const img = ctx.getImageData(0, 0, w, h);
-    await processFrame(img.data, w, h, manifest);
+    return { rgba: img.data, w, h };
+  };
+
+  const captureCurrentFrame = async (): Promise<void> => {
+    const frame = grabVideoFrame();
+    const manifest = manifestRef.current;
+    if (!frame || !manifest) return;
+    // live capture grades THREE frames and requires consensus (plan
+    // change 3) — disagreement means review
+    await processFrame(frame.rgba, frame.w, frame.h, manifest, true);
   };
 
   const scanPhotoFile = async (file: File): Promise<void> => {
@@ -581,25 +590,110 @@ function BatchScan({ pairing, onUnpair }: { pairing: TeacherPairing; onUnpair: (
     }
   };
 
-  const processFrame = async (rgba: Uint8ClampedArray, w: number, h: number, manifest: SheetManifest): Promise<void> => {
+  /** Grade ONE captured frame: detect → per-group quality gate (plan
+   *  change 3: the SAME gate the student scan worker applies — resolution,
+   *  blur, glare) → grade. Returns per-group reads that passed, or null
+   *  when the markers failed. */
+  const gradeFrameReads = (
+    rgba: Uint8ClampedArray,
+    w: number,
+    h: number,
+    manifest: SheetManifest,
+  ): Array<{ index: number; pxPerMm: number; gray: GrayView; H: Float64Array; graded: GradedSheet }> | null => {
     const det = detectSheetGroups(rgba, w, h, manifest);
-    if (!det.ok) {
+    if (!det.ok) return null;
+    const gray = toGray(rgba, w, h);
+    const ranges = sheetGroups(manifest);
+    const reads: Array<{ index: number; pxPerMm: number; gray: GrayView; H: Float64Array; graded: GradedSheet }> = [];
+    for (const group of det.found.groups) {
+      const quad = ranges[group.index].pageQuadMm;
+      const xs = quad.map((p) => p.x);
+      const ys = quad.map((p) => p.y);
+      const rect: [number, number, number, number] = [
+        Math.min(...xs),
+        Math.min(...ys),
+        Math.max(...xs) - Math.min(...xs),
+        Math.max(...ys) - Math.min(...ys),
+      ];
+      const quality = assessCaptureQuality(gray, group.H, rect, group.pxPerMm);
+      if (!qualityOk(quality)) {
+        const why: string[] = [];
+        if (!quality.bubbleGate) why.push(t.qualityLowRes(BUBBLE_GATE_PXMM));
+        if (!quality.blurGate) why.push(t.qualityBlur);
+        if (!quality.glareGate) why.push(t.qualityGlare);
+        setStatus(t.teacherQualityReject(why.join(" · ")));
+        trackerRef.current.reset();
+        continue;
+      }
+      reads.push({
+        index: group.index,
+        pxPerMm: group.pxPerMm,
+        gray,
+        H: group.H,
+        graded: gradeSheet(manifest, gray, group.H, ranges[group.index].yRange),
+      });
+    }
+    return reads;
+  };
+
+  /** Merge three frames' reads per sheet group: consensusOf3 on the graded
+   *  sheets, with a disagreement flag (a row REVIEW after at least one
+   *  frame auto-confirmed it). */
+  const mergeFrameReads = (
+    frames: Array<NonNullable<ReturnType<typeof gradeFrameReads>>>,
+  ): Array<{ index: number; pxPerMm: number; gray: GrayView; H: Float64Array; graded: GradedSheet; disagreed: boolean }> | null => {
+    const out: Array<{ index: number; pxPerMm: number; gray: GrayView; H: Float64Array; graded: GradedSheet; disagreed: boolean }> = [];
+    for (const read of frames[0]) {
+      const others = frames.slice(1).map((list) => list.find((x) => x.index === read.index));
+      if (others.some((o) => !o)) return null; // sheet not visible in every frame
+      const merged = consensusOf3(read.graded, others[0]!.graded, others[1]!.graded);
+      const disagreed = merged.questions.some((qm) => {
+        const zones = [read.graded, others[0]!.graded, others[1]!.graded].map((g) => g.questions.find((x) => x.q === qm.q)?.zone);
+        return qm.zone === "REVIEW" && zones.some((z) => z === "AUTO_CONFIRMED");
+      });
+      out.push({ index: read.index, pxPerMm: read.pxPerMm, gray: read.gray, H: read.H, graded: merged, disagreed });
+    }
+    return out;
+  };
+
+  const processFrame = async (rgba: Uint8ClampedArray, w: number, h: number, manifest: SheetManifest, consensus = false): Promise<void> => {
+    const first = gradeFrameReads(rgba, w, h, manifest);
+    if (first === null) {
       trackerRef.current.reset();
       setStatus(t.teacherShowAllCorners);
       return;
     }
-    const gray = toGray(rgba, w, h);
-    const ranges = sheetGroups(manifest);
+    let reads = first.map((r) => ({ index: r.index, pxPerMm: r.pxPerMm, gray: r.gray, H: r.H, graded: r.graded, disagreed: false }));
+    if (consensus) {
+      setStatus(t.teacherGradingFrames);
+      const rest: Array<NonNullable<ReturnType<typeof gradeFrameReads>>> = [];
+      for (let i = 0; i < 2; i++) {
+        await new Promise((res) => setTimeout(res, 250));
+        const frame = grabVideoFrame();
+        if (!frame) return;
+        const r = gradeFrameReads(frame.rgba, frame.w, frame.h, manifest);
+        if (r === null) {
+          trackerRef.current.reset();
+          setStatus(t.teacherShowAllCorners);
+          return;
+        }
+        rest.push(r);
+      }
+      const merged = mergeFrameReads([first, ...rest]);
+      if (merged === null) {
+        setStatus(t.teacherShowAllCorners);
+        return;
+      }
+      reads = merged;
+    }
+    if (reads.some((r) => r.disagreed)) setStatus(t.teacherFrameDisagree);
     let captured = 0;
     let lastIdText = "";
-    for (const group of det.found.groups) {
-      const range = ranges[group.index].yRange;
-      if (group.pxPerMm < BUBBLE_GATE_PXMM) {
-        setStatus(t.teacherTooFar);
-        trackerRef.current.reset();
-        continue;
-      }
-      const graded = gradeSheet(manifest, gray, group.H, range);
+    for (const read of reads) {
+      const range = sheetGroups(manifest)[read.index].yRange;
+      const graded = read.graded;
+      const gray = read.gray;
+      const H = read.H;
       const idDigits = graded.idDigits;
       const verdict = sessionRef.current.considerId(
         idDigits.map((d) => d.digit),
@@ -618,7 +712,7 @@ function BatchScan({ pairing, onUnpair }: { pairing: TeacherPairing; onUnpair: (
       const short = manifest.textBoxes
         .filter((tx) => tx.rect[1] >= range[0] && tx.rect[1] < range[1])
         .map((tx) => {
-          const crop = rectifyBox(gray, group.H, tx.rect, group.pxPerMm);
+          const crop = rectifyBox(gray, H, tx.rect, read.pxPerMm);
           const blank = crop.inkFraction <= 0.015;
           return {
             q: tx.q,
@@ -642,6 +736,7 @@ function BatchScan({ pairing, onUnpair }: { pairing: TeacherPairing; onUnpair: (
         questions: graded.questions.map((q) => ({ q: q.q, marked: q.markedOptions as Array<"A" | "B" | "C" | "D" | "E">, fills: q.fills, zone: q.zone })),
         short,
         deviceName: "Phone",
+        reader: DEFAULT_READER,
       };
       const qr = pairing.pairingQr as PairingQr;
       const devicePriv = b64ToBytes(pairing.devicePrivB64);
