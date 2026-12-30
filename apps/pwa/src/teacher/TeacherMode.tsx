@@ -630,7 +630,9 @@ function BatchScan({ pairing, onUnpair }: { pairing: TeacherPairing; onUnpair: (
         pxPerMm: group.pxPerMm,
         gray,
         H: group.H,
-        graded: gradeSheet(manifest, gray, group.H, ranges[group.index].yRange),
+        // the teacher's phone grades with the app default reader so the
+        // stored reader label is always truthful
+        graded: gradeSheet(manifest, gray, group.H, ranges[group.index].yRange, DEFAULT_READER),
       });
     }
     return reads;

@@ -491,12 +491,13 @@ export interface GradedSheet {
 export type ReaderVersion = "v1" | "v2";
 
 /**
- * Reader the app uses unless a request pins one explicitly. v1 until the
- * rc.2 release flips the default with the owner's written approval
- * (ground rule: no production-setting changes without approval); the
- * benchmark and tests pass reader: "v2" explicitly.
+ * Reader the app uses unless a request pins one explicitly. Flipped to
+ * v2 in the rc.2 release steps (owner approval, 2026-12-30) — see
+ * eval/benchmark/REPORT-v1-vs-v2.md for the acceptance evidence. The
+ * gradeSheet parameter default stays "v1" so the pure library keeps its
+ * historical behaviour for every caller that does not opt in.
  */
-export const DEFAULT_READER: ReaderVersion = "v1";
+export const DEFAULT_READER: ReaderVersion = "v2";
 
 /**
  * Grade all bubbles of a manifest on the sampled image. `yRange` limits

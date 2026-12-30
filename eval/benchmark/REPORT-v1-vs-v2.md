@@ -233,7 +233,7 @@ The gate metrics are computed on a fixed-width (1000 px) rectified page, so they
 ## Proposed rc.2 release steps (run only after the owner's written approval)
 
 1. Owner reviews this PR + report and re-runs the benchmark locally (commands above) to confirm.
-2. Flip the app default reader: `DEFAULT_READER = "v2"` in `apps/pwa/src/lib/pipeline.ts` (one line; worker and UI follow it). Before this step the PR changes nothing in production behaviour.
+2. ~~Flip the app default reader~~ **APPLIED** (owner approval received in chat, 2026-12-30): `DEFAULT_READER = "v2"` in `apps/pwa/src/lib/pipeline.ts`, with Teacher Mode now passing the default explicitly so its stored reader label stays truthful.
 3. Run the real-HB calibration round (docs/HB-CALIBRATION-PROTOCOL.md) on ≥ 3 phones; move thresholds by at most ±0.05 with the measured table attached; record in docs/DECISIONS.md (extends D-47). The `measurements-v2.json` dump + `gradeSheetV2Detailed` are the collection tools.
 4. Physical validation round: print-and-photograph matrix (light/normal/erased/smudge/glare per the protocol), both apps, EN/AR.
 5. Confirm CI green on the PR merge commit; bump to 0.3.0-rc.2; tag `desktop-v0.3.0-rc.2` (ground rule: tag only with approval).
