@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-30 · **Branch:** `reader-v2-accuracy` (stacked on `relay-hardening-consent` @ `840cdb4`)
 **Baseline freeze:** commit `2bf260d` (owner's pilot script + its output on `840cdb4`, before any reader change)
-**Reader implementation:** commits `c0c91cb` and the threshold-hardening commit recorded in the git log of this branch
+**Reader implementation:** commits `c0c91cb` (reader v2 + gates + tests) and `a8fe3e9` (threshold hardening from stress measurements + benchmark extension + this report)
 **Final benchmark run:** this report's numbers come from `eval/benchmark/results.json` / `results.csv` committed beside this file (seed 2026, 20 sheets per condition, v1 and v2 graded on the SAME images).
 
 ## How to reproduce
