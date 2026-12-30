@@ -228,7 +228,7 @@ The gate metrics are computed on a fixed-width (1000 px) rectified page, so they
 - **PDF-rendered benchmark path** (plan §5) — the benchmark still renders via the raster renderer, which draws the same outlines/labels but not the PDF printer's font pipeline. Needs a PDF rasterizer dependency; recommended follow-up.
 - **Lens distortion** — page curl was added (the plan's other geometry hypothesis); a lens-distortion model was not. No silent errors appeared under curl, so no geometry code was changed (plan §4).
 - **Real-writer handwriting eval** (plan §7) — not implemented in this PR; handwriting stays review-first unchanged. The CER / silent-spelling-correction eval command is a follow-up.
-- **Playwright e2e suites** and the Teacher Mode UI flow — the UI changes (student rejection, teacher 3-frame consensus, i18n messages) are covered by unit tests of the pure functions (`assessCaptureQuality`, `consensusOf3`, gate wiring), not by a running browser here.
+- Teacher Mode UI flow (live 3-frame consensus, quality-reject status) is covered by unit tests of the pure functions (`assessCaptureQuality`, `consensusOf3`, gate wiring) plus the shared gate, not by a running phone here. The PWA Playwright e2e suite **passes** on this branch (scan → review → results → two-up round trip, zero page errors); the OCR e2e variant needs the ~64 MB recogniser download and was not run; the desktop (Tauri) e2e needs a desktop build and was not run.
 
 ## Proposed rc.2 release steps (run only after the owner's written approval)
 
