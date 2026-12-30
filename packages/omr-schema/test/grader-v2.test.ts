@@ -13,6 +13,7 @@ import {
   classifyBubbleV2,
   decideRowV2,
   decideDigitRowV2,
+  rowEmptyRefV2,
   V2_EMPTY_MARGIN_DARK,
   V2_EMPTY_MARGIN_PEAK,
   V2_STRONG_MIN,
@@ -235,6 +236,72 @@ describe("sheet context: baseline and reference mark", () => {
       else expect(row.zone).toBe("REVIEW");
       expect(row.markedOptions.length === 0 && row.zone === "AUTO_CONFIRMED").toBe(false);
     }
+  });
+});
+
+describe("illumination gradient: row-local empty reference", () => {
+  const bright = (): MeasuredBubbleV2 => empty(); // baseline-level empty
+
+  it("empty bubbles at the dark end of a gradient stay empty (row reference)", () => {
+    // sheet baseline comes from bright rows; this row sits in shadow
+    const baseline = estimateBaselineV2([[bright(), bright(), bright(), bright()]]);
+    const darkEmpty: MeasuredBubbleV2 = { ...empty(), meanDark: 0.05, darkPeak: 0.1 };
+    const row = [darkEmpty, { ...darkEmpty, meanDark: 0.03, darkPeak: 0.07 }, { ...darkEmpty, meanDark: 0.04, darkPeak: 0.08 }, { ...darkEmpty, meanDark: 0.02, darkPeak: 0.06 }];
+    const rowRef = rowEmptyRefV2(row)!;
+    expect(classifyBubbleV2(row[0], baseline, null, rowRef)).toBe("empty"); // sheet test fails, row test passes
+    // a faint mark in the same row is still weak (never empty)
+    const faint = { ...darkEmpty, meanDark: 0.15, darkPeak: 0.14 };
+    expect(classifyBubbleV2(faint, baseline, null, rowRef)).toBe("weak");
+  });
+
+  it("a row whose minimum is a mark or erasure trace gets NO row reference", () => {
+    const baseline = estimateBaselineV2([[bright(), bright(), bright(), bright()]]);
+    // every bubble in the row is measurable — the erasure trace IS the minimum
+    const ghostRow = [
+      { ...empty(), meanDark: 0.5, darkPeak: 0.49 },
+      { ...empty(), meanDark: 0.52, darkPeak: 0.5 },
+      { ...empty(), meanDark: 0.55, darkPeak: 0.53 },
+      { ...empty(), meanDark: 0.45, darkPeak: 0.44 },
+    ];
+    const ref = rowEmptyRefV2(ghostRow)!; // the ghost is the row minimum
+    expect(ref.meanDark).toBeCloseTo(0.45, 5);
+    expect(ref.meanDark).toBeGreaterThan(baseline.dark + 0.1); // reference invalid
+    // sheet context: real marks elsewhere are dark → the trace is lighter
+    // than the sheet's reference mark → weak, and never "empty" via its
+    // own row reference
+    expect(classifyBubbleV2(ghostRow[3], baseline, 0.75, ref)).toBe("weak");
+    // a fully-marked row likewise: no bubble may become "empty" via the
+    // row reference, and the row stays REVIEW (never a confident blank)
+    const markedRow = [0.75, 0.7, 0.72, 0.74].map((d) => ({ ...empty(), meanDark: d, darkPeak: d }));
+    const ref2 = rowEmptyRefV2(markedRow)!;
+    for (const m of markedRow) expect(classifyBubbleV2(m, baseline, 0.75, ref2)).not.toBe("empty");
+    const markedDecision = decideRowV2(LETTERS, markedRow, baseline, 0.75);
+    expect(markedDecision.zone).toBe("REVIEW");
+    expect(markedDecision.markedOptions).toEqual([]); // no single darker mark
+  });
+});
+
+describe("glare: saturated paper estimates", () => {
+  const meas = (over: Partial<MeasuredBubbleV2>): MeasuredBubbleV2 => ({ fill: 0, background: 1, meanDark: 0, darkPeak: 0, regionFrac: 0, regionDark: 0, ok: true, ...over });
+
+  it("a bubble at sensor saturation with sheet paper below it → review", () => {
+    const baseline = { dark: 0.005, peak: 0.02 };
+    const glareBubble = meas({ meanDark: 0.001, darkPeak: 0.01, background: 1 }); // looks perfectly empty
+    expect(classifyBubbleV2(glareBubble, baseline, null, null, 0.9)).toBe("weak");
+  });
+
+  it("a fully saturated sheet disables the guard (no glare signature)", () => {
+    const baseline = { dark: 0.005, peak: 0.02 };
+    const bubble = meas({ meanDark: 0.001, darkPeak: 0.01, background: 1 });
+    expect(classifyBubbleV2(bubble, baseline, null, null, 1)).toBe("empty");
+    expect(classifyBubbleV2(bubble, baseline, null, null, undefined)).toBe("empty");
+  });
+
+  it("a saturated marked bubble never becomes a confident blank row", () => {
+    const baseline = { dark: 0.005, peak: 0.02 };
+    const glareRow = [meas({ background: 1 }), meas({ background: 0.9, meanDark: 0.001, darkPeak: 0.01 }), meas({ background: 0.9 }), meas({ background: 0.9 })];
+    const row = decideRowV2(LETTERS, glareRow, baseline, null, 0.9);
+    expect(row.zone).toBe("REVIEW"); // v1 scored these as blanks
   });
 });
 

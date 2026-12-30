@@ -10,32 +10,166 @@
   "frameW": 2400,
   "rot": 3,
   "tilt": 0.01,
-  "noise": 0.02
+  "noise": 0.02,
+  "grain": 0,
+  "tint": 1,
+  "glare": 0,
+  "curl": 0,
+  "jpegQ": 0
  },
  "rows": [
+  {
+   "factor": "base",
+   "value": 0,
+   "sheets": 20,
+   "detected": 20,
+   "pxPerMm": 9.71,
+   "readers": {
+    "v1": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    },
+    "v2": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    }
+   },
+   "quality": {
+    "sharpness": 0.0333,
+    "glareFrac": 0.4293
+   }
+  },
   {
    "factor": "ink",
    "value": 0.1,
    "sheets": 20,
    "detected": 20,
    "pxPerMm": 9.71,
-   "marked": {
-    "n": 732,
-    "correct": 732,
-    "review": 0,
-    "silent": 0
+   "readers": {
+    "v1": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    },
+    "v2": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    }
    },
-   "blank": {
-    "n": 68,
-    "correct": 68,
-    "review": 0,
-    "silent": 0
-   },
-   "digit": {
-    "n": 200,
-    "correct": 200,
-    "review": 0,
-    "silent": 0
+   "quality": {
+    "sharpness": 0.0335,
+    "glareFrac": 0.4293
    }
   },
   {
@@ -44,23 +178,75 @@
    "sheets": 20,
    "detected": 20,
    "pxPerMm": 9.71,
-   "marked": {
-    "n": 732,
-    "correct": 732,
-    "review": 0,
-    "silent": 0
+   "readers": {
+    "v1": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    },
+    "v2": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    }
    },
-   "blank": {
-    "n": 68,
-    "correct": 68,
-    "review": 0,
-    "silent": 0
-   },
-   "digit": {
-    "n": 200,
-    "correct": 200,
-    "review": 0,
-    "silent": 0
+   "quality": {
+    "sharpness": 0.0333,
+    "glareFrac": 0.4293
    }
   },
   {
@@ -69,23 +255,75 @@
    "sheets": 20,
    "detected": 20,
    "pxPerMm": 9.71,
-   "marked": {
-    "n": 732,
-    "correct": 732,
-    "review": 0,
-    "silent": 0
+   "readers": {
+    "v1": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    },
+    "v2": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    }
    },
-   "blank": {
-    "n": 68,
-    "correct": 68,
-    "review": 0,
-    "silent": 0
-   },
-   "digit": {
-    "n": 200,
-    "correct": 200,
-    "review": 0,
-    "silent": 0
+   "quality": {
+    "sharpness": 0.0332,
+    "glareFrac": 0.4293
    }
   },
   {
@@ -94,23 +332,75 @@
    "sheets": 20,
    "detected": 20,
    "pxPerMm": 9.71,
-   "marked": {
-    "n": 732,
-    "correct": 732,
-    "review": 0,
-    "silent": 0
+   "readers": {
+    "v1": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    },
+    "v2": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    }
    },
-   "blank": {
-    "n": 68,
-    "correct": 68,
-    "review": 0,
-    "silent": 0
-   },
-   "digit": {
-    "n": 200,
-    "correct": 200,
-    "review": 0,
-    "silent": 0
+   "quality": {
+    "sharpness": 0.0331,
+    "glareFrac": 0.4293
    }
   },
   {
@@ -119,23 +409,75 @@
    "sheets": 20,
    "detected": 20,
    "pxPerMm": 9.71,
-   "marked": {
-    "n": 732,
-    "correct": 732,
-    "review": 0,
-    "silent": 0
+   "readers": {
+    "v1": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    },
+    "v2": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    }
    },
-   "blank": {
-    "n": 68,
-    "correct": 68,
-    "review": 0,
-    "silent": 0
-   },
-   "digit": {
-    "n": 200,
-    "correct": 200,
-    "review": 0,
-    "silent": 0
+   "quality": {
+    "sharpness": 0.0331,
+    "glareFrac": 0.4293
    }
   },
   {
@@ -144,23 +486,75 @@
    "sheets": 20,
    "detected": 20,
    "pxPerMm": 9.71,
-   "marked": {
-    "n": 732,
-    "correct": 601,
-    "review": 131,
-    "silent": 0
+   "readers": {
+    "v1": {
+     "marked": {
+      "n": 732,
+      "correct": 601,
+      "review": 131,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 164,
+      "review": 36,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    },
+    "v2": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    }
    },
-   "blank": {
-    "n": 68,
-    "correct": 68,
-    "review": 0,
-    "silent": 0
-   },
-   "digit": {
-    "n": 200,
-    "correct": 164,
-    "review": 36,
-    "silent": 0
+   "quality": {
+    "sharpness": 0.0331,
+    "glareFrac": 0.4293
    }
   },
   {
@@ -169,23 +563,75 @@
    "sheets": 20,
    "detected": 20,
    "pxPerMm": 9.71,
-   "marked": {
-    "n": 732,
-    "correct": 0,
-    "review": 49,
-    "silent": 683
+   "readers": {
+    "v1": {
+     "marked": {
+      "n": 732,
+      "correct": 0,
+      "review": 49,
+      "silent": 683,
+      "silentCi": [
+       0.9156,
+       0.9514
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 0,
+      "review": 200,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    },
+    "v2": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    }
    },
-   "blank": {
-    "n": 68,
-    "correct": 68,
-    "review": 0,
-    "silent": 0
-   },
-   "digit": {
-    "n": 200,
-    "correct": 0,
-    "review": 200,
-    "silent": 0
+   "quality": {
+    "sharpness": 0.0331,
+    "glareFrac": 0.4293
    }
   },
   {
@@ -194,23 +640,152 @@
    "sheets": 20,
    "detected": 20,
    "pxPerMm": 9.71,
-   "marked": {
-    "n": 732,
-    "correct": 0,
-    "review": 0,
-    "silent": 732
+   "readers": {
+    "v1": {
+     "marked": {
+      "n": 732,
+      "correct": 0,
+      "review": 0,
+      "silent": 732,
+      "silentCi": [
+       1,
+       1
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 0,
+      "review": 200,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    },
+    "v2": {
+     "marked": {
+      "n": 732,
+      "correct": 0,
+      "review": 732,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 0,
+      "review": 200,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    }
    },
-   "blank": {
-    "n": 68,
-    "correct": 68,
-    "review": 0,
-    "silent": 0
+   "quality": {
+    "sharpness": 0.0331,
+    "glareFrac": 0.4294
+   }
+  },
+  {
+   "factor": "ink",
+   "value": 0.85,
+   "sheets": 20,
+   "detected": 20,
+   "pxPerMm": 9.71,
+   "readers": {
+    "v1": {
+     "marked": {
+      "n": 732,
+      "correct": 0,
+      "review": 0,
+      "silent": 732,
+      "silentCi": [
+       1,
+       1
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 0,
+      "review": 200,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    },
+    "v2": {
+     "marked": {
+      "n": 732,
+      "correct": 0,
+      "review": 732,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 0,
+      "review": 200,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    }
    },
-   "digit": {
-    "n": 200,
-    "correct": 0,
-    "review": 200,
-    "silent": 0
+   "quality": {
+    "sharpness": 0.0331,
+    "glareFrac": 0.4294
    }
   },
   {
@@ -219,23 +794,75 @@
    "sheets": 20,
    "detected": 20,
    "pxPerMm": 9.71,
-   "marked": {
-    "n": 732,
-    "correct": 732,
-    "review": 0,
-    "silent": 0
+   "readers": {
+    "v1": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    },
+    "v2": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    }
    },
-   "blank": {
-    "n": 68,
-    "correct": 68,
-    "review": 0,
-    "silent": 0
-   },
-   "digit": {
-    "n": 200,
-    "correct": 200,
-    "review": 0,
-    "silent": 0
+   "quality": {
+    "sharpness": 0.0333,
+    "glareFrac": 0.4293
    }
   },
   {
@@ -244,23 +871,75 @@
    "sheets": 20,
    "detected": 20,
    "pxPerMm": 9.72,
-   "marked": {
-    "n": 732,
-    "correct": 732,
-    "review": 0,
-    "silent": 0
+   "readers": {
+    "v1": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    },
+    "v2": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    }
    },
-   "blank": {
-    "n": 68,
-    "correct": 68,
-    "review": 0,
-    "silent": 0
-   },
-   "digit": {
-    "n": 200,
-    "correct": 200,
-    "review": 0,
-    "silent": 0
+   "quality": {
+    "sharpness": 0.0345,
+    "glareFrac": 0.4305
    }
   },
   {
@@ -269,23 +948,75 @@
    "sheets": 20,
    "detected": 20,
    "pxPerMm": 9.73,
-   "marked": {
-    "n": 732,
-    "correct": 732,
-    "review": 0,
-    "silent": 0
+   "readers": {
+    "v1": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    },
+    "v2": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    }
    },
-   "blank": {
-    "n": 68,
-    "correct": 68,
-    "review": 0,
-    "silent": 0
-   },
-   "digit": {
-    "n": 200,
-    "correct": 200,
-    "review": 0,
-    "silent": 0
+   "quality": {
+    "sharpness": 0.0343,
+    "glareFrac": 0.4311
    }
   },
   {
@@ -294,23 +1025,75 @@
    "sheets": 20,
    "detected": 20,
    "pxPerMm": 9.72,
-   "marked": {
-    "n": 732,
-    "correct": 732,
-    "review": 0,
-    "silent": 0
+   "readers": {
+    "v1": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    },
+    "v2": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    }
    },
-   "blank": {
-    "n": 68,
-    "correct": 68,
-    "review": 0,
-    "silent": 0
-   },
-   "digit": {
-    "n": 200,
-    "correct": 200,
-    "review": 0,
-    "silent": 0
+   "quality": {
+    "sharpness": 0.0341,
+    "glareFrac": 0.4316
    }
   },
   {
@@ -319,23 +1102,75 @@
    "sheets": 20,
    "detected": 20,
    "pxPerMm": 9.7,
-   "marked": {
-    "n": 732,
-    "correct": 350,
-    "review": 382,
-    "silent": 0
+   "readers": {
+    "v1": {
+     "marked": {
+      "n": 732,
+      "correct": 350,
+      "review": 382,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 86,
+      "review": 114,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    },
+    "v2": {
+     "marked": {
+      "n": 732,
+      "correct": 0,
+      "review": 732,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 0,
+      "review": 200,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    }
    },
-   "blank": {
-    "n": 68,
-    "correct": 68,
-    "review": 0,
-    "silent": 0
-   },
-   "digit": {
-    "n": 200,
-    "correct": 86,
-    "review": 114,
-    "silent": 0
+   "quality": {
+    "sharpness": 0.0338,
+    "glareFrac": 0.4322
    }
   },
   {
@@ -344,23 +1179,75 @@
    "sheets": 20,
    "detected": 20,
    "pxPerMm": 9.72,
-   "marked": {
-    "n": 732,
-    "correct": 0,
-    "review": 247,
-    "silent": 485
+   "readers": {
+    "v1": {
+     "marked": {
+      "n": 732,
+      "correct": 0,
+      "review": 247,
+      "silent": 485,
+      "silentCi": [
+       0.624,
+       0.7022
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 0,
+      "review": 200,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    },
+    "v2": {
+     "marked": {
+      "n": 732,
+      "correct": 0,
+      "review": 732,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 0,
+      "review": 200,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    }
    },
-   "blank": {
-    "n": 68,
-    "correct": 68,
-    "review": 0,
-    "silent": 0
-   },
-   "digit": {
-    "n": 200,
-    "correct": 0,
-    "review": 200,
-    "silent": 0
+   "quality": {
+    "sharpness": 0.0336,
+    "glareFrac": 0.4321
    }
   },
   {
@@ -369,23 +1256,75 @@
    "sheets": 20,
    "detected": 20,
    "pxPerMm": 9.72,
-   "marked": {
-    "n": 732,
-    "correct": 553,
-    "review": 179,
-    "silent": 0
+   "readers": {
+    "v1": {
+     "marked": {
+      "n": 732,
+      "correct": 553,
+      "review": 179,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 45,
+      "review": 0,
+      "silent": 23,
+      "silentCi": [
+       0.2167,
+       0.4366
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    },
+    "v2": {
+     "marked": {
+      "n": 732,
+      "correct": 553,
+      "review": 179,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 45,
+      "review": 23,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    }
    },
-   "blank": {
-    "n": 68,
-    "correct": 45,
-    "review": 0,
-    "silent": 23
-   },
-   "digit": {
-    "n": 200,
-    "correct": 200,
-    "review": 0,
-    "silent": 0
+   "quality": {
+    "sharpness": 0.0335,
+    "glareFrac": 0.4287
    }
   },
   {
@@ -394,23 +1333,75 @@
    "sheets": 20,
    "detected": 20,
    "pxPerMm": 9.72,
-   "marked": {
-    "n": 732,
-    "correct": 553,
-    "review": 179,
-    "silent": 0
+   "readers": {
+    "v1": {
+     "marked": {
+      "n": 732,
+      "correct": 553,
+      "review": 179,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 45,
+      "review": 0,
+      "silent": 23,
+      "silentCi": [
+       0.2167,
+       0.4366
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    },
+    "v2": {
+     "marked": {
+      "n": 732,
+      "correct": 553,
+      "review": 179,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 45,
+      "review": 23,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    }
    },
-   "blank": {
-    "n": 68,
-    "correct": 45,
-    "review": 0,
-    "silent": 23
-   },
-   "digit": {
-    "n": 200,
-    "correct": 200,
-    "review": 0,
-    "silent": 0
+   "quality": {
+    "sharpness": 0.0335,
+    "glareFrac": 0.4287
    }
   },
   {
@@ -419,23 +1410,75 @@
    "sheets": 20,
    "detected": 20,
    "pxPerMm": 9.72,
-   "marked": {
-    "n": 732,
-    "correct": 724,
-    "review": 8,
-    "silent": 0
+   "readers": {
+    "v1": {
+     "marked": {
+      "n": 732,
+      "correct": 724,
+      "review": 8,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 65,
+      "review": 3,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    },
+    "v2": {
+     "marked": {
+      "n": 732,
+      "correct": 553,
+      "review": 179,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 45,
+      "review": 23,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    }
    },
-   "blank": {
-    "n": 68,
-    "correct": 65,
-    "review": 3,
-    "silent": 0
-   },
-   "digit": {
-    "n": 200,
-    "correct": 200,
-    "review": 0,
-    "silent": 0
+   "quality": {
+    "sharpness": 0.0335,
+    "glareFrac": 0.4287
    }
   },
   {
@@ -444,23 +1487,75 @@
    "sheets": 20,
    "detected": 20,
    "pxPerMm": 9.72,
-   "marked": {
-    "n": 732,
-    "correct": 732,
-    "review": 0,
-    "silent": 0
+   "readers": {
+    "v1": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    },
+    "v2": {
+     "marked": {
+      "n": 732,
+      "correct": 553,
+      "review": 179,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 45,
+      "review": 23,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    }
    },
-   "blank": {
-    "n": 68,
-    "correct": 68,
-    "review": 0,
-    "silent": 0
-   },
-   "digit": {
-    "n": 200,
-    "correct": 200,
-    "review": 0,
-    "silent": 0
+   "quality": {
+    "sharpness": 0.0335,
+    "glareFrac": 0.4287
    }
   },
   {
@@ -469,23 +1564,75 @@
    "sheets": 20,
    "detected": 20,
    "pxPerMm": 9.72,
-   "marked": {
-    "n": 732,
-    "correct": 732,
-    "review": 0,
-    "silent": 0
+   "readers": {
+    "v1": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    },
+    "v2": {
+     "marked": {
+      "n": 732,
+      "correct": 553,
+      "review": 179,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 45,
+      "review": 23,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    }
    },
-   "blank": {
-    "n": 68,
-    "correct": 68,
-    "review": 0,
-    "silent": 0
-   },
-   "digit": {
-    "n": 200,
-    "correct": 200,
-    "review": 0,
-    "silent": 0
+   "quality": {
+    "sharpness": 0.0335,
+    "glareFrac": 0.4287
    }
   },
   {
@@ -494,23 +1641,75 @@
    "sheets": 20,
    "detected": 20,
    "pxPerMm": 9.71,
-   "marked": {
-    "n": 732,
-    "correct": 732,
-    "review": 0,
-    "silent": 0
+   "readers": {
+    "v1": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    },
+    "v2": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    }
    },
-   "blank": {
-    "n": 68,
-    "correct": 68,
-    "review": 0,
-    "silent": 0
-   },
-   "digit": {
-    "n": 200,
-    "correct": 200,
-    "review": 0,
-    "silent": 0
+   "quality": {
+    "sharpness": 0.0257,
+    "glareFrac": 0.4149
    }
   },
   {
@@ -519,23 +1718,75 @@
    "sheets": 20,
    "detected": 20,
    "pxPerMm": 9.71,
-   "marked": {
-    "n": 732,
-    "correct": 732,
-    "review": 0,
-    "silent": 0
+   "readers": {
+    "v1": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    },
+    "v2": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    }
    },
-   "blank": {
-    "n": 68,
-    "correct": 68,
-    "review": 0,
-    "silent": 0
-   },
-   "digit": {
-    "n": 200,
-    "correct": 200,
-    "review": 0,
-    "silent": 0
+   "quality": {
+    "sharpness": 0.0207,
+    "glareFrac": 0.4015
    }
   },
   {
@@ -544,23 +1795,75 @@
    "sheets": 20,
    "detected": 20,
    "pxPerMm": 9.71,
-   "marked": {
-    "n": 732,
-    "correct": 732,
-    "review": 0,
-    "silent": 0
+   "readers": {
+    "v1": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    },
+    "v2": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    }
    },
-   "blank": {
-    "n": 68,
-    "correct": 68,
-    "review": 0,
-    "silent": 0
-   },
-   "digit": {
-    "n": 200,
-    "correct": 200,
-    "review": 0,
-    "silent": 0
+   "quality": {
+    "sharpness": 0.018,
+    "glareFrac": 0.3881
    }
   },
   {
@@ -569,23 +1872,75 @@
    "sheets": 20,
    "detected": 20,
    "pxPerMm": 9.71,
-   "marked": {
-    "n": 732,
-    "correct": 732,
-    "review": 0,
-    "silent": 0
+   "readers": {
+    "v1": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    },
+    "v2": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    }
    },
-   "blank": {
-    "n": 68,
-    "correct": 68,
-    "review": 0,
-    "silent": 0
-   },
-   "digit": {
-    "n": 200,
-    "correct": 200,
-    "review": 0,
-    "silent": 0
+   "quality": {
+    "sharpness": 0.0353,
+    "glareFrac": 0.1736
    }
   },
   {
@@ -594,23 +1949,75 @@
    "sheets": 20,
    "detected": 20,
    "pxPerMm": 9.71,
-   "marked": {
-    "n": 732,
-    "correct": 732,
-    "review": 0,
-    "silent": 0
+   "readers": {
+    "v1": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    },
+    "v2": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    }
    },
-   "blank": {
-    "n": 68,
-    "correct": 68,
-    "review": 0,
-    "silent": 0
-   },
-   "digit": {
-    "n": 200,
-    "correct": 200,
-    "review": 0,
-    "silent": 0
+   "quality": {
+    "sharpness": 0.0335,
+    "glareFrac": 0.1712
    }
   },
   {
@@ -619,23 +2026,75 @@
    "sheets": 20,
    "detected": 20,
    "pxPerMm": 9.71,
-   "marked": {
-    "n": 732,
-    "correct": 732,
-    "review": 0,
-    "silent": 0
+   "readers": {
+    "v1": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    },
+    "v2": {
+     "marked": {
+      "n": 732,
+      "correct": 690,
+      "review": 42,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 66,
+      "review": 2,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    }
    },
-   "blank": {
-    "n": 68,
-    "correct": 68,
-    "review": 0,
-    "silent": 0
-   },
-   "digit": {
-    "n": 200,
-    "correct": 200,
-    "review": 0,
-    "silent": 0
+   "quality": {
+    "sharpness": 0.0317,
+    "glareFrac": 0.1704
    }
   },
   {
@@ -644,23 +2103,75 @@
    "sheets": 20,
    "detected": 20,
    "pxPerMm": 8.09,
-   "marked": {
-    "n": 732,
-    "correct": 732,
-    "review": 0,
-    "silent": 0
+   "readers": {
+    "v1": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    },
+    "v2": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    }
    },
-   "blank": {
-    "n": 68,
-    "correct": 68,
-    "review": 0,
-    "silent": 0
-   },
-   "digit": {
-    "n": 200,
-    "correct": 200,
-    "review": 0,
-    "silent": 0
+   "quality": {
+    "sharpness": 0.0326,
+    "glareFrac": 0.429
    }
   },
   {
@@ -669,23 +2180,75 @@
    "sheets": 20,
    "detected": 20,
    "pxPerMm": 6.48,
-   "marked": {
-    "n": 732,
-    "correct": 732,
-    "review": 0,
-    "silent": 0
+   "readers": {
+    "v1": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    },
+    "v2": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    }
    },
-   "blank": {
-    "n": 68,
-    "correct": 68,
-    "review": 0,
-    "silent": 0
-   },
-   "digit": {
-    "n": 200,
-    "correct": 200,
-    "review": 0,
-    "silent": 0
+   "quality": {
+    "sharpness": 0.032,
+    "glareFrac": 0.4279
    }
   },
   {
@@ -694,23 +2257,75 @@
    "sheets": 20,
    "detected": 20,
    "pxPerMm": 4.86,
-   "marked": {
-    "n": 732,
-    "correct": 732,
-    "review": 0,
-    "silent": 0
+   "readers": {
+    "v1": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    },
+    "v2": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    }
    },
-   "blank": {
-    "n": 68,
-    "correct": 68,
-    "review": 0,
-    "silent": 0
-   },
-   "digit": {
-    "n": 200,
-    "correct": 200,
-    "review": 0,
-    "silent": 0
+   "quality": {
+    "sharpness": 0.0279,
+    "glareFrac": 0.4182
    }
   },
   {
@@ -719,23 +2334,75 @@
    "sheets": 20,
    "detected": 20,
    "pxPerMm": 3.64,
-   "marked": {
-    "n": 732,
-    "correct": 732,
-    "review": 0,
-    "silent": 0
+   "readers": {
+    "v1": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    },
+    "v2": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    }
    },
-   "blank": {
-    "n": 68,
-    "correct": 68,
-    "review": 0,
-    "silent": 0
-   },
-   "digit": {
-    "n": 200,
-    "correct": 200,
-    "review": 0,
-    "silent": 0
+   "quality": {
+    "sharpness": 0.0266,
+    "glareFrac": 0.4155
    }
   },
   {
@@ -744,23 +2411,75 @@
    "sheets": 20,
    "detected": 20,
    "pxPerMm": 9.71,
-   "marked": {
-    "n": 732,
-    "correct": 732,
-    "review": 0,
-    "silent": 0
+   "readers": {
+    "v1": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    },
+    "v2": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    }
    },
-   "blank": {
-    "n": 68,
-    "correct": 68,
-    "review": 0,
-    "silent": 0
-   },
-   "digit": {
-    "n": 200,
-    "correct": 200,
-    "review": 0,
-    "silent": 0
+   "quality": {
+    "sharpness": 0.0334,
+    "glareFrac": 0.4293
    }
   },
   {
@@ -769,23 +2488,1461 @@
    "sheets": 20,
    "detected": 20,
    "pxPerMm": 9.71,
-   "marked": {
-    "n": 732,
-    "correct": 732,
-    "review": 0,
-    "silent": 0
+   "readers": {
+    "v1": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    },
+    "v2": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    }
    },
-   "blank": {
-    "n": 68,
-    "correct": 68,
-    "review": 0,
-    "silent": 0
+   "quality": {
+    "sharpness": 0.0336,
+    "glareFrac": 0.4296
+   }
+  },
+  {
+   "factor": "grain",
+   "value": 0.05,
+   "sheets": 20,
+   "detected": 20,
+   "pxPerMm": 9.71,
+   "readers": {
+    "v1": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    },
+    "v2": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    }
    },
-   "digit": {
-    "n": 200,
-    "correct": 200,
-    "review": 0,
-    "silent": 0
+   "quality": {
+    "sharpness": 0.033,
+    "glareFrac": 0.4383
+   }
+  },
+  {
+   "factor": "grain",
+   "value": 0.12,
+   "sheets": 20,
+   "detected": 20,
+   "pxPerMm": 9.71,
+   "readers": {
+    "v1": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    },
+    "v2": {
+     "marked": {
+      "n": 732,
+      "correct": 496,
+      "review": 236,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 32,
+      "review": 36,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 50,
+      "review": 150,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    }
+   },
+   "quality": {
+    "sharpness": 0.0327,
+    "glareFrac": 0.4529
+   }
+  },
+  {
+   "factor": "tint",
+   "value": 0.85,
+   "sheets": 20,
+   "detected": 20,
+   "pxPerMm": 9.71,
+   "readers": {
+    "v1": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    },
+    "v2": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    }
+   },
+   "quality": {
+    "sharpness": 0.0338,
+    "glareFrac": 0
+   }
+  },
+  {
+   "factor": "tint",
+   "value": 0.7,
+   "sheets": 20,
+   "detected": 20,
+   "pxPerMm": 9.71,
+   "readers": {
+    "v1": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    },
+    "v2": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    }
+   },
+   "quality": {
+    "sharpness": 0.0278,
+    "glareFrac": 0
+   }
+  },
+  {
+   "factor": "glare",
+   "value": 0.5,
+   "sheets": 20,
+   "detected": 20,
+   "pxPerMm": 9.71,
+   "readers": {
+    "v1": {
+     "marked": {
+      "n": 732,
+      "correct": 662,
+      "review": 15,
+      "silent": 55,
+      "silentCi": [
+       0.0386,
+       0.1168
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 195,
+      "review": 5,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    },
+    "v2": {
+     "marked": {
+      "n": 732,
+      "correct": 482,
+      "review": 250,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 48,
+      "review": 20,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 171,
+      "review": 29,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    }
+   },
+   "quality": {
+    "sharpness": 0.0272,
+    "glareFrac": 0.171
+   }
+  },
+  {
+   "factor": "glare",
+   "value": 0.9,
+   "sheets": 20,
+   "detected": 20,
+   "pxPerMm": 9.71,
+   "readers": {
+    "v1": {
+     "marked": {
+      "n": 732,
+      "correct": 581,
+      "review": 8,
+      "silent": 143,
+      "silentCi": [
+       0.1427,
+       0.2517
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 182,
+      "review": 18,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    },
+    "v2": {
+     "marked": {
+      "n": 732,
+      "correct": 466,
+      "review": 220,
+      "silent": 46,
+      "silentCi": [
+       0.0261,
+       0.1054
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 64,
+      "review": 4,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 165,
+      "review": 35,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    }
+   },
+   "quality": {
+    "sharpness": 0.0253,
+    "glareFrac": 0.2273
+   }
+  },
+  {
+   "factor": "curl",
+   "value": 1,
+   "sheets": 20,
+   "detected": 20,
+   "pxPerMm": 9.72,
+   "readers": {
+    "v1": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    },
+    "v2": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    }
+   },
+   "quality": {
+    "sharpness": 0.0333,
+    "glareFrac": 0.4292
+   }
+  },
+  {
+   "factor": "curl",
+   "value": 2,
+   "sheets": 20,
+   "detected": 20,
+   "pxPerMm": 9.73,
+   "readers": {
+    "v1": {
+     "marked": {
+      "n": 732,
+      "correct": 684,
+      "review": 48,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 65,
+      "review": 3,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    },
+    "v2": {
+     "marked": {
+      "n": 732,
+      "correct": 438,
+      "review": 294,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 35,
+      "review": 33,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 158,
+      "review": 42,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    }
+   },
+   "quality": {
+    "sharpness": 0.0334,
+    "glareFrac": 0.4292
+   }
+  },
+  {
+   "factor": "jpegQ",
+   "value": 60,
+   "sheets": 20,
+   "detected": 20,
+   "pxPerMm": 9.71,
+   "readers": {
+    "v1": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    },
+    "v2": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    }
+   },
+   "quality": {
+    "sharpness": 0.0297,
+    "glareFrac": 0.2072
+   }
+  },
+  {
+   "factor": "jpegQ",
+   "value": 30,
+   "sheets": 20,
+   "detected": 20,
+   "pxPerMm": 9.71,
+   "readers": {
+    "v1": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    },
+    "v2": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    }
+   },
+   "quality": {
+    "sharpness": 0.0263,
+    "glareFrac": 0.015
+   }
+  },
+  {
+   "factor": "combo",
+   "value": "ink0.5+cover0.6",
+   "sheets": 20,
+   "detected": 20,
+   "pxPerMm": 9.73,
+   "readers": {
+    "v1": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    },
+    "v2": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    }
+   },
+   "quality": {
+    "sharpness": 0.0339,
+    "glareFrac": 0.4311
+   }
+  },
+  {
+   "factor": "combo",
+   "value": "blur4+shadow0.4",
+   "sheets": 20,
+   "detected": 20,
+   "pxPerMm": 9.71,
+   "readers": {
+    "v1": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    },
+    "v2": {
+     "marked": {
+      "n": 732,
+      "correct": 707,
+      "review": 25,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 65,
+      "review": 3,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 199,
+      "review": 1,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    }
+   },
+   "quality": {
+    "sharpness": 0.0223,
+    "glareFrac": 0.1557
+   }
+  },
+  {
+   "factor": "combo",
+   "value": "frameW1200+shadow0.4",
+   "sheets": 20,
+   "detected": 20,
+   "pxPerMm": 4.86,
+   "readers": {
+    "v1": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    },
+    "v2": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    }
+   },
+   "quality": {
+    "sharpness": 0.0287,
+    "glareFrac": 0.1645
+   }
+  },
+  {
+   "factor": "combo",
+   "value": "grain0.12+blur4",
+   "sheets": 20,
+   "detected": 20,
+   "pxPerMm": 9.71,
+   "readers": {
+    "v1": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    },
+    "v2": {
+     "marked": {
+      "n": 732,
+      "correct": 598,
+      "review": 134,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 48,
+      "review": 20,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 165,
+      "review": 35,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    }
+   },
+   "quality": {
+    "sharpness": 0.0201,
+    "glareFrac": 0.4267
+   }
+  },
+  {
+   "factor": "combo",
+   "value": "glare0.9+blur4",
+   "sheets": 20,
+   "detected": 20,
+   "pxPerMm": 9.71,
+   "readers": {
+    "v1": {
+     "marked": {
+      "n": 732,
+      "correct": 577,
+      "review": 6,
+      "silent": 149,
+      "silentCi": [
+       0.1502,
+       0.2608
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 182,
+      "review": 18,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    },
+    "v2": {
+     "marked": {
+      "n": 732,
+      "correct": 466,
+      "review": 216,
+      "silent": 50,
+      "silentCi": [
+       0.0275,
+       0.1161
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 64,
+      "review": 4,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 167,
+      "review": 33,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    }
+   },
+   "quality": {
+    "sharpness": 0.015,
+    "glareFrac": 0.2258
+   }
+  },
+  {
+   "factor": "combo",
+   "value": "curl2+frameW1600",
+   "sheets": 20,
+   "detected": 20,
+   "pxPerMm": 6.49,
+   "readers": {
+    "v1": {
+     "marked": {
+      "n": 732,
+      "correct": 359,
+      "review": 373,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 27,
+      "review": 41,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 74,
+      "review": 126,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    },
+    "v2": {
+     "marked": {
+      "n": 732,
+      "correct": 110,
+      "review": 622,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 7,
+      "review": 61,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 0,
+      "review": 200,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    }
+   },
+   "quality": {
+    "sharpness": 0.0326,
+    "glareFrac": 0.4273
+   }
+  },
+  {
+   "factor": "combo",
+   "value": "ghost0.55+blur4",
+   "sheets": 20,
+   "detected": 20,
+   "pxPerMm": 9.72,
+   "readers": {
+    "v1": {
+     "marked": {
+      "n": 732,
+      "correct": 553,
+      "review": 179,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 45,
+      "review": 0,
+      "silent": 23,
+      "silentCi": [
+       0.2167,
+       0.4366
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    },
+    "v2": {
+     "marked": {
+      "n": 732,
+      "correct": 553,
+      "review": 179,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 45,
+      "review": 23,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    }
+   },
+   "quality": {
+    "sharpness": 0.0207,
+    "glareFrac": 0.4009
+   }
+  },
+  {
+   "factor": "combo",
+   "value": "tint0.7+frameW900",
+   "sheets": 20,
+   "detected": 20,
+   "pxPerMm": 3.64,
+   "readers": {
+    "v1": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    },
+    "v2": {
+     "marked": {
+      "n": 732,
+      "correct": 732,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "blank": {
+      "n": 68,
+      "correct": 68,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     },
+     "digit": {
+      "n": 200,
+      "correct": 200,
+      "review": 0,
+      "silent": 0,
+      "silentCi": [
+       0,
+       0
+      ]
+     }
+    }
+   },
+   "quality": {
+    "sharpness": 0.0231,
+    "glareFrac": 0
    }
   }
  ]

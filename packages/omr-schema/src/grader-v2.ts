@@ -109,6 +109,22 @@ export const V2_REGION_DARK_MIN = 0.35;
 export const V2_REGION_MIN_FRAC = 0.02;
 /** Darkness gap for "one mark much darker than the other" (suggestion). */
 export const V2_SUGGEST_GAP = 0.12;
+/** A row's minimum bubble may serve as a LOCAL empty reference (illumi-
+ *  nation gradients make the sheet-wide baseline too bright for rows at
+ *  the dark end) only when it is itself within this margin of the sheet
+ *  baseline — a row whose minimum is a mark or an erasure trace gets no
+ *  row reference. */
+export const V2_ROW_REF_VALID = 0.1;
+/** Row-relative empty margins over the row reference (same reasoning as
+ *  the sheet margins; slightly wider for the noise tail). */
+export const V2_ROW_MARGIN_DARK = 0.035;
+export const V2_ROW_MARGIN_PEAK = 0.06;
+/** A bubble whose paper estimate is at sensor saturation while the
+ *  sheet's typical paper is below saturation (specular glare) cannot be
+ *  measured — it is never "empty" (a washed-out mark must not become a
+ *  confident blank) and never "strong"; it forces review. */
+export const V2_SATURATED_BACKGROUND = 0.995;
+export const V2_SATURATED_SHEET_PAPER = 0.99;
 
 /** Measure one bubble from its rectified patch + annulus samples. */
 export function measureBubbleV2(win: BubbleWindowV2): MeasuredBubbleV2 {
@@ -236,29 +252,69 @@ export function sheetReferenceMark(all: MeasuredBubbleV2[]): number | null {
 
 export type BubbleClassV2 = "empty" | "strong" | "weak";
 
+/** Row-local empty reference: the darkest bubble of the row, when it is
+ *  itself sheet-level empty (see V2_ROW_REF_VALID). */
+export interface RowEmptyRefV2 {
+  meanDark: number;
+  darkPeak: number;
+}
+
 /**
  * Classify one measured bubble against the sheet context:
- *  - "empty": indistinguishable from the sheet's empty-paper baseline;
+ *  - "empty": indistinguishable from empty paper — by the sheet baseline
+ *    OR by a valid row-local reference (illumination gradients);
  *  - "strong": conclusively a deliberate mark (clear-mark test on meanDark
  *    against max(V2_STRONG_MIN, refMark − V2_REF_DROP));
  *  - "weak": measurably darker than empty but not conclusive — review.
  *
  * A solid dark region (dot/tick/cross) always prevents "empty"; it makes
- * the bubble weak (→ review) unless the clear-mark test passes.
+ * the bubble weak (→ review) unless the clear-mark test passes. A
+ * saturated paper estimate (glare) also prevents both — review.
  */
-export function classifyBubbleV2(m: MeasuredBubbleV2, baseline: SheetBaselineV2, refMark: number | null): BubbleClassV2 {
+export function classifyBubbleV2(
+  m: MeasuredBubbleV2,
+  baseline: SheetBaselineV2,
+  refMark: number | null,
+  rowRef?: RowEmptyRefV2 | null,
+  paperP75?: number,
+): BubbleClassV2 {
   if (!m.ok) return "weak"; // broken sampling → review-first, never guess
   const hasRegion = m.regionFrac >= V2_REGION_MIN_FRAC && m.regionDark >= V2_REGION_DARK_MIN;
-  if (
+  // specular glare: the paper estimate hit sensor saturation while the
+  // sheet's typical paper did not — the measurement is unusable
+  const saturated =
+    m.background >= V2_SATURATED_BACKGROUND &&
+    paperP75 !== undefined &&
+    paperP75 < V2_SATURATED_SHEET_PAPER;
+  if (saturated) return "weak";
+  const emptySheet =
     m.meanDark <= baseline.dark + V2_EMPTY_MARGIN_DARK &&
-    m.darkPeak <= baseline.peak + V2_EMPTY_MARGIN_PEAK &&
-    !hasRegion
-  ) {
-    return "empty";
+    m.darkPeak <= baseline.peak + V2_EMPTY_MARGIN_PEAK;
+  // rows at the dark end of an illumination gradient compare against
+  // their own darkest bubble — but only when that bubble is itself
+  // sheet-level empty (so a row of marks/erasure traces has no reference)
+  let emptyRow = false;
+  if (rowRef && rowRef.meanDark <= baseline.dark + V2_ROW_REF_VALID && rowRef.darkPeak <= baseline.peak + V2_ROW_REF_VALID) {
+    emptyRow =
+      m.meanDark <= rowRef.meanDark + V2_ROW_MARGIN_DARK &&
+      m.darkPeak <= rowRef.darkPeak + V2_ROW_MARGIN_PEAK;
   }
+  if ((emptySheet || emptyRow) && !hasRegion) return "empty";
   const floor = refMark !== null ? Math.max(V2_STRONG_MIN, refMark - V2_REF_DROP) : V2_STRONG_MIN;
   if (m.meanDark >= floor) return "strong";
   return "weak";
+}
+
+/**
+ * The row-local empty reference for `measured`: its darkest bubble, when
+ * the row has at least 3 bubbles (MCQ rows and digit columns always do).
+ */
+export function rowEmptyRefV2(measured: MeasuredBubbleV2[]): RowEmptyRefV2 | null {
+  const usable = measured.filter((m) => m.ok);
+  if (usable.length < 3) return null;
+  let best: MeasuredBubbleV2 | null = null;
+  for (const m of usable) if (!best || m.meanDark < best.meanDark) best = m;
+  return best ? { meanDark: best.meanDark, darkPeak: best.darkPeak } : null;
 }
 
 export interface RowDecisionV2 {
@@ -276,8 +332,9 @@ export interface RowDecisionV2 {
  * second-darkest by ≥ V2_SUGGEST_GAP ("two marks, one much darker:
  * suggest the darker one, but require review"); otherwise no suggestion.
  */
-export function decideRowV2(letters: string[], measured: MeasuredBubbleV2[], baseline: SheetBaselineV2, refMark: number | null): RowDecisionV2 {
-  const classes = measured.map((m) => classifyBubbleV2(m, baseline, refMark));
+export function decideRowV2(letters: string[], measured: MeasuredBubbleV2[], baseline: SheetBaselineV2, refMark: number | null, paperP75?: number): RowDecisionV2 {
+  const rowRef = rowEmptyRefV2(measured);
+  const classes = measured.map((m) => classifyBubbleV2(m, baseline, refMark, rowRef, paperP75));
   const strongIdx: number[] = [];
   for (let i = 0; i < classes.length; i++) if (classes[i] === "strong") strongIdx.push(i);
   const fills = measured.map((m) => +m.fill.toFixed(3));
@@ -309,8 +366,9 @@ export function decideRowV2(letters: string[], measured: MeasuredBubbleV2[], bas
  * including a fully blank column — stays uncertain ⇒ review. A blank
  * identifier cannot be resolved.
  */
-export function decideDigitRowV2(measured: MeasuredBubbleV2[], baseline: SheetBaselineV2, refMark: number | null): DigitOutcome & { classes: BubbleClassV2[] } {
-  const classes = measured.map((m) => classifyBubbleV2(m, baseline, refMark));
+export function decideDigitRowV2(measured: MeasuredBubbleV2[], baseline: SheetBaselineV2, refMark: number | null, paperP75?: number): DigitOutcome & { classes: BubbleClassV2[] } {
+  const rowRef = rowEmptyRefV2(measured);
+  const classes = measured.map((m) => classifyBubbleV2(m, baseline, refMark, rowRef, paperP75));
   const strongIdx: number[] = [];
   for (let i = 0; i < classes.length; i++) if (classes[i] === "strong") strongIdx.push(i);
   const certain = strongIdx.length === 1 && classes.every((c, i) => c === "empty" || i === strongIdx[0]);
@@ -356,14 +414,21 @@ export function decideSheetV2(rows: SheetRowsV2): DecidedSheetV2 {
   const qMeasured = rows.questions.map((r) => r.windows.map(measureBubbleV2));
   const idMeasured = rows.idCols.map((r) => r.windows.map(measureBubbleV2));
   const secMeasured = rows.sectionCols.map((r) => r.windows.map(measureBubbleV2));
+  const all = [...qMeasured.flat(), ...idMeasured.flat(), ...secMeasured.flat()];
   const baseline = estimateBaselineV2([...qMeasured, ...idMeasured, ...secMeasured]);
-  const refMark = sheetReferenceMark([...qMeasured.flat(), ...idMeasured.flat(), ...secMeasured.flat()]);
+  const refMark = sheetReferenceMark(all);
+  // sheet paper level (75th percentile of bubble backgrounds) for the
+  // glare saturation guard
+  const paperP75 = quantile(
+    all.filter((m) => m.ok).map((m) => m.background).sort((a, b) => a - b),
+    0.75,
+  );
   const questions = rows.questions.map((r, i) => {
-    const d = decideRowV2(V2_LETTERS, qMeasured[i], baseline, refMark);
+    const d = decideRowV2(V2_LETTERS, qMeasured[i], baseline, refMark, paperP75);
     return { q: r.q, markedOptions: d.markedOptions, fills: d.fills, zone: d.zone };
   });
-  const idDigits = idMeasured.map((m, i) => ({ ...decideDigitRowV2(m, baseline, refMark), col: i }));
-  const sectionDigits = secMeasured.map((m, i) => ({ ...decideDigitRowV2(m, baseline, refMark), col: i }));
+  const idDigits = idMeasured.map((m, i) => ({ ...decideDigitRowV2(m, baseline, refMark, paperP75), col: i }));
+  const sectionDigits = secMeasured.map((m, i) => ({ ...decideDigitRowV2(m, baseline, refMark, paperP75), col: i }));
   return {
     questions,
     idDigits,
