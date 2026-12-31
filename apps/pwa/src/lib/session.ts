@@ -23,6 +23,8 @@ export interface DraftState {
   manifest: SheetManifest;
   pxPerMm: number;
   handwritingGate: boolean;
+  /** which reader graded this draft (v1 | v2) — stored in every result */
+  reader: "v1" | "v2";
   questions: Array<{ q: number; markedOptions: string[]; fills: number[]; zone: "AUTO_CONFIRMED" | "REVIEW" }>;
   idDigits: Array<{ col: number; digit: number | null; uncertain: boolean }>;
   sectionDigits: Array<{ col: number; digit: number | null; uncertain: boolean }>;
@@ -104,6 +106,7 @@ export function buildResult(draft: DraftState, key: AnswerKeyPayload): ScanResul
       pxPerMm: +draft.pxPerMm.toFixed(2),
       handwritingGate: draft.handwritingGate,
       reviewFirst: true,
+      reader: draft.reader,
     },
   };
 }

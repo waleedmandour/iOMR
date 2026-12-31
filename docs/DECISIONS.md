@@ -452,6 +452,26 @@ by D-21's header block).
   OS-keychain plugin is the documented follow-up if the institution
   requires hardware-backed secret storage.
 
+- **D-47 Reader v2: continuous darkness + per-sheet empty baseline; thresholds PROVISIONAL (rc.2 accuracy work, 2026-12-30).**
+  The synthetic pilot (eval/benchmark/, 20 sheets/condition, seed 2026)
+  showed v1's 0.6 x paper ink cut-off silently blanks light pencil marks
+  (93.3% of marked answers at lightness 0.65, 100% at 0.75) and scores
+  erasure traces as answers (33.8% of blank rows at ghost 0.4-0.55).
+  Reader v2 (packages/omr-schema/grader-v2.ts) measures darkness
+  continuously (meanDark vs local paper + darkPeak for dots/ticks/crosses
+  + connected dark region), estimates an empty-bubble baseline per sheet
+  from per-row minima, compares rows against it AND against the sheet's
+  reference mark darkness, and sends anything between "clear mark" and
+  "indistinguishable from empty" to REVIEW. Thresholds
+  (V2_EMPTY_MARGIN_DARK/PEAK, V2_STRONG_MIN, V2_REF_*) are PROVISIONAL
+  and must be calibrated on real HB pencil marks per
+  docs/HB-CALIBRATION-PROTOCOL.md before being treated as stable; the
+  synthetic sweep (lightness 0.1-0.85, cover 0.3-0.85, ghost 0.4-0.85,
+  grain/tint/glare/curl/JPEG) shows zero silent errors at the acceptance
+  targets, with review-rate trade-offs reported in
+  eval/benchmark/REPORT-v1-vs-v2.md. The app default stays v1 until the
+  owner approves the rc.2 flip (DEFAULT_READER).
+
 ## Open items for STOP GATE 1
 
 See `docs/SPIKE-REPORT.md` (measured numbers vs bars, owner actions: three

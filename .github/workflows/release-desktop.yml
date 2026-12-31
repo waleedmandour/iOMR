@@ -35,9 +35,13 @@ jobs:
           fi
           TAG="${GITHUB_REF_NAME}"
           VERSION="${TAG#desktop-v}"
+          # MSI/NSIS bundlers reject non-numeric pre-release identifiers
+          # (82a743d), so tauri.conf.json keeps the PLAIN semver and the
+          # tag carries the rc suffix. Compare the plain part only.
+          PLAIN_VERSION="${VERSION%%-*}"
           CONF_VERSION="$(python3 -c "import json;print(json.load(open('apps/desktop/src-tauri/tauri.conf.json'))['version'])")"
-          if [[ "${VERSION}" != "${CONF_VERSION}" ]]; then
-            echo "::error::tag ${TAG} disagrees with tauri.conf.json version ${CONF_VERSION} — fix one of them and re-tag"
+          if [[ "${PLAIN_VERSION}" != "${CONF_VERSION}" ]]; then
+            echo "::error::tag ${TAG} (plain part ${PLAIN_VERSION}) disagrees with tauri.conf.json version ${CONF_VERSION} — fix one of them and re-tag"
             exit 1
           fi
           if [[ "${VERSION}" == *-* ]]; then
@@ -137,9 +141,9 @@ jobs:
           tagName: ${{ needs.validate.outputs.tag }}
           releaseName: "iOMR Teacher desktop ${{ needs.validate.outputs.version }}"
           releaseBody: |
-            iOMR ${{ needs.validate.outputs.version }}: Teacher Mode, two-up
-            sheets, formal Arabic — plus the offline student PWA at
-            https://iomr.vercel.app
+            iOMR ${{ needs.validate.outputs.version }} (rc.2): reader-accuracy
+            round, Teacher Mode, two-up sheets, formal Arabic — plus the
+            offline student PWA at https://iomr.vercel.app
 
             Teacher Mode (v0.3):
             - Scan a whole class with one phone. One-time pairing QR (signed,
@@ -175,7 +179,27 @@ jobs:
               desktop re-grades them with its archived key.
             - Formal Modern Standard Arabic across both apps.
 
+            Reader accuracy (rc.2):
+            - Reader v2 replaces the fixed ink cut-off with continuous
+              darkness measurement against a per-sheet empty baseline.
+              Faint pencil marks that v1 silently recorded as blank are
+              now read, and erasure traces go to review with the darker
+              remaining mark suggested. Review-first is unchanged: the
+              reader never guesses, anything inconclusive is reviewed.
+            - One capture-quality gate in both modes (resolution, blur,
+              glare): low-quality photos are rejected with a clear
+              message in English and Arabic instead of silently graded;
+              the bubble-resolution gate the student screen previously
+              only warned about is now enforced.
+            - Teacher live capture grades three frames and requires
+              consensus; disagreement sends the rows to review.
+            - Every stored scan records which reader graded it (v1/v2).
+
             Known limits for a pre-release:
+            - Reader v2 thresholds are provisional until the real-HB
+              pencil calibration round (docs/HB-CALIBRATION-PROTOCOL.md).
+              Heavy paper texture, severe page curl and saturated glare
+              can raise review flags — they never silently change a score.
             - The relay needs durable storage configured by the owner
               (Upstash Redis, docs/VERCEL-DEPLOY.md). Until it is
               configured, production pair-starts are refused and nothing

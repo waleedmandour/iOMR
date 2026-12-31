@@ -3,7 +3,7 @@
   "version": "0.3.0",
   "private": true,
   "license": "MIT",
-  "description": "iOMR \u2014 privacy-first offline paper-assessment generator (Phase 1 apps monorepo)",
+  "description": "iOMR — privacy-first offline paper-assessment generator (Phase 1 apps monorepo)",
   "packageManager": "pnpm@10.34.10",
   "engines": {
     "node": "22.x"
@@ -19,6 +19,7 @@
     "tauri": "pnpm --filter @iomr/desktop tauri"
   },
   "devDependencies": {
+    "jpeg-js": "^0.4.4",
     "typescript": "7.1.2"
   }
 }

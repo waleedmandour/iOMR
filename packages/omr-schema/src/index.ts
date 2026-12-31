@@ -6,6 +6,7 @@ export * from "./qr-payload.js";
 export * from "./scan-link.js";
 export * from "./geometry.js";
 export * from "./grader.js";
+export * from "./grader-v2.js";
 export * from "./bundle.js";
 export * from "./relay.js";
 export * from "./csv.js";
